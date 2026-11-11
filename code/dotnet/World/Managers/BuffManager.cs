@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -24,18 +25,16 @@ public partial class BuffManager : Node, IService
 
     internal void HandleIncomingBuff(IBuff buff)
     {
+        if(buff is not Node nodeObject)
+            throw new ArgumentException("Buff is not of type 'Node'");
+        
         _spawnedBuffs.TryAdd(buff.KableId, buff);
-
         _buffSpawnedEventReusable.Buff = buff;
         Core.EventBus.Publish(_buffSpawnedEventReusable);
     }
 
     internal void HandleOutgoingBuff(IBuff buff, uint tick)
     {
-        if (!_spawnedBuffs.ContainsKey(buff.KableId))
-            return;
-
-        buff.Teardown(tick);
         _spawnedBuffs.Remove(buff.KableId);
     }
 
@@ -52,35 +51,5 @@ public partial class BuffManager : Node, IService
     public bool CheckExists(uint rawKableId)
     {
         return _spawnedBuffs.Any(x => x.Key.Id == rawKableId);
-    }
-
-    public IBuff SpawnBuffOntoActor(PackedScene? prefab, uint tick, IActor actor, KableId? presetKableId = null)
-    {
-        if (!(prefab?.CanInstantiate()).GetValueOrDefault(false))
-            throw new InvalidPrefabException("");
-
-        if (presetKableId?.Id < 1)
-            presetKableId = null;
-
-        presetKableId ??= Core.GenerateUniqueKableId();
-
-        Node? spawned = prefab?.Instantiate();
-
-        if (spawned is not IBuff buff)
-        {
-            spawned?.QueueFree();
-            throw new InvalidPrefabException("Tried to instantiate a non-buff prefab as an IBuff");
-        }
-
-        buff.KableSetup(presetKableId);
-        buff.SetKableAuthority(Core.Network.GetServerConnectionId());
-        buff.Spawned(tick);
-
-        if (_spawnedBuffs.TryAdd(presetKableId, buff))
-            GD.Print($"Spawned buff: {presetKableId}");
-
-        actor.ApplyBuff(buff, tick);
-        
-        return buff;
     }
 }

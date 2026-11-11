@@ -5,10 +5,12 @@ using System.Linq;
 using AvoidClaws.code.dotnet.Actors;
 using AvoidClaws.code.dotnet.Controllers;
 using AvoidClaws.code.dotnet.Events.Lifecycle;
+using AvoidClaws.code.dotnet.Extensions;
 using AvoidClaws.code.dotnet.Glue;
 using AvoidClaws.code.dotnet.Glue.Managers;
 using AvoidClaws.code.dotnet.Networking.Data;
 using AvoidClaws.code.dotnet.Services;
+using AvoidClaws.code.dotnet.Util.Exceptions;
 using AvoidClaws.code.dotnet.World.Managers;
 using Godot;
 
@@ -126,11 +128,13 @@ public partial class GameWorld : Node, IService
     {
         if (node is not IGameObject gameObject)
             return;
-
-        // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
-        if (gameObject.KableId == null || !gameObject.KableId.IsValid)
+        
+        if (!gameObject.KableId.IsValid)
             gameObject.KableSetup(Core.GenerateUniqueKableId());
-
+        
+        gameObject.SetKableAuthority(Core.Network.GetServerConnectionId());
+        gameObject.Spawned(_latestNetworkTick);
+        
         switch (node)
         {
             case IActor actor:
@@ -144,6 +148,8 @@ public partial class GameWorld : Node, IService
                 break;
             }
         }
+        
+        gameObject.Start(_latestNetworkTick);
     }
 
     private void OnNodeRemoved(Node node)
@@ -153,6 +159,8 @@ public partial class GameWorld : Node, IService
 
         if (!gameObject.KableId.IsValid)
             return;
+        
+        gameObject.Stop(_latestNetworkTick);
 
         switch (node)
         {
@@ -167,7 +175,7 @@ public partial class GameWorld : Node, IService
                 break;
             }
         }
-
+        
         Core.EventBus.Publish
         (
             new GameObjectDespawnedEvent
@@ -175,6 +183,8 @@ public partial class GameWorld : Node, IService
                 GameObject = gameObject
             }
         );
+
+        gameObject.Teardown(_latestNetworkTick);
     }
 
 
@@ -234,5 +244,35 @@ public partial class GameWorld : Node, IService
     public IEnumerable<IGameObject> GetAllOwnedBy(KableConnection owner)
     {
         return GameObjects.Where(x => x.AuthorityConnectionId == owner.ConnectionId).ToList().AsReadOnly();
+    }
+    
+    
+    public IGameObject SpawnPrefab(PackedScene? prefab, KableId? presetKableId = null)
+    {
+        if (prefab == null || !(prefab.CanInstantiate()))
+            throw new InvalidPrefabException();
+        
+        if (presetKableId?.Id < 1)
+            presetKableId = null;
+
+        if (prefab.GetRootNodeType()?.IsSubclassOf(typeof(IGameObject)) != true)
+        {
+            throw new InvalidPrefabException("Given PackedScene isn't a subclass of IGameObject");
+        }
+        
+        Node spawned = prefab.Instantiate();
+        IGameObject gameObject = (IGameObject)spawned;
+
+        if (presetKableId != null)
+            gameObject.KableSetup(presetKableId);
+
+        AddChild(spawned);
+        
+        return gameObject;
+    }
+
+    public T SpawnPrefab<T>(PackedScene? prefab, KableId? presetKableId = null) where T : IGameObject
+    {
+        return (T)SpawnPrefab(prefab, presetKableId);
     }
 }

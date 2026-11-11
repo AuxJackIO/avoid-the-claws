@@ -1,5 +1,6 @@
 #region
 
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -29,18 +30,17 @@ public partial class ControllerManager : Node, IService
 
     internal void HandleIncomingController(IController controller)
     {
-        _spawnedControllers.TryAdd(controller.KableId, controller);
+        if(controller is not Node nodeObject)
+            throw new ArgumentException("Controller is not of type 'Node'");
 
+        _controllersRoot.AddChild(nodeObject);
+        _spawnedControllers.TryAdd(controller.KableId, controller);
         _controllerSpawnedEventReusable.Controller = controller;
         Core.EventBus.Publish (_controllerSpawnedEventReusable);
     }
 
     internal void HandleOutgoingController(IController controller, uint tick)
     {
-        if (!_spawnedControllers.ContainsKey(controller.KableId))
-            return;
-
-        controller.Teardown(tick);
         _spawnedControllers.Remove(controller.KableId);
     }
 
@@ -57,37 +57,5 @@ public partial class ControllerManager : Node, IService
     public bool CheckExists(uint rawKableId)
     {
         return _spawnedControllers.Any(x => x.Key.Id == rawKableId);
-    }
-
-    public IController SpawnPrefab(PackedScene? prefab, uint tick, KableId? presetKableId = null)
-    {
-        if (!(prefab?.CanInstantiate()).GetValueOrDefault(false))
-            throw new InvalidPrefabException();
-
-        if (presetKableId?.Id < 1)
-            presetKableId = null;
-
-        presetKableId ??= Core.GenerateUniqueKableId();
-
-        var spawned = prefab?.Instantiate();
-
-        if (spawned is not IController controller)
-        {
-            spawned?.QueueFree();
-            throw new InvalidPrefabException("Tried to instantiate a non-controller prefab as an IController");
-        }
-
-        controller.KableSetup(presetKableId);
-        controller.SetKableAuthority(Core.Network.GetServerConnectionId());
-        controller.Spawned(tick);
-
-        _controllersRoot.AddChild(spawned);
-
-        if (_spawnedControllers.TryAdd(presetKableId, controller))
-            GD.Print($"Spawned controller: {presetKableId}");
-
-        controller.Start(tick);
-        
-        return controller;
     }
 }

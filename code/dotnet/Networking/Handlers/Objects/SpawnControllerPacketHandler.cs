@@ -33,6 +33,6 @@ public class SpawnControllerPacketHandler : PacketHandler<SpawnControllerPacket>
                 break;
         }
 
-        Core.World.Controllers.SpawnPrefab(targetPrefab, tick, packet.SpawnedObjectId);
+        Core.World.SpawnPrefab(targetPrefab, packet.SpawnedObjectId);
     }
 }

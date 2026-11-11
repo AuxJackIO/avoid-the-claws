@@ -30,6 +30,6 @@ public class SpawnActorPacketHandler : PacketHandler<SpawnActorPacket>
                 break;
         }
 
-        Core.World.Actors.SpawnPrefab(targetPrefab, tick, packet.ActorId);
+        Core.World.SpawnPrefab(targetPrefab, packet.ActorId);
     }
 }

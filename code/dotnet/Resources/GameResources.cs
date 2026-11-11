@@ -7,7 +7,11 @@ using System.Reflection;
 using AvoidClaws.code.dotnet.Actors;
 using AvoidClaws.code.dotnet.Buffs;
 using AvoidClaws.code.dotnet.Controllers;
+using AvoidClaws.code.dotnet.Extensions;
+using AvoidClaws.code.dotnet.Glue;
+using AvoidClaws.code.dotnet.Networking.Data;
 using AvoidClaws.code.dotnet.Services;
+using AvoidClaws.code.dotnet.Util.Exceptions;
 using Godot;
 
 #endregion
@@ -16,6 +20,9 @@ namespace AvoidClaws.code.dotnet.Resources;
 
 public partial class GameResources : Node, IService
 {
+    [Inject]
+    protected CoreGame Core { get; } = null!;
+    
     [Export]
     public Control LoadingScreenHandle { get; private set; } = null!;
     
@@ -123,6 +130,7 @@ public partial class GameResources : Node, IService
         }
         _prefabClassPropertyInfosReusable.Clear();;
     }
+
 
     private void RegisterActor(Type actorType, CoreGame.ActorTypesEnum typesEnum, PackedScene prefab)
     {

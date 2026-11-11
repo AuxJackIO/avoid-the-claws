@@ -40,7 +40,7 @@ public partial class PlayerJoinedGlue : GameGlue
         // This will return null if the 'Joining Net Player' is actually the server itself (as in, when the server first starts up)
         KableConnection? newPlayerKableConnection = Core.Network.GetKableConnectionFromId(e.KableConnectionId);
         
-        var spawnedActorNode = Core.World.Actors.SpawnPrefab(Core.Resources.ActorPrefabs.PlayerActorPrefab, e.JoinedNetTick);
+        var spawnedActorNode = Core.World.SpawnPrefab(Core.Resources.ActorPrefabs.PlayerActorPrefab);
         if (spawnedActorNode is not IActor spawnedActor)
             return;
         
@@ -52,9 +52,7 @@ public partial class PlayerJoinedGlue : GameGlue
             controllerPrefab = Core.Resources.ControllerPrefabs.PlayerControllerPrefab;
         }
         
-        IController? spawnedController = Core.World.Controllers.SpawnPrefab(controllerPrefab, e.JoinedNetTick);
-        if (spawnedController == null)
-            throw new InvalidDataException($"PlayerJoinedGlue: Spawned a controller prefab that doesnt implement IController");
+        IController spawnedController = Core.World.SpawnPrefab<IController>(controllerPrefab);
 
         spawnedController.SetKableAuthority(e.KableConnectionId);
 
