@@ -40,6 +40,9 @@ obj/
 # AWS User-specific
 .idea/**/aws.xml
 
+# Idea DocTool Files
+.idea/**/doctool/
+
 # Generated files
 .idea/**/contentModel.xml
 

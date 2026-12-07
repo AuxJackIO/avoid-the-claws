@@ -128,6 +128,7 @@ pause_game={
 [physics]
 
 common/max_physics_steps_per_frame=20
+common/physics_jitter_fix=0.0
 3d/physics_engine="Rapier3D"
 common/physics_interpolation=true
 rapier/solver/max_ccd_substeps=6

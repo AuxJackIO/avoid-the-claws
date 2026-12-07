@@ -1,11 +1,15 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
+using AvoidClaws.code.dotnet.Util;
 using Godot;
 
 namespace AvoidClaws.code.dotnet.Extensions;
 
 public static class PackedSceneExtensions
 {
+    
     /// <summary>
     /// Gets the C# Type of this packed scene's root node
     /// </summary>
@@ -22,23 +26,14 @@ public static class PackedSceneExtensions
                 Variant scriptVariant = state.GetNodePropertyValue(0, i);
                 if (scriptVariant.AsGodotObject() is CSharpScript csharpScript)
                 {
-                    string globalName = csharpScript.GetGlobalName();
-                    if (string.IsNullOrEmpty(globalName)) 
-                        continue;
-                    
-                    foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+                    if (GodotScriptPathCache.TryGetTypeFromPath(csharpScript.ResourcePath, out Type result))
                     {
-                        foreach (Type type in assembly.GetTypes())
-                        {
-                            if (type.Name == globalName && typeof(Node).IsAssignableFrom(type))
-                                return type;
-                        }
+                        return result;
                     }
                 }
             }
         }
 
-        string builtInTypeName = state.GetNodeType(0);
-        return Type.GetType($"Godot.{builtInTypeName}, GodotSharp");
+        return null;
     }
 }

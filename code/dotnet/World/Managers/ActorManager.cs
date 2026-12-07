@@ -33,7 +33,7 @@ public partial class ActorManager : Node, IService
         if(actor is not Node nodeObject)
             throw new ArgumentException("Actor is not of type 'Node'");
         
-        _actorsRoot.AddChild(nodeObject);
+        nodeObject.Reparent(_actorsRoot);
         _spawnedActors.TryAdd(actor.KableId, actor);
         _actorSpawnedEventReusable.Actor = actor;
         Core.EventBus.Publish(_actorSpawnedEventReusable);

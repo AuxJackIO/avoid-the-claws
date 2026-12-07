@@ -1,5 +1,6 @@
 #region
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using AvoidClaws.code.dotnet.Actors;
@@ -39,8 +40,11 @@ public partial class GameWorld : Node, IService
     protected CoreGame Core { get; } = null!;
     
     private uint _latestNetworkTick = 0;
+    private bool _lastNetworkTickWasReconciliationMode = false;
 
     public IEnumerable<IGameObject> GameObjects => Actors.SpawnedActors.Concat<IGameObject>(Controllers.SpawnedControllers);
+
+    private List<IGameObject> _gameObjectsQueuedToStartNextTick = new();
 
     public override void _EnterTree()
     {
@@ -129,27 +133,15 @@ public partial class GameWorld : Node, IService
         if (node is not IGameObject gameObject)
             return;
         
-        if (!gameObject.KableId.IsValid)
+        // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
+        if (gameObject.KableId == null || !gameObject.KableId.IsValid)
             gameObject.KableSetup(Core.GenerateUniqueKableId());
         
-        gameObject.SetKableAuthority(Core.Network.GetServerConnectionId());
-        gameObject.Spawned(_latestNetworkTick);
-        
-        switch (node)
+        if(!_gameObjectsQueuedToStartNextTick.Contains(gameObject))
         {
-            case IActor actor:
-            {
-                Actors.HandleIncomingActor(actor);
-                break;
-            }
-            case IController controller:
-            {
-                Controllers.HandleIncomingController(controller);
-                break;
-            }
+            gameObject.SetKableAuthority(Core.Network.GetServerConnectionId());
+            _gameObjectsQueuedToStartNextTick.Add(gameObject);
         }
-        
-        gameObject.Start(_latestNetworkTick);
     }
 
     private void OnNodeRemoved(Node node)
@@ -191,6 +183,29 @@ public partial class GameWorld : Node, IService
     internal void ProcessNetTick(uint tick, bool isReconciliation = false)
     {
         _latestNetworkTick = tick;
+
+        foreach (IGameObject gameObject in _gameObjectsQueuedToStartNextTick)
+        {
+            gameObject.Spawned(_latestNetworkTick);
+        
+            switch (gameObject)
+            {
+                case IActor actor:
+                {
+                    Actors.HandleIncomingActor(actor);
+                    break;
+                }
+                case IController controller:
+                {
+                    Controllers.HandleIncomingController(controller);
+                    break;
+                }
+            }
+            
+            gameObject.Start(_latestNetworkTick);
+        }
+        
+        _gameObjectsQueuedToStartNextTick.Clear();
         
         if(!isReconciliation)
         {
@@ -217,6 +232,23 @@ public partial class GameWorld : Node, IService
                     physicsActor3D.ForceUpdateTransform();
                 }
             }
+
+            if (_lastNetworkTickWasReconciliationMode)
+            {
+                _lastNetworkTickWasReconciliationMode = false;
+                foreach (IActor actor in Actors.SpawnedActors)
+                {
+                    if (actor is Node3D node)
+                    {
+                        node.ResetPhysicsInterpolation();
+                    }
+                }
+                Core.LogDebug("Triggered ResetPhysicsInterpolation() of all IActor's in world.");
+            }
+        }
+        else
+        {
+            _lastNetworkTickWasReconciliationMode = true;
         }
     }
 
@@ -235,7 +267,7 @@ public partial class GameWorld : Node, IService
     {
         List<Node> currentList = [rootNode];
 
-        foreach (var child in rootNode.GetChildren())
+        foreach (Node child in rootNode.GetChildren())
             currentList.AddRange(GetAllDescendantsOf(child));
 
         return currentList;
@@ -255,7 +287,7 @@ public partial class GameWorld : Node, IService
         if (presetKableId?.Id < 1)
             presetKableId = null;
 
-        if (prefab.GetRootNodeType()?.IsSubclassOf(typeof(IGameObject)) != true)
+        if (!typeof(IGameObject).IsAssignableFrom(prefab.GetRootNodeType()))
         {
             throw new InvalidPrefabException("Given PackedScene isn't a subclass of IGameObject");
         }

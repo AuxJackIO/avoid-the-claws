@@ -1,6 +1,5 @@
 [gd_scene format=3 uid="uid://dmqhwojnm4w4a"]
 
-[ext_resource type="Texture2D" uid="uid://dddidj68pk7u2" path="res://assets/textures/noise/grass_noise_texture_seamless.tres" id="1_pqav6"]
 [ext_resource type="Shader" uid="uid://oyovjcahjl8m" path="res://assets/shaders/terrain/terrain_displacer.gdshader" id="2_pqav6"]
 [ext_resource type="PackedScene" uid="uid://b265vdanl31ap" path="res://prefabs/objects/dev/tests/simple_red_ball_rigidbody3d.tscn" id="3_3hcc3"]
 
@@ -15,7 +14,6 @@ ambient_light_energy = 4.0
 render_priority = 0
 shader = ExtResource("2_pqav6")
 shader_parameter/height_scale = 1.5
-shader_parameter/terrain_texture = ExtResource("1_pqav6")
 shader_parameter/light_color = Color(0, 0.29654726, 0.19871894, 1)
 shader_parameter/dark_color = Color(3.4593978e-07, 0.15597114, 0.09616595, 1)
 
@@ -24,6 +22,15 @@ material = SubResource("ShaderMaterial_3hcc3")
 size = Vector2(300, 300)
 subdivide_width = 25
 subdivide_depth = 25
+
+[sub_resource type="BoxMesh" id="BoxMesh_pqav6"]
+size = Vector3(20, 8, 8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rusgg"]
+size = Vector3(20, 8, 8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pqav6"]
+size = Vector3(20, 8, 8)
 
 [node name="DevMap" type="Node3D" unique_id=1724382040]
 
@@ -42,3 +49,38 @@ debug_color = Color(0, 0.6, 0.69803923, 0.79607844)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=1651234809]
 mesh = SubResource("PlaneMesh_dolmw")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=811057047]
+transform = Transform3D(-0.38471144, 0.8768103, -0.2884456, -0.00817916, 0.30924574, 0.950947, 0.9230007, 0.36819944, -0.11179881, 0, -16.790203, 0)
+
+[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=1941127019]
+transform = Transform3D(0.9800625, 0.19868933, 0, -0.18841358, 0.9293759, -0.31742814, -0.06306958, 0.3110994, 0.9482823, 0, 3.2674217, 20.655369)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="StaticBody3D" unique_id=1445223653]
+transform = Transform3D(1, 0, 0, 0, 1.0000001, 0, 0, 0, 1.0000001, 0, 0, 0)
+mesh = SubResource("BoxMesh_pqav6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D" unique_id=1588545374]
+shape = SubResource("BoxShape3D_rusgg")
+
+[node name="StaticBody3D2" type="StaticBody3D" parent="." unique_id=965228032]
+transform = Transform3D(0.20142391, -0.36509365, -0.90891963, 0.41417325, 0.8726479, -0.25873995, 0.8876312, -0.32433367, 0.32698417, -8.771136, 3.2674217, -25.710503)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="StaticBody3D2" unique_id=1417142872]
+transform = Transform3D(1.0000001, 0, 0, 0, 1.0000005, 0, 0, 0, 1.0000006, 0, 0, 0)
+mesh = SubResource("BoxMesh_pqav6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D2" unique_id=1865938006]
+shape = SubResource("BoxShape3D_pqav6")
+
+[node name="StaticBody3D3" type="StaticBody3D" parent="." unique_id=1923645781]
+transform = Transform3D(-0.6619619, 0.5052984, -0.55360633, -0.266542, -0.84901243, -0.45621595, -0.7005438, -0.15443839, 0.6966973, 94.082855, 6.2674217, -9.522549)
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="StaticBody3D3" unique_id=59337115]
+mesh = SubResource("BoxMesh_pqav6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D3" unique_id=529508353]
+shape = SubResource("BoxShape3D_rusgg")

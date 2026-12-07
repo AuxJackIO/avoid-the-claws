@@ -39,7 +39,13 @@ public partial class LivingActor : CharacterBody3D, IActor
 
 	private float _respawnTimer;
 
-	#endregion
+    [Export]
+    protected Camera3D? FpvCamera { get; private set; } = null;
+
+    [Export]
+    protected Marker3D? FpvCameraAnchor { get; private set; } = null;
+
+#endregion
 
 #region VARIABLES
 
@@ -125,6 +131,11 @@ public partial class LivingActor : CharacterBody3D, IActor
 		{
 			buff.Start(tick);
 		}
+
+        if (AuthorityConnectionId == Core.Network.MyConnectionId)
+        {
+            SetClientFocused();
+        }
 	}
 
 	public virtual void Stop(uint tick)
@@ -225,7 +236,7 @@ public partial class LivingActor : CharacterBody3D, IActor
 
 	public virtual void SetClientFocused()
 	{
-		GetComponent<FpvCameraComponent>()?.TargetCamera?.SetCurrent(true);
+		FpvCamera?.SetCurrent(true);
 	}
 
 	public virtual void ProcessInput(uint processingTick)
@@ -248,15 +259,14 @@ public partial class LivingActor : CharacterBody3D, IActor
 		if (Destroyed || !Core.Network.FinishedInitialSync)
 			return;
 		
-		if(OS.HasFeature("debug"))
-			EditorDescription = GetDebugString();
-
+		// if(OS.HasFeature("debug"))
+		// 	EditorDescription = GetDebugString();
 		
 		foreach (IComponent component in Components.Values)
 		{
 			component.HandleNetTick(tick);
 		}
-		
+        
 		ProcessInput(tick);
 
 		if (IsServer)
@@ -472,7 +482,16 @@ public partial class LivingActor : CharacterBody3D, IActor
 		return AuthorityConnectionId == Core.Network.MyConnectionId;
 	}
 
-	public string GetDebugString()
+    public override void _Process(double delta)
+    {
+        base._Process(delta);
+        if (FpvCamera != null && FpvCameraAnchor != null)
+        {
+            FpvCamera.GlobalTransform = FpvCameraAnchor.GetGlobalTransformInterpolated();
+        }
+    }
+
+    public string GetDebugString()
 	{
 		_debugStringBuilder.Clear();
 		_debugStringBuilder.Append("[DEBUG]\n");

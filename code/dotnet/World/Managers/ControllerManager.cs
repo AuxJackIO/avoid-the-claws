@@ -33,7 +33,7 @@ public partial class ControllerManager : Node, IService
         if(controller is not Node nodeObject)
             throw new ArgumentException("Controller is not of type 'Node'");
 
-        _controllersRoot.AddChild(nodeObject);
+        nodeObject.Reparent(_controllersRoot);
         _spawnedControllers.TryAdd(controller.KableId, controller);
         _controllerSpawnedEventReusable.Controller = controller;
         Core.EventBus.Publish (_controllerSpawnedEventReusable);
