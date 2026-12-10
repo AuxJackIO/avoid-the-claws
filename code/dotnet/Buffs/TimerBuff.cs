@@ -11,7 +11,7 @@ public partial class TimerBuff : BaseBuff
     {
         base.HandleNetTick(tick);
         
-        if (!IsProcessing)
+        if (!CoreProcessingEnabled)
             return;
         SecondsToLive -= TickDeltaTimeF;
 

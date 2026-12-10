@@ -33,9 +33,8 @@ public partial class BlankController : Node, IController
     private byte _attackInputsPacked;
     private byte _actionInputsPacked;
     protected ObjectState[] _stateHistory = new ObjectState[NetworkManager.MaxTickSequence];
-    protected ControllerInputs Inputs
-        ;
-    public bool IsProcessing { get; private set; }
+    protected ControllerInputs Inputs;
+    public bool CoreProcessingEnabled { get; private set; }
     public bool ReconciliationMode { get; private set; }
     public float TickDeltaTimeF => NetworkManager.TickDeltaTimeF;
     public bool Destroyed => IsQueuedForDeletion();
@@ -54,12 +53,12 @@ public partial class BlankController : Node, IController
 
     public virtual void Start(uint tick)
     {
-        IsProcessing = true;
+        CoreProcessingEnabled = true;
     }
 
     public virtual void Stop(uint tick)
     {
-        IsProcessing = false;
+        CoreProcessingEnabled = false;
     }
     
 

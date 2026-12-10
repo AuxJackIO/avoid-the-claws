@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://k6455iyxwlsw"]
+
+[ext_resource type="Script" uid="uid://dad3ub22vuril" path="res://code/dotnet/Components/Core/InterpolatedAnchorComponent.cs" id="1_l4l28"]
+
+[node name="InterpolatedAnchorComponent" type="Node3D" unique_id=1542177998]
+script = ExtResource("1_l4l28")

@@ -1,5 +1,3 @@
-#region
-
 using System;
 using System.Collections.Generic;
 using AvoidClaws.code.dotnet.Data;
@@ -11,8 +9,6 @@ using AvoidClaws.code.dotnet.Screens;
 using AvoidClaws.code.dotnet.Services;
 using AvoidClaws.code.dotnet.World;
 using Godot;
-
-#endregion
 
 namespace AvoidClaws.code.dotnet;
 
@@ -57,6 +53,9 @@ public partial class CoreGame : Node, IService
 
 #endregion
 
+    [Export]
+    private Label? _fpsCounterLabel;
+
 	public Random Random { get; private set; } = new(Guid.NewGuid().GetHashCode());
 
 	public bool IsClient => !IsServer;
@@ -68,7 +67,7 @@ public partial class CoreGame : Node, IService
     
 	public override void _Ready()
     {
-        _rootWorld3DSpaceRid = GetTree().Root.World3D.Space;
+        _rootWorld3DSpaceRid = GetViewport().World3D.Space;
 		PhysicsServer3D.SpaceSetActive(_rootWorld3DSpaceRid, false);
 		
 		Screens.DisplayMainMenuScreen();
@@ -118,8 +117,14 @@ public partial class CoreGame : Node, IService
 		}
         
 		World.ProcessNetTick(tick);
-	}
-    
+    }
+
+    public override void _Process(double delta)
+    {
+        base._Process(delta);
+        _fpsCounterLabel?.Text = "FPS: " + Math.Round(Engine.GetFramesPerSecond(), 1);
+    }
+
     /// <summary>
     /// Steps forward one physics frame using RapierPhysics
     /// </summary>

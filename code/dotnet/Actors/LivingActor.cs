@@ -42,9 +42,6 @@ public partial class LivingActor : CharacterBody3D, IActor
     [Export]
     protected Camera3D? FpvCamera { get; private set; } = null;
 
-    [Export]
-    protected Marker3D? FpvCameraAnchor { get; private set; } = null;
-
 #endregion
 
 #region VARIABLES
@@ -76,7 +73,7 @@ public partial class LivingActor : CharacterBody3D, IActor
 	public KableConnectionId AuthorityConnectionId { get; protected set; } = null!;
 	public uint SpawnedOnTick { get; private set; }
 	public bool ReconciliationMode { get; private set; }
-	public bool IsProcessing { get; private set; }
+	public bool CoreProcessingEnabled { get; private set; }
 
 	protected HealthComponent? HealthComponent;
 
@@ -104,7 +101,7 @@ public partial class LivingActor : CharacterBody3D, IActor
 
 	public virtual void Start(uint tick)
 	{
-		IsProcessing = true;
+		CoreProcessingEnabled = true;
 		
 		if(ComponentContainer == null)
         {
@@ -140,7 +137,7 @@ public partial class LivingActor : CharacterBody3D, IActor
 
 	public virtual void Stop(uint tick)
 	{
-		IsProcessing = false;
+		CoreProcessingEnabled = false;
 		
 		foreach (IComponent component in Components.Values)
 		{
@@ -481,15 +478,6 @@ public partial class LivingActor : CharacterBody3D, IActor
 	{
 		return AuthorityConnectionId == Core.Network.MyConnectionId;
 	}
-
-    public override void _Process(double delta)
-    {
-        base._Process(delta);
-        if (FpvCamera != null && FpvCameraAnchor != null)
-        {
-            FpvCamera.GlobalTransform = FpvCameraAnchor.GetGlobalTransformInterpolated();
-        }
-    }
 
     public string GetDebugString()
 	{

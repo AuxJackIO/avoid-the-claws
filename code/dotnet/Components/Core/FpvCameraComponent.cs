@@ -23,22 +23,43 @@ public partial class FpvCameraComponent : BaseComponent
 #endregion
 
 	private const float GLOBAL_MOUSE_SENS_MULTIPLIER = 0.001f;
+    
+    private Vector2 _queuedCameraInputs = Vector2.Zero;
 
-	public override void _UnhandledInput(InputEvent @event)
+    public override void Start(uint tick)
+    {
+        base.Start(tick);
+
+        LivingParentActor?.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
+    }
+
+    public override void _Process(double delta)
+    {
+        base._Process(delta);
+        
+        if (_fpvCameraAnchor != null && LivingParentActor != null && !LivingParentActor.IsPhysicsInterpolatedAndEnabled())
+        {
+            Vector3 camRot = _fpvCameraAnchor.Rotation;
+            Vector3 actorRot = LivingParentActor.Rotation;
+            camRot.X -= _queuedCameraInputs.Y * _mouseSensitivity * GLOBAL_MOUSE_SENS_MULTIPLIER;
+            camRot.X = Mathf.Clamp(camRot.X,  Mathf.DegToRad(_minPitch), Mathf.DegToRad(_maxPitch));
+            _fpvCameraAnchor.Rotation = camRot;
+				
+            actorRot.Y -= _queuedCameraInputs.X * _mouseSensitivity * GLOBAL_MOUSE_SENS_MULTIPLIER;
+            LivingParentActor.Rotation = actorRot;
+        }
+        
+        _queuedCameraInputs = Vector2.Zero;
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
 	{
 		base._UnhandledInput(@event);
 		if (@event is InputEventMouseMotion mouseMotion && Input.MouseMode == Input.MouseModeEnum.Captured)
 		{
 			if (_fpvCameraAnchor != null && LivingParentActor != null)
 			{
-				Vector3 camRot = _fpvCameraAnchor.Rotation;
-				Vector3 actorRot = LivingParentActor.Rotation;
-				camRot.X -= mouseMotion.Relative.Y * _mouseSensitivity * GLOBAL_MOUSE_SENS_MULTIPLIER;
-				camRot.X = Mathf.Clamp(camRot.X,  Mathf.DegToRad(_minPitch), Mathf.DegToRad(_maxPitch));
-				_fpvCameraAnchor.Rotation = camRot;
-				
-				actorRot.Y -= mouseMotion.Relative.X * _mouseSensitivity * GLOBAL_MOUSE_SENS_MULTIPLIER;
-				LivingParentActor.Rotation = actorRot;
+                _queuedCameraInputs += mouseMotion.Relative;
 			}
 		}
 	}

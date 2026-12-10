@@ -2,7 +2,7 @@ namespace AvoidClaws.code.dotnet.Glue.interfaces;
 
 public interface ILifecycleObject
 {
-    public bool IsProcessing { get; }
+    public bool CoreProcessingEnabled { get; }
     /// <summary>
     ///     Object is spawned but not in scene tree yet. Do not begin processing or accessing anything external.
     /// </summary>

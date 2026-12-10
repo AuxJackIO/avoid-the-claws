@@ -13,19 +13,20 @@ config_version=5
 config/name="avoid-the-claws"
 run/main_scene="uid://dl3xp774trwho"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
+run/max_fps=300
 config/icon="res://icon.svg"
 
 [display]
 
-window/size/viewport_width=1600
-window/size/viewport_height=900
+window/size/viewport_width=1200
+window/size/viewport_height=750
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/vsync/vsync_mode=0
 
 [dotnet]
 
 project/assembly_name="AvoidClaws"
-project/solution_directory="code/dotnet/"
 
 [editor_plugins]
 
@@ -127,12 +128,14 @@ pause_game={
 
 [physics]
 
-common/max_physics_steps_per_frame=20
+common/max_physics_steps_per_frame=100
 common/physics_jitter_fix=0.0
 3d/physics_engine="Rapier3D"
-common/physics_interpolation=true
 rapier/solver/max_ccd_substeps=6
 
 [rendering]
 
 rendering_device/driver.windows="d3d12"
+anti_aliasing/quality/msaa_2d=2
+anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/screen_space_aa=1

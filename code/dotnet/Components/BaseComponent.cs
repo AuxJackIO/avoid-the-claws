@@ -19,7 +19,7 @@ public abstract partial class BaseComponent : Node3D, IComponent
     
     public KableId KableId { get; private set; }
     public uint SpawnedOnTick { get; private set; }
-    public bool IsProcessing { get; private set; }
+    public bool CoreProcessingEnabled { get; private set; }
     public IActor? ParentActor { get; private set; }
     
     protected LivingActor? LivingParentActor { get; private set; }
@@ -50,7 +50,7 @@ public abstract partial class BaseComponent : Node3D, IComponent
     
     public virtual void Start(uint tick)
     {
-        IsProcessing = true;
+        CoreProcessingEnabled = true;
         ParentActor = GetParent()?.GetParentOrNull<IActor>();
         if (ParentActor is LivingActor livingActor)
             LivingParentActor = livingActor;
@@ -58,7 +58,7 @@ public abstract partial class BaseComponent : Node3D, IComponent
 
     public virtual void Stop(uint tick)
     {
-        IsProcessing = false;
+        CoreProcessingEnabled = false;
     }
 
     public ObjectState GetCurrentState(uint currentTick)

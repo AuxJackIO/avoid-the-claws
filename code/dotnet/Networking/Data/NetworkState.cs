@@ -13,6 +13,7 @@ public struct NetworkState : INetSerializable
     public KableConnectionId ServerKableId { get; set; }
 
     public uint NetworkTick { get; set; }
+    public byte TickRolloverCounter { get; set; }
 
     public bool FinishedInitialSync { get; set; }
 

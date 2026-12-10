@@ -17,7 +17,7 @@ public abstract partial class BaseBuff : Node, IBuff
     public KableId KableId { get; private set; }
     public uint SpawnedOnTick { get; private set; }
     public IActor? ParentActor { get; private set; }
-    public bool IsProcessing { get; private set; }
+    public bool CoreProcessingEnabled { get; private set; }
     
     private bool _isDirty = false;
     public bool IsDirty => _isDirty || IsQueuedForDeletion();
@@ -46,12 +46,12 @@ public abstract partial class BaseBuff : Node, IBuff
 
     public virtual void Start(uint tick)
     {
-        IsProcessing = true;
+        CoreProcessingEnabled = true;
     }
 
     public virtual void Stop(uint tick)
     {
-        IsProcessing = false;
+        CoreProcessingEnabled = false;
     }
     public void OnAttachedHandler(IActor parentActor, uint tick)
     {

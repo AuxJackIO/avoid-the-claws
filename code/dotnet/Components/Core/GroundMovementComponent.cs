@@ -16,6 +16,9 @@ public partial class GroundMovementComponent : BaseComponent
     
     [Export]
     private float _acceleration = 6f;
+    
+    [Export]
+    private float _drag = 6f;
 
     [Export]
     private float _jumpForce = 7f;
@@ -33,29 +36,31 @@ public partial class GroundMovementComponent : BaseComponent
 
         Vector3 vel = LivingParentActor.Velocity;
         Vector3 moveDirection = (LivingParentActor.Transform.Basis * new Vector3(inputs.MoveInput.X, 0, inputs.MoveInput.Y)).Normalized();
-
+        Vector3 moveVelocity;
+        
         if (moveDirection.IsZeroApprox())
         {
-            vel.X = Mathf.Lerp(vel.X, 0f, _acceleration * NetworkManager.TickDeltaTimeF);
-            vel.Z = Mathf.Lerp(vel.Z, 0f, _acceleration * NetworkManager.TickDeltaTimeF);
+            moveVelocity = vel.MoveToward(moveDirection * _speed, _drag * NetworkManager.TickDeltaTimeF);
         }
         else
         {
-            vel.X = Mathf.Lerp(vel.X, moveDirection.X * _speed,_acceleration * NetworkManager.TickDeltaTimeF);
-            vel.Z = Mathf.Lerp(vel.Z, moveDirection.Z * _speed,_acceleration * NetworkManager.TickDeltaTimeF);
+            moveVelocity = vel.MoveToward(moveDirection * _speed, _acceleration * NetworkManager.TickDeltaTimeF);
         }
 
         if (LivingParentActor.IsOnFloor())
         {
-            if (inputs.ActionInputsPacked.GetBit(0) && !Mathf.IsZeroApprox(_jumpForce))
+            if (inputs.ActionInputsPacked.GetBit(0))
             {
-                vel.Y += _jumpForce;
+                vel -= LivingParentActor.GetGravity().Normalized() * _jumpForce;
             }
         }
         else
         {
-            vel.Y += LivingParentActor.GetGravity().Y * NetworkManager.TickDeltaTimeF;
+            vel += LivingParentActor.GetGravity() * NetworkManager.TickDeltaTimeF;
         }
+
+        vel.X = moveVelocity.X;
+        vel.Z = moveVelocity.Z;
 
         LivingParentActor.Velocity = vel;
     }

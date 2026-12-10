@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
@@ -24,16 +25,15 @@ public partial class NetworkManager : Node, IService
 {
 	public const uint NetworkTicksPerSecond = 60;
 	private const double MaxSlewAdjust = 0.002d;
-	public const uint MaxTickSequence = 512;
+	public const uint MaxTickSequence = 256;
 	private const int DesiredTicksBuffer = 3;
+    private const int MaxNetTicksPerFrame = 7;
 
 	public static double TickDeltaTime => 1d / NetworkTicksPerSecond;
 	public static float TickDeltaTimeF => 1f / NetworkTicksPerSecond;
 
 	private readonly NetDataWriter _cachedNetWriter = new();
 	private readonly Dictionary<KableConnectionId, KableConnection> _kablePeers = new();
-	private double _deltaSinceLastNetTick;
-	private ushort _ticksSinceStateSent;
 
 	private readonly List<KableConnectionId> _toSkipPeersCache = new();
 
@@ -59,22 +59,29 @@ public partial class NetworkManager : Node, IService
 	public bool IsServer { get; private set; }
 
 
-	private uint _networkTick;
+    private byte _netTickRolloverCounter = 0;
+	private uint _networkTick = 0;
 	private double _networkTimeScaler = 1d;
+    private long _lastTickSystemTimestamp = Stopwatch.GetTimestamp();
 
 	private readonly NetworkInitPacket _networkInitPacketReusable = new();
 	private readonly NetPlayerJoinedEvent _netPlayerJoinedEventReusable = new();
 
+    private double SecondsSinceLastNetTick => Stopwatch.GetElapsedTime(_lastTickSystemTimestamp, Stopwatch.GetTimestamp()).TotalSeconds * _networkTimeScaler;
+    private int _netTicksThisFrameCounter = 0;
+
 	public override void _Ready()
 	{
 		base._Ready();
+
+        Engine.PhysicsTicksPerSecond = (int)NetworkTicksPerSecond;
 
 		_listener = new EventBasedNetListener();
 		_netManager = new NetManager(_listener)
 		{
 			AutoRecycle = true,
 			IPv6Enabled = false,
-			MaxConnectAttempts = 5
+			MaxConnectAttempts = 10
 		};
 
 		PacketHandlersManager = new PacketHandlersManager();
@@ -106,6 +113,7 @@ public partial class NetworkManager : Node, IService
 		_netManager?.Stop();
 		_kablePeers.Clear();
 		_networkTick = 0;
+        _netTickRolloverCounter = 0;
 		IsServer = false;
 		MyConnectionId = KableConnectionId.Empty;
 	}
@@ -295,14 +303,17 @@ public partial class NetworkManager : Node, IService
 
 		CalculateNetTimeScaler();
 
-		_deltaSinceLastNetTick += delta * _networkTimeScaler;
-		while (_deltaSinceLastNetTick >= TickDeltaTime)
-		{
-			_deltaSinceLastNetTick -= TickDeltaTime;
+        _netTicksThisFrameCounter = 0;
+		while (SecondsSinceLastNetTick >= TickDeltaTime && _netTicksThisFrameCounter < MaxNetTicksPerFrame)
+        {
 			_networkTick++;
+            if (_networkTick == 0)
+                _netTickRolloverCounter++;
 			Core.ProcessNetTick(_networkTick);
+            _netTicksThisFrameCounter++;
+            _lastTickSystemTimestamp = Stopwatch.GetTimestamp();
 		}
-	}
+    }
 
 	private void CalculateNetTimeScaler()
 	{
@@ -323,8 +334,9 @@ public partial class NetworkManager : Node, IService
 		if (Math.Abs(offsetError) > NetworkTicksPerSecond)
 		{
 			GD.PushWarning("Massive desync detected. Hard resetting clock.");
+            _netTickRolloverCounter = _lastReceivedNetworkState.Value.TickRolloverCounter;
 			_networkTick = _lastReceivedNetworkState.Value.NetworkTick + DesiredTicksBuffer;
-		}
+        }
 	}
 
 	public void ConnectToHost(string hostAddress)

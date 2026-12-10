@@ -1,5 +1,9 @@
 [gd_scene format=3 uid="uid://b265vdanl31ap"]
 
+[ext_resource type="PackedScene" uid="uid://k6455iyxwlsw" path="res://prefabs/components/interpolated_anchor_component.tscn" id="1_oka0w"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_dolmw"]
+
 [sub_resource type="Gradient" id="Gradient_pqav6"]
 offsets = PackedFloat32Array(0, 0.6702899)
 colors = PackedColorArray(1, 0, 0, 1, 0, 0, 0, 1)
@@ -23,12 +27,20 @@ albedo_texture = SubResource("NoiseTexture2D_3hcc3")
 [sub_resource type="SphereMesh" id="SphereMesh_8saib"]
 material = SubResource("StandardMaterial3D_pqav6")
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_dolmw"]
-
 [node name="Simple Red Ball - Rigidbody" type="RigidBody3D" unique_id=986938239]
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1864515655]
-mesh = SubResource("SphereMesh_8saib")
+[node name="Components" type="Node3D" parent="." unique_id=830892114]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=739470422]
 shape = SubResource("SphereShape3D_dolmw")
+
+[node name="BodyModel" type="Node3D" parent="." unique_id=1030793869]
+
+[node name="ModelAnchorComponent" parent="BodyModel" unique_id=1542177998 node_paths=PackedStringArray("_targetModel", "_anchor") instance=ExtResource("1_oka0w")]
+_targetModel = NodePath("../BodyModel_MeshInstance3D")
+_anchor = NodePath("../Anchor_Marker3D")
+
+[node name="BodyModel_MeshInstance3D" type="MeshInstance3D" parent="BodyModel" unique_id=1864515655]
+mesh = SubResource("SphereMesh_8saib")
+
+[node name="Anchor_Marker3D" type="Marker3D" parent="BodyModel" unique_id=777220661]
