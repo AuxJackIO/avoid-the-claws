@@ -16,12 +16,14 @@ public interface IGameObject : IKableObject, IStateObject, ILifecycleObject
     /// <summary>
     /// The KableConnectionId that has authority over this object on the network
     /// </summary>
-    public KableConnectionId AuthorityConnectionId { get; }
+    KableConnectionId AuthorityConnectionId { get; }
+
+    bool IsRuntimeSpawned { get; set; }
 
     /// <summary>
     ///     Called every game tick by the world management systems
     /// </summary>
-    public void HandleNetTick(uint tick);
+    void HandleNetTick(uint tick);
 
     internal void SetKableAuthority(KableConnectionId connectionId);
 }

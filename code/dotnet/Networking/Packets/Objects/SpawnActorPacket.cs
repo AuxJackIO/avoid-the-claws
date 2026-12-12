@@ -10,8 +10,8 @@ namespace AvoidClaws.code.dotnet.Networking.Packets.Objects;
 
 public record SpawnActorPacket : IGamePacket
 {
-    public KableId ActorId { get; set; }
-    public KableConnectionId AuthorityConnectionId { get; set; }
+    public KableId ActorId { get; set; } = new(0);
+    public KableConnectionId AuthorityConnectionId { get; set; } = new(0);
     public CoreGame.ActorTypesEnum TypesEnum { get; set; }
 
     public ObjectState State { get; set; } = new();

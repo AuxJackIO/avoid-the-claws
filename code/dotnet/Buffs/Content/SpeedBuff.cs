@@ -1,8 +1,9 @@
-using AvoidClaws.code.dotnet.Components.Core;
+using AvoidClaws.code.dotnet.Attributes;
 using Godot;
 
 namespace AvoidClaws.code.dotnet.Buffs.Content;
 
+[BuffMarker(CoreGame.BuffTypesEnum.Speed)]
 public partial class SpeedBuff : TimerBuff
 {
     [Export]
@@ -10,28 +11,12 @@ public partial class SpeedBuff : TimerBuff
 
     [Export]
     private float _accelerationMultiplier = 2f;
-    
-    protected override void OnAttachedCustom(uint tick)
+
+    public override void RegisterAttributes(ActorAttributeSet attributes)
     {
-        base.OnAttachedCustom(tick);
+        base.RegisterAttributes(attributes);
 
-        GroundMovementComponent? groundMovementComponent = ParentActor?.GetComponent<GroundMovementComponent>();
-        if (groundMovementComponent == null)
-            return;
-
-        groundMovementComponent.BuffSpeedMultiplier *= _speedBuffMultiplier;
-        groundMovementComponent.BuffAccelerationMultiplier *= _accelerationMultiplier;
-    }
-
-    protected override void OnDetachedCustom(uint tick)
-    {
-        base.OnDetachedCustom(tick);
-
-        GroundMovementComponent? groundMovementComponent = ParentActor?.GetComponent<GroundMovementComponent>();
-        if (groundMovementComponent == null)
-            return;
-
-        groundMovementComponent.BuffSpeedMultiplier /= _speedBuffMultiplier;
-        groundMovementComponent.BuffAccelerationMultiplier /= _accelerationMultiplier;
+        attributes.AddModifier(this, CoreAttributes.MoveSpeed, ModifierOperation.Multiply, _speedBuffMultiplier);
+        attributes.AddModifier(this, CoreAttributes.MoveAcceleration, ModifierOperation.Multiply, _accelerationMultiplier);
     }
 }

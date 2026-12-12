@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using AvoidClaws.code.dotnet.Attributes;
 using AvoidClaws.code.dotnet.Buffs;
 using AvoidClaws.code.dotnet.Components;
 using AvoidClaws.code.dotnet.Components.Core;
@@ -68,10 +69,13 @@ public partial class LivingActor : CharacterBody3D, IActor
 	protected readonly Dictionary<KableId, IComponent> Components = new();
 	protected readonly List<IBuff> AppliedBuffs = new();
 
+	public ActorAttributeSet Attributes { get; } = new();
+
 	public KableId KableId { get; private set; } = null!;
 
 	public KableConnectionId AuthorityConnectionId { get; protected set; } = null!;
 	public uint SpawnedOnTick { get; private set; }
+    public bool IsRuntimeSpawned { get; set; } = false;
 	public bool ReconciliationMode { get; private set; }
 	public bool CoreProcessingEnabled { get; private set; }
 
@@ -118,6 +122,12 @@ public partial class LivingActor : CharacterBody3D, IActor
 		}
 
 		CacheComponentReferences();
+
+		// Must all be attached before any component starts, so 'Start' sees final attribute values
+		foreach (IComponent component in Components.Values)
+		{
+			Attributes.Attach(component);
+		}
 
 		foreach (IComponent component in Components.Values)
 		{
@@ -259,17 +269,19 @@ public partial class LivingActor : CharacterBody3D, IActor
 		// if(OS.HasFeature("debug"))
 		// 	EditorDescription = GetDebugString();
 		
+		// Backwards because buffs can remove themselves while ticking
+		for (int i = AppliedBuffs.Count - 1; i >= 0; i--)
+		{
+			if (i < AppliedBuffs.Count)
+				AppliedBuffs[i].HandleNetTick(tick);
+		}
+
 		foreach (IComponent component in Components.Values)
 		{
 			component.HandleNetTick(tick);
 		}
         
 		ProcessInput(tick);
-
-		if (IsServer)
-		{
-			_stateHistory[tick % NetworkManager.MaxTickSequence] = GetCurrentState(tick);
-		}
 
 		if (_respawnTimer > 0d && IsDead)
 		{
@@ -284,6 +296,8 @@ public partial class LivingActor : CharacterBody3D, IActor
 		{
 			MoveAndSlide();
 		}
+
+		RecordState(tick);
 	}
 
 
@@ -298,18 +312,36 @@ public partial class LivingActor : CharacterBody3D, IActor
 		if (buff is not Node node)
 			return;
 
-		BuffsContainer.AddChild(node);
+		if (buff.IsDirty || buff.ParentActor != null)
+		{
+			Core.LogDebug($"Attempted to apply buff({buff.KableId}) that was already used on another actor, or removed. ActorId: {KableId}");
+			return;
+		}
+
+		// Buffs from 'GameWorld.SpawnPrefab' already have a parent
+		if (node.GetParent() == null)
+			BuffsContainer.AddChild(node);
+		else
+			node.Reparent(BuffsContainer, false);
+
 		AppliedBuffs.Add(buff);
 		buff.OnAttachedHandler(this, tick);
+		Attributes.Attach(buff);
 		buff.Start(tick);
+		Core.World.Buffs.HandleBuffApplied(buff, tick);
 	}
 
 	public void RemoveBuff(IBuff buff, uint tick)
 	{
+		if (!AppliedBuffs.Remove(buff))
+			return;
+
+		Attributes.Detach(buff);
 		buff.OnDetachedHandler(tick);
 		buff.Stop(tick);
-		
-		if (AppliedBuffs.Remove(buff) && buff is Node node)
+		Core.World.Buffs.HandleBuffRemoved(buff);
+
+		if (buff is Node node)
 		{
 			BuffsContainer.RemoveChild(node);
 			node.QueueFree();
@@ -321,24 +353,39 @@ public partial class LivingActor : CharacterBody3D, IActor
 		return AppliedBuffs.AsEnumerable();
 	}
 
+	/// <summary>
+	/// Stores the end-of-tick state. On clients this is the prediction that server states get compared to.
+	/// </summary>
+	private void RecordState(uint tick)
+	{
+		// Each slot needs its own instance, '_stateCache' is overwritten on every call
+		ObjectState slot = _stateHistory[tick % NetworkManager.MaxTickSequence] ??= new ObjectState();
+		WriteStateInto(slot, tick);
+	}
+
 	public ObjectState GetCurrentState(uint currentTick)
 	{
-		_stateCache.ResetCustoms();
-		_stateCache.AuthorityConnectionId = AuthorityConnectionId;
-		_stateCache.NetworkTick = currentTick;
-
-		_stateCache.Put(Position);
-		_stateCache.Put(Rotation);
-		_stateCache.Put(Velocity);
-
-		_stateCache.Put(Inputs.MoveInput);
-		_stateCache.Put(Inputs.LookInput);
-		_stateCache.Put(Inputs.AttackInputsPacked);
-		_stateCache.Put(Inputs.ActionInputsPacked);
-
-		GetCurrentStateCustom(_stateCache);
-
+		WriteStateInto(_stateCache, currentTick);
 		return _stateCache;
+	}
+
+	private void WriteStateInto(ObjectState target, uint currentTick)
+	{
+		target.ResetCustoms();
+		target.ObjectId = KableId;
+		target.AuthorityConnectionId = AuthorityConnectionId;
+		target.NetworkTick = currentTick;
+
+		target.Put(Position);
+		target.Put(Rotation);
+		target.Put(Velocity);
+
+		target.Put(Inputs.MoveInput);
+		target.Put(Inputs.LookInput);
+		target.Put(Inputs.AttackInputsPacked);
+		target.Put(Inputs.ActionInputsPacked);
+
+		GetCurrentStateCustom(target);
 	}
 
 	public IReadOnlyCollection<ObjectState> GetComponentStates(uint currentTick)
@@ -354,6 +401,7 @@ public partial class LivingActor : CharacterBody3D, IActor
 
 	public void SetCurrentState(in ObjectState state)
 	{
+		state.ResetReadPositions();
 		AuthorityConnectionId = state.AuthorityConnectionId;
 
 		Position = state.ReadVector3();
@@ -394,7 +442,9 @@ public partial class LivingActor : CharacterBody3D, IActor
 
 	public void RewindToTick(uint targetTick)
 	{
-		SetCurrentState(GetHistoricState(targetTick));
+		ObjectState? state = GetHistoricState(targetTick);
+		if (state?.NetworkTick == targetTick)
+			SetCurrentState(state);
 	}
 
 	public void ResetInputs()
@@ -437,15 +487,22 @@ public partial class LivingActor : CharacterBody3D, IActor
 		QueueFree();
 	}
 
+	/// <summary>Max position difference (in meters) between a server state and our prediction before re-simulating</summary>
+	public const float ReconciliationTolerance = 0.01f;
+
 	public bool CheckNeedsNetReconciliation(ObjectState referenceState)
 	{
 		if (IsServer)
 			return false;
 
-		var referenceTick = referenceState.NetworkTick % NetworkManager.MaxTickSequence;
-		var historicState = GetHistoricState(referenceTick);
+		ObjectState? historicState = GetHistoricState(referenceState.NetworkTick);
 
-		return Vector3.IsEqualApprox(referenceState.GetVector3AtIndex(0), historicState.GetVector3AtIndex(0), 0.001f);
+		// We never predicted this tick, so there is nothing to trust over the server
+		if (historicState?.NetworkTick != referenceState.NetworkTick)
+			return true;
+
+		// Small float/physics differences between the simulations aren't worth a full re-simulation
+		return !Vector3.IsEqualApprox(referenceState.GetVector3AtIndex(0), historicState.GetVector3AtIndex(0), ReconciliationTolerance);
 	}
 
 	public virtual void LookAt(Vector3 target)
@@ -488,6 +545,8 @@ public partial class LivingActor : CharacterBody3D, IActor
 		_debugStringBuilder.Append("---\n");
 		_debugStringBuilder.Append($"LookInput={Inputs.LookInput.ToString()}\n");
 		_debugStringBuilder.Append($"MoveInput={Inputs.MoveInput.ToString()}\n");
+		foreach (ActorAttribute attribute in Attributes.All)
+			_debugStringBuilder.Append($"{attribute.Id}={attribute.Value} (base {attribute.BaseValue})\n");
 
 		GetDebugStringCustom(ref _debugStringBuilder);
 

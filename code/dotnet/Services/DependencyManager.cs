@@ -10,7 +10,7 @@ using Godot;
 
 namespace AvoidClaws.code.dotnet.Services;
 
-public partial class DependencyManager : Node
+public partial class DependencyManager : Node, IService
 {
     private readonly List<object> _injectables = new();
     private readonly List<IService> _services = new();
@@ -22,6 +22,7 @@ public partial class DependencyManager : Node
         _injectables.Clear();
         _services.Clear();
         _nodeSearchBuffer.Clear();
+        AddServiceUnique(this);
         GetChildrenFromInto(GetTree().Root, ref _nodeSearchBuffer);
         _nodeSearchBuffer.ForEach(OnNodeAdded);
     }
@@ -52,11 +53,20 @@ public partial class DependencyManager : Node
         if (node is IService nodeService)
             AddServiceUnique(nodeService);
 
-        if (IsInjectable(node) && !_injectables.Contains(node))
-        {
-            _injectables.Add(node);
-            InjectServicesInto(node);
-        }
+        RegisterInjectable(node);
+    }
+
+    /// <summary>
+    ///     Injects services into the target, now and whenever new services are added.
+    ///     Nodes are registered automatically, only call this for objects that aren't in the scene tree.
+    /// </summary>
+    public void RegisterInjectable(object target)
+    {
+        if (!IsInjectable(target) || _injectables.Contains(target))
+            return;
+
+        _injectables.Add(target);
+        InjectServicesInto(target);
     }
 
     private void OnNodeRemoved(Node node)

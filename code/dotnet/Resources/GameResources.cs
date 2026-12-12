@@ -68,9 +68,9 @@ public partial class GameResources : Node, IService
                 if (tmpScene == null)
                     continue;
 
-                Type? rootNodeScriptType = GetRootScriptType(tmpScene, typeof(IActor));
+                Type? rootNodeScriptType = tmpScene.GetRootNodeType();
                 
-                if (rootNodeScriptType?.IsSubclassOf(typeof(IActor)) == true)
+                if (typeof(IActor).IsAssignableFrom(rootNodeScriptType))
                 {
                     ActorMarker? marker = rootNodeScriptType.GetCustomAttribute<ActorMarker>();
                     if (marker == null)
@@ -92,9 +92,9 @@ public partial class GameResources : Node, IService
                 if (tmpScene == null)
                     continue;
 
-                Type? rootNodeScriptType = GetRootScriptType(tmpScene, typeof(IBuff));
+                Type? rootNodeScriptType = tmpScene.GetRootNodeType();
                 
-                if (rootNodeScriptType?.IsSubclassOf(typeof(IBuff)) == true)
+                if (typeof(IBuff).IsAssignableFrom(rootNodeScriptType))
                 {
                     BuffMarker? marker = rootNodeScriptType.GetCustomAttribute<BuffMarker>();
                     if (marker == null)
@@ -116,9 +116,9 @@ public partial class GameResources : Node, IService
                 if (tmpScene == null)
                     continue;
 
-                Type? rootNodeScriptType = GetRootScriptType(tmpScene, typeof(IController));
+                Type? rootNodeScriptType = tmpScene.GetRootNodeType();
                 
-                if (rootNodeScriptType?.IsSubclassOf(typeof(IController)) == true)
+                if (typeof(IController).IsAssignableFrom(rootNodeScriptType))
                 {
                     ControllerMarker? marker = rootNodeScriptType.GetCustomAttribute<ControllerMarker>();
                     if (marker == null)
@@ -201,6 +201,22 @@ public partial class GameResources : Node, IService
         return CoreGame.ControllerTypesEnum.Dummy;
     }
 
+    /// <summary>
+    /// Returns false for buffs without a registered prefab and 'BuffMarker'. Those can't be networked.
+    /// </summary>
+    public bool TryGetBuffType(IBuff input, out CoreGame.BuffTypesEnum buffType)
+    {
+        foreach (var pair in _buffRegistry)
+            if (pair.Value.Item1 == input.GetType())
+            {
+                buffType = pair.Key;
+                return true;
+            }
+
+        buffType = default;
+        return false;
+    }
+
     public CoreGame.BuffTypesEnum GetBuffType(IBuff input)
     {
         foreach (var pair in _buffRegistry)
@@ -217,42 +233,5 @@ public partial class GameResources : Node, IService
                 return pair.Key;
 
         throw new InvalidOperationException("Tried to retrieve unregistered buff");
-    }
-    /// <summary>
-    /// Retrieves the C# System.Type of the root node's script without instantiating the scene.
-    /// </summary>
-    public static Type? GetRootScriptType(PackedScene packedScene, Type targetTypeBase)
-    {
-        SceneState state = packedScene.GetState();
-        
-        const int rootNodeIndex = 0; 
-        
-        Script? rootScript = null;
-
-        // 2. Look for the "script" property among the root node's properties
-        int propCount = state.GetNodePropertyCount(rootNodeIndex);
-        for (int i = 0; i < propCount; i++)
-        {
-            if (state.GetNodePropertyName(rootNodeIndex, i) == "script")
-            {
-                rootScript = state.GetNodePropertyValue(rootNodeIndex, i).As<Script>();
-                break;
-            }
-        }
-        
-        if (rootScript == null)
-            return null;
-
-        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
-        {
-            Type? type = assembly.GetTypes()
-                .Where(t => t.IsClass && t.IsSubclassOf(targetTypeBase))
-                .FirstOrDefault(t => t.GetCustomAttribute<ScriptPathAttribute>()?.Path == rootScript.ResourcePath);
-
-            if (type != null)
-                return type;
-        }
-
-        return null;
     }
 }

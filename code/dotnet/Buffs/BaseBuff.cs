@@ -1,5 +1,6 @@
 using System;
 using AvoidClaws.code.dotnet.Actors;
+using AvoidClaws.code.dotnet.Attributes;
 using AvoidClaws.code.dotnet.Components;
 using AvoidClaws.code.dotnet.Data.State;
 using AvoidClaws.code.dotnet.Glue.Managers;
@@ -16,6 +17,7 @@ public abstract partial class BaseBuff : Node, IBuff
     
     public KableId KableId { get; private set; }
     public uint SpawnedOnTick { get; private set; }
+    public bool IsRuntimeSpawned { get; set; } = false;
     public IActor? ParentActor { get; private set; }
     public bool CoreProcessingEnabled { get; private set; }
     
@@ -78,6 +80,7 @@ public abstract partial class BaseBuff : Node, IBuff
 
     public void SetCurrentState(in ObjectState state)
     {
+        state.ResetReadPositions();
         SetCurrentStateCustom(state);
     }
     public void IngestNetworkState(in ObjectState state)
@@ -109,6 +112,7 @@ public abstract partial class BaseBuff : Node, IBuff
     protected virtual void SetCurrentStateCustom(in ObjectState objectState) { }
     protected virtual void OnAttachedCustom(uint tick) { }
     protected virtual void OnDetachedCustom(uint tick) { }
+    public virtual void RegisterAttributes(ActorAttributeSet attributes) { }
     public virtual void HandleNetTick(uint tick) { }
     public virtual void ProcessInput(ControllerInputs inputs, uint tickToProcess) { }
     public virtual void Teardown(uint tick) { }

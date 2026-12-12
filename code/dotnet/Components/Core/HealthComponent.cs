@@ -1,5 +1,6 @@
 #region
 
+using AvoidClaws.code.dotnet.Attributes;
 using AvoidClaws.code.dotnet.Data.State;
 using Godot;
 
@@ -23,43 +24,37 @@ public partial class HealthComponent : BaseComponent
 
     public float CurrentHealth { get; private set; } = 100f;
 
-    public float MaxHealth
-    {
-        get => _maxHealth * BuffMaxHealthMultiplier;
-        private set
-        {
-            _maxHealth = value;
-            if (CurrentHealth > _maxHealth)
-                CurrentHealth = _maxHealth;
-        }
-    }
+    public float MaxHealth => _maxHealthAttribute?.Value ?? _maxHealth;
 
     public float CurrentHealthPercent => MaxHealth > 0 ? CurrentHealth / MaxHealth : 0f;
     public bool HasHealthRemaining => CurrentHealth > 0f;
     public bool IsDamaged => CurrentHealth < MaxHealth;
     public bool IsDead { get; private set; }
 
-    private readonly ObjectState _stateCache = new();
-
     private readonly HealthUpdateInfo _healthUpdateInfoReusable = new();
 
-    public float BuffMaxHealthMultiplier
-    {
-        get => _buffMaxHealthMultiplier;
-        set
-        {
-            if (value < 0.01f)
-                value = 0.01f;
-            
-            if (value * _maxHealth < CurrentHealth)
-            {
-                CurrentHealth = (_maxHealth * value);
-            }
+    private ActorAttribute? _maxHealthAttribute;
 
-            _buffMaxHealthMultiplier = value;
-        }
+    public override void RegisterAttributes(ActorAttributeSet attributes)
+    {
+        base.RegisterAttributes(attributes);
+
+        _maxHealthAttribute = attributes.Register(this, CoreAttributes.MaxHealth, _maxHealth, min: 1f);
+        _maxHealthAttribute.Changed += HandleMaxHealthChanged;
     }
-    private float _buffMaxHealthMultiplier = 1f;
+
+    private void HandleMaxHealthChanged(float oldMaxHealth, float newMaxHealth)
+    {
+        var oldHealth = CurrentHealth;
+        if (CurrentHealth > newMaxHealth)
+            CurrentHealth = newMaxHealth;
+
+        _healthUpdateInfoReusable.OldHealth = oldHealth;
+        _healthUpdateInfoReusable.NewHealth = CurrentHealth;
+        _healthUpdateInfoReusable.MaxHealth = newMaxHealth;
+        _healthUpdateInfoReusable.SuppressSoundEffect = true;
+        EmitSignalHealthChanged(_healthUpdateInfoReusable);
+    }
 
     public override void Start(uint tick)
     {
@@ -70,16 +65,19 @@ public partial class HealthComponent : BaseComponent
 
     protected override void GetCurrentStateCustom(in ObjectState state)
     {
-        _stateCache.Put(CurrentHealth);
-        _stateCache.Put(MaxHealth);
-        _stateCache.Put(IsDead ? (byte)1 : (byte)0);
+        state.Put(CurrentHealth);
+        // Base value only, each side applies its own modifiers on top
+        state.Put(_maxHealthAttribute?.BaseValue ?? _maxHealth);
+        state.Put(IsDead ? (byte)1 : (byte)0);
     }
     protected override void SetCurrentStateCustom(in ObjectState state)
     {
         var oldHealth = CurrentHealth;
         CurrentHealth = state.ReadFloat();
 
-        MaxHealth = state.ReadFloat();
+        _maxHealth = state.ReadFloat();
+        if (_maxHealthAttribute?.IsRegistered == true)
+            _maxHealthAttribute.BaseValue = _maxHealth;
 
         var oldIsDead = IsDead;
         IsDead = state.ReadByte() == 1;

@@ -9,8 +9,8 @@ namespace AvoidClaws.code.dotnet.Networking.Packets.Objects;
 
 public record SpawnControllerPacket : IGamePacket
 {
-    public KableId SpawnedObjectId { get; set; }
-    public KableConnectionId AuthorityConnectionId { get; set; }
+    public KableId SpawnedObjectId { get; set; } = new(0);
+    public KableConnectionId AuthorityConnectionId { get; set; } = new(0);
     public CoreGame.ControllerTypesEnum TypesEnum { get; set; }
 
     public void Serialize(NetDataWriter writer)

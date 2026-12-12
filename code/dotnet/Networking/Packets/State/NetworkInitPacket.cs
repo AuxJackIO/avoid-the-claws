@@ -9,8 +9,8 @@ namespace AvoidClaws.code.dotnet.Networking.Packets.State;
 
 public record NetworkInitPacket : IGamePacket
 {
-    public KableConnectionId AssignedConnectionId { get; set; }
-    public KableConnectionId ServerConnectionId { get; set; }
+    public KableConnectionId AssignedConnectionId { get; set; } = new(0);
+    public KableConnectionId ServerConnectionId { get; set; } = new(0);
 
     public void Serialize(NetDataWriter writer)
     {

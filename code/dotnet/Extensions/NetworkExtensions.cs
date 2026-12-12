@@ -107,8 +107,8 @@ public static class NetworkExtensions
             _yValuesBuffer.Clear();
             for (var i = 0; i < values.Length; i++)
             {
-                _xValuesBuffer[i] = values[i].X;
-                _yValuesBuffer[i] = values[i].Y;
+                _xValuesBuffer.Add(values[i].X);
+                _yValuesBuffer.Add(values[i].Y);
             }
 
             writer.PutSpan(CollectionsMarshal.AsSpan(_xValuesBuffer));
@@ -124,9 +124,9 @@ public static class NetworkExtensions
             _zValuesBuffer.Clear();
             for (var i = 0; i < values.Length; i++)
             {
-                _xValuesBuffer[i] = values[i].X;
-                _yValuesBuffer[i] = values[i].Y;
-                _zValuesBuffer[i] = values[i].Z;
+                _xValuesBuffer.Add(values[i].X);
+                _yValuesBuffer.Add(values[i].Y);
+                _zValuesBuffer.Add(values[i].Z);
             }
 
             writer.PutSpan(CollectionsMarshal.AsSpan(_xValuesBuffer));

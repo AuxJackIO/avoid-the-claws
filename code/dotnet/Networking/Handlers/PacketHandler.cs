@@ -1,14 +1,16 @@
 #region
 
+using System;
 using AvoidClaws.code.dotnet.Networking.Data;
 using AvoidClaws.code.dotnet.Networking.Packets;
 using AvoidClaws.code.dotnet.Services;
+using LiteNetLib.Utils;
 
 #endregion
 
 namespace AvoidClaws.code.dotnet.Networking.Handlers;
 
-public abstract class PacketHandler<TPacketType> where TPacketType : IGamePacket
+public abstract class PacketHandler<TPacketType> : IPacketHandler where TPacketType : IGamePacket, new()
 {
     [Inject]
     protected CoreGame Core { get; } = null!;
@@ -16,9 +18,13 @@ public abstract class PacketHandler<TPacketType> where TPacketType : IGamePacket
     protected bool IsServer => Core.Network.IsServer;
     protected bool IsClient => Core.Network.IsClient;
 
+    public Type PacketType => typeof(TPacketType);
 
-    public void ProcessPacket(dynamic packet, uint tick, KableConnection source)
+    public void ProcessPacket(NetDataReader reader, uint tick, KableConnection source)
     {
+        // Not reused between packets, handlers hand the packet's (mutable) ids over to spawned objects
+        TPacketType packet = new();
+        packet.Deserialize(reader);
         Handle(packet, tick, source);
     }
 

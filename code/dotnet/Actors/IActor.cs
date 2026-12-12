@@ -1,6 +1,7 @@
 #region
 
 using System.Collections.Generic;
+using AvoidClaws.code.dotnet.Attributes;
 using AvoidClaws.code.dotnet.Buffs;
 using AvoidClaws.code.dotnet.Components;
 using AvoidClaws.code.dotnet.Data.State;
@@ -19,6 +20,8 @@ public interface IActor : IGameObject
 
     public bool IsDead { get; }
     bool ReconciliationMode { get; }
+
+    public ActorAttributeSet Attributes { get; }
 
     public void SetInputs(in ControllerInputs inputs);
 

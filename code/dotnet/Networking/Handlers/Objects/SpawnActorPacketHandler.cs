@@ -19,8 +19,12 @@ public class SpawnActorPacketHandler : PacketHandler<SpawnActorPacket>
         if (packet.ActorId.Id == 0)
             return;
 
-        if (Core.World.Actors.SpawnedActors.Any(x => x.KableId == packet.ActorId))
+        // Already here, e.g. placed in the map (possibly not started yet)
+        if (Core.World.FindGameObjectIncludingQueued(packet.ActorId) is { } existing)
+        {
+            existing.SetKableAuthority(packet.AuthorityConnectionId);
             return;
+        }
 
         PackedScene? targetPrefab = null;
         switch (packet.TypesEnum)
@@ -30,6 +34,8 @@ public class SpawnActorPacketHandler : PacketHandler<SpawnActorPacket>
                 break;
         }
 
-        Core.World.SpawnPrefab(targetPrefab, packet.ActorId);
+        var actor = Core.World.SpawnPrefab(targetPrefab, packet.ActorId);
+        // After SpawnPrefab, which defaults authority to the server
+        actor.SetKableAuthority(packet.AuthorityConnectionId);
     }
 }

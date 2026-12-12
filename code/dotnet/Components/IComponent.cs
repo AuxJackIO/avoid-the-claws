@@ -1,6 +1,7 @@
 #region
 
 using AvoidClaws.code.dotnet.Actors;
+using AvoidClaws.code.dotnet.Attributes;
 using AvoidClaws.code.dotnet.Data.State;
 using AvoidClaws.code.dotnet.Glue;
 using AvoidClaws.code.dotnet.Glue.interfaces;
@@ -9,7 +10,7 @@ using AvoidClaws.code.dotnet.Glue.interfaces;
 
 namespace AvoidClaws.code.dotnet.Components;
 
-public interface IComponent : IGameObject
+public interface IComponent : IGameObject, IAttributeSource
 {
     public IActor? ParentActor { get; }
 

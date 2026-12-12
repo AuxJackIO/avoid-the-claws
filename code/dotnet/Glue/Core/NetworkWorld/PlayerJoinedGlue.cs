@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using AvoidClaws.code.dotnet.Actors;
 using AvoidClaws.code.dotnet.Buffs;
 using AvoidClaws.code.dotnet.Controllers;
@@ -19,8 +20,8 @@ public partial class PlayerJoinedGlue : GameGlue
 {
     private readonly SpawnActorPacket _spawnActorPacketReusable = new();
     private readonly SpawnControllerPacket _spawnControllerPacketReusable = new();
-    private readonly SpawnBuffPacket _spawnBuffPacketReusable = new();
     private readonly NetworkStatePacket _networkStatePacketReusable = new();
+    private readonly MapSyncPacket _mapSyncPacketReusable = new();
     
     public override void _Ready()
     {
@@ -31,14 +32,21 @@ public partial class PlayerJoinedGlue : GameGlue
 
     private void HandleNetJoinEvent(NetPlayerJoinedEvent e)
     {
+        // Clients load the map once the server tells them which one (MapSyncPacket)
         if (IsClient)
-        {
-            Core.World.ChangeMapTo(Core.Resources.LevelPrefabs.DevEnvMap);
             return;
-        }
 
         // This will return null if the 'Joining Net Player' is actually the server itself (as in, when the server first starts up)
         KableConnection? newPlayerKableConnection = Core.Network.GetKableConnectionFromId(e.KableConnectionId);
+
+        // First, so the client has the map (and its pre-placed objects) before any spawn/state packet refers to them
+        if (newPlayerKableConnection != null && Core.World.CurrentMap != null)
+        {
+            _mapSyncPacketReusable.MapResourcePath = Core.World.CurrentMap.ResourcePath;
+            _mapSyncPacketReusable.MapObjectsChecksum = Core.World.MapObjectsChecksum;
+            _mapSyncPacketReusable.AliveMapObjectIds = Core.World.AliveMapObjectIds.ToArray();
+            Core.Network.SendToClientReliableOrdered(_mapSyncPacketReusable, newPlayerKableConnection);
+        }
         
         var spawnedActorNode = Core.World.SpawnPrefab(Core.Resources.ActorPrefabs.PlayerActorPrefab);
         if (spawnedActorNode is not IActor spawnedActor)
@@ -79,8 +87,9 @@ public partial class PlayerJoinedGlue : GameGlue
         
         if (newPlayerKableConnection != null)
         {
-            // Inform the new player of the current game state
-            foreach (IActor actor in Core.World.Actors.SpawnedActors)
+            // Inform the new player of the current game state.
+            // Including queued objects: players joining within the same tick aren't registered yet.
+            foreach (IActor actor in Core.World.ActorsIncludingQueued)
             {
                 if (actor.KableId != spawnedActor.KableId)
                 {
@@ -92,19 +101,11 @@ public partial class PlayerJoinedGlue : GameGlue
 
                 foreach (IBuff buff in actor.GetBuffs())
                 {
-                    CoreGame.BuffTypesEnum? buffType = Core.Resources.GetBuffType(buff);
-                    if (buffType == null)
-                        throw new NullReferenceException("ResourceManager GetBuffType returned null.");
-
-                    _spawnBuffPacketReusable.SpawnedBuffId = buff.KableId;
-                    _spawnBuffPacketReusable.OwnerActorId = buff.ParentActor?.KableId ?? KableId.Empty;
-                    _spawnBuffPacketReusable.AuthorityConnectionId = buff.ParentActor?.AuthorityConnectionId ?? KableConnectionId.Empty;
-                    _spawnBuffPacketReusable.BuffTypesEnum = buffType.Value;
-                    Core.Network.SendToClientReliableOrdered(_spawnBuffPacketReusable, newPlayerKableConnection);
+                    Core.World.Buffs.SendBuffTo(buff, e.JoinedNetTick, newPlayerKableConnection);
                 }
             }
 
-            foreach (IController controller in Core.World.Controllers.SpawnedControllers)
+            foreach (IController controller in Core.World.ControllersIncludingQueued)
             {
                 if (controller.KableId == spawnedController.KableId)
                     continue;

@@ -1,4 +1,4 @@
-using AvoidClaws.code.dotnet.Actors;
+using AvoidClaws.code.dotnet.Attributes;
 using AvoidClaws.code.dotnet.Data.State;
 using AvoidClaws.code.dotnet.Extensions;
 using AvoidClaws.code.dotnet.Glue.Managers;
@@ -23,11 +23,22 @@ public partial class GroundMovementComponent : BaseComponent
     [Export]
     private float _jumpForce = 7f;
 
-    public float BuffSpeedMultiplier = 1f;
-    public float BuffAccelerationMultiplier = 1f;
-    public float BuffJumpMultiplier = 1f;
-
 #endregion
+
+    private ActorAttribute _speedAttribute = null!;
+    private ActorAttribute _accelerationAttribute = null!;
+    private ActorAttribute _dragAttribute = null!;
+    private ActorAttribute _jumpForceAttribute = null!;
+
+    public override void RegisterAttributes(ActorAttributeSet attributes)
+    {
+        base.RegisterAttributes(attributes);
+
+        _speedAttribute = attributes.Register(this, CoreAttributes.MoveSpeed, _speed, min: 0f);
+        _accelerationAttribute = attributes.Register(this, CoreAttributes.MoveAcceleration, _acceleration, min: 0f);
+        _dragAttribute = attributes.Register(this, CoreAttributes.MoveDrag, _drag, min: 0f);
+        _jumpForceAttribute = attributes.Register(this, CoreAttributes.JumpForce, _jumpForce, min: 0f);
+    }
 
     public override void ProcessInput(ControllerInputs inputs, uint tickToProcess)
     {
@@ -40,18 +51,18 @@ public partial class GroundMovementComponent : BaseComponent
         
         if (moveDirection.IsZeroApprox())
         {
-            moveVelocity = vel.MoveToward(moveDirection * _speed, _drag * NetworkManager.TickDeltaTimeF);
+            moveVelocity = vel.MoveToward(moveDirection * _speedAttribute.Value, _dragAttribute.Value * NetworkManager.TickDeltaTimeF);
         }
         else
         {
-            moveVelocity = vel.MoveToward(moveDirection * _speed, _acceleration * NetworkManager.TickDeltaTimeF);
+            moveVelocity = vel.MoveToward(moveDirection * _speedAttribute.Value, _accelerationAttribute.Value * NetworkManager.TickDeltaTimeF);
         }
 
         if (LivingParentActor.IsOnFloor())
         {
             if (inputs.ActionInputsPacked.GetBit(0))
             {
-                vel -= LivingParentActor.GetGravity().Normalized() * _jumpForce;
+                vel -= LivingParentActor.GetGravity().Normalized() * _jumpForceAttribute.Value;
             }
         }
         else

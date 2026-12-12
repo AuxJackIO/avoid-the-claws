@@ -259,3 +259,6 @@ __pycache__/
 
 # JetBrains Rider
 *.sln.iml
+
+# Headless network test logs
+.nettest-logs/

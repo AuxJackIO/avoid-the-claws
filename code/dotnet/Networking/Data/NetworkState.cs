@@ -34,7 +34,6 @@ public struct NetworkState : INetSerializable
         NetworkTick = reader.GetUInt();
         FinishedInitialSync = reader.GetBool();
 
-        ObjectStates.Clear();
-        ObjectStates.AddRange(reader.GetArray<ObjectState>());
+        ObjectStates = [..reader.GetArray<ObjectState>()];
     }
 }

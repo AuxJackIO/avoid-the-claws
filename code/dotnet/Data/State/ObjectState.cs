@@ -104,6 +104,17 @@ public record ObjectState : INetSerializable
         _isDirty = true;
     }
 
+    /// <summary>
+    ///     Rewinds the Read* cursors, so a state (e.g. from history) can be applied more than once
+    /// </summary>
+    public void ResetReadPositions()
+    {
+        _byteReadPos = 0;
+        _uintReadPos = 0;
+        _floatReadPos = 0;
+        _vectorReadPos = 0;
+    }
+
     public byte ReadByte()
     {
         return _customBytes[_byteReadPos++];

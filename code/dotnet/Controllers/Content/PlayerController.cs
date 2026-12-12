@@ -73,7 +73,7 @@ public partial class PlayerController : BlankController
 
         if (IsClient)
         {
-            _controllerInputsPacketReusable.Inputs = Inputs;
+            _controllerInputsPacketReusable.Inputs = Inputs with { NetworkTick = tick };
             Core.Network.SendToAllReliableUnordered(_controllerInputsPacketReusable);
         }
     }

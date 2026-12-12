@@ -14,4 +14,9 @@ public interface IController : IGameObject
     public void Detach(IActor actor);
 
     public IReadOnlyList<IActor>? GetAttachments();
+
+    /// <summary>
+    ///     Called instead of <see cref="IGameObject.HandleNetTick" /> while re-simulating ticks during network reconciliation
+    /// </summary>
+    public void HandleReconciliationTick(uint tick);
 }

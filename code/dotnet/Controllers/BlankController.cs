@@ -30,10 +30,19 @@ public partial class BlankController : Node, IController
     public KableId KableId { get; private set; }
     public KableConnectionId AuthorityConnectionId { get; private set; }
     public uint SpawnedOnTick { get; private set; }
+    public bool IsRuntimeSpawned { get; set; } = false;
     private byte _attackInputsPacked;
     private byte _actionInputsPacked;
     protected ObjectState[] _stateHistory = new ObjectState[NetworkManager.MaxTickSequence];
     protected ControllerInputs Inputs;
+
+    /// <summary>
+    ///     Inputs per tick. Client: our own inputs, replayed during reconciliation.
+    ///     Server: inputs received from the owning client, applied on the tick they were made for.
+    /// </summary>
+    private readonly ControllerInputs[] _inputsByTick = new ControllerInputs[NetworkManager.MaxTickSequence];
+
+    private uint _latestAppliedRemoteInputTick;
     public bool CoreProcessingEnabled { get; private set; }
     public bool ReconciliationMode { get; private set; }
     public float TickDeltaTimeF => NetworkManager.TickDeltaTimeF;
@@ -97,12 +106,26 @@ public partial class BlankController : Node, IController
 
     public void SetCurrentState(in ObjectState state)
     {
+        ApplyState(state, true);
+    }
+
+    /// <param name="applyInputs">False keeps the current inputs, for controllers that produce their own</param>
+    private void ApplyState(in ObjectState state, bool applyInputs)
+    {
+        state.ResetReadPositions();
         AuthorityConnectionId = state.AuthorityConnectionId;
 
-        Inputs.MoveInput = state.ReadVector2();
-        Inputs.LookInput = state.ReadVector2();
-        Inputs.AttackInputsPacked = state.ReadByte();
-        Inputs.ActionInputsPacked = state.ReadByte();
+        Vector2 moveInput = state.ReadVector2();
+        Vector2 lookInput = state.ReadVector2();
+        byte attackInputs = state.ReadByte();
+        byte actionInputs = state.ReadByte();
+        if (applyInputs)
+        {
+            Inputs.MoveInput = moveInput;
+            Inputs.LookInput = lookInput;
+            Inputs.AttackInputsPacked = attackInputs;
+            Inputs.ActionInputsPacked = actionInputs;
+        }
         
         _reusableUIntList.Clear();
         uint attachedCount = state.ReadUInt();
@@ -129,9 +152,10 @@ public partial class BlankController : Node, IController
             _attachedActors.Clear();
             foreach (uint actorToAttachId in _reusableUIntList)
             {
+                // Not found yet (still queued) leaves the hashes unequal, so the next state retries
                 IActor? foundActor = Core.World.Actors.GetById(actorToAttachId);
                 if (foundActor != null)
-                    _attachedActors.Add(foundActor);
+                    Attach(foundActor);
             }
         }
         
@@ -143,6 +167,11 @@ public partial class BlankController : Node, IController
             throw new InvalidOperationException();
 
         _stateHistory[state.NetworkTick % NetworkManager.MaxTickSequence] = state;
+
+        // Authority + attachments must be live right away (they drive which actor this controller moves).
+        // Our own controller keeps its locally produced inputs.
+        AuthorityConnectionId = state.AuthorityConnectionId;
+        ApplyState(state, !IsLogicAuthority());
     }
 
     public ObjectState GetHistoricState(uint targetTick)
@@ -152,7 +181,10 @@ public partial class BlankController : Node, IController
 
     public void RewindToTick(uint targetTick)
     {
-        SetCurrentState(GetHistoricState(targetTick));
+        ObjectState? state = GetHistoricState(targetTick);
+        // Our own inputs come from the local input history instead of the (older) server view
+        if (state?.NetworkTick == targetTick)
+            ApplyState(state, !IsLogicAuthority());
     }
 
     public void ResetInputs()
@@ -171,7 +203,20 @@ public partial class BlankController : Node, IController
             EditorDescription = GetDebugString();
 
         HandleNetTickCustom(tick);
-        
+
+        if (IsLogicAuthority())
+        {
+            // Our own inputs: remember them for replaying during reconciliation
+            Inputs.NetworkTick = tick;
+            _inputsByTick[tick % NetworkManager.MaxTickSequence] = Inputs;
+        }
+        else if (IsServer && TryGetInputsForTick(tick, out ControllerInputs remoteInputs))
+        {
+            // Remote client's inputs for exactly this tick. Missing ones repeat the last known inputs.
+            Inputs = remoteInputs;
+            _latestAppliedRemoteInputTick = tick;
+        }
+
         _attachedActors.ForEach(x => x.SetInputs(Inputs));
 
         if (IsServer)
@@ -195,6 +240,42 @@ public partial class BlankController : Node, IController
         return _attachedActors.AsReadOnly();
     }
 
+
+    /// <summary>
+    ///     Server only: inputs sent by the owning client. Older inputs than the latest received are dropped.
+    /// </summary>
+    internal void ReceiveRemoteInputs(in ControllerInputs inputs)
+    {
+        if (inputs.NetworkTick <= _latestAppliedRemoteInputTick)
+            return;
+
+        _inputsByTick[inputs.NetworkTick % NetworkManager.MaxTickSequence] = inputs;
+
+        // Arrived too late for its tick: still the newest inputs we know of, so use them from now on
+        if (inputs.NetworkTick <= Core.Network.CurrentTick)
+        {
+            Inputs = inputs;
+            _latestAppliedRemoteInputTick = inputs.NetworkTick;
+        }
+    }
+
+    public void HandleReconciliationTick(uint tick)
+    {
+        if (Destroyed || !Core.Network.FinishedInitialSync)
+            return;
+
+        // Remote controllers keep the server's latest known inputs, our own replay what we actually pressed back then
+        if (IsLogicAuthority() && TryGetInputsForTick(tick, out ControllerInputs recordedInputs))
+            Inputs = recordedInputs;
+
+        _attachedActors.ForEach(x => x.SetInputs(Inputs));
+    }
+
+    private bool TryGetInputsForTick(uint tick, out ControllerInputs inputs)
+    {
+        inputs = _inputsByTick[tick % NetworkManager.MaxTickSequence];
+        return inputs.NetworkTick == tick && tick != 0;
+    }
 
     protected void SetInputs(ControllerInputs inputs)
     {

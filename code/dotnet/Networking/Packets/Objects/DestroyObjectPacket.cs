@@ -9,7 +9,7 @@ namespace AvoidClaws.code.dotnet.Networking.Packets.Objects;
 
 public record DestroyObjectPacket : IGamePacket
 {
-    public KableId TargetObjectId { get; set; }
+    public KableId TargetObjectId { get; set; } = new(0);
 
     public void Serialize(NetDataWriter writer)
     {

@@ -7,6 +7,7 @@ using AvoidClaws.code.dotnet.Networking.Data;
 using AvoidClaws.code.dotnet.Resources;
 using AvoidClaws.code.dotnet.Screens;
 using AvoidClaws.code.dotnet.Services;
+using AvoidClaws.code.dotnet.Testing;
 using AvoidClaws.code.dotnet.World;
 using Godot;
 
@@ -69,11 +70,35 @@ public partial class CoreGame : Node, IService
     {
         _rootWorld3DSpaceRid = GetViewport().World3D.Space;
 		PhysicsServer3D.SpaceSetActive(_rootWorld3DSpaceRid, false);
-		
+
+		if (TestRunner.IsTestMode)
+		{
+			AddChild(new TestRunner { Name = nameof(TestRunner) });
+			return;
+		}
+
 		Screens.DisplayMainMenuScreen();
 	}
 
-	public void CriticalError(string message)
+    public override void _EnterTree()
+    {
+        base._EnterTree();
+        AppDomain.CurrentDomain.UnhandledException += GlobalUnhandledExceptionHandler;
+    }
+
+    public override void _ExitTree()
+    {
+        base._ExitTree();
+        AppDomain.CurrentDomain.UnhandledException -= GlobalUnhandledExceptionHandler;
+    }
+
+    private void GlobalUnhandledExceptionHandler(object sender, UnhandledExceptionEventArgs e)
+    {
+        GD.PushError($"[Core Unhandled Exception] {e.ExceptionObject}");
+        GetTree().Quit();
+    }
+
+    public void CriticalError(string message)
 	{
 		GD.PushError($"[Critical Error] {message}");
 		DisplayedErrorMessages.Add

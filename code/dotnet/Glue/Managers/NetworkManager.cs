@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using System.Reflection;
 using AvoidClaws.code.dotnet.Actors;
 using AvoidClaws.code.dotnet.Events.Networking;
 using AvoidClaws.code.dotnet.Extensions;
@@ -24,7 +25,9 @@ namespace AvoidClaws.code.dotnet.Glue.Managers;
 public partial class NetworkManager : Node, IService
 {
 	public const uint NetworkTicksPerSecond = 60;
-	private const double MaxSlewAdjust = 0.002d;
+	private const double MaxSlewAdjust = 0.05d;
+	/// <summary>Clock errors beyond this are snapped instead of slewed</summary>
+	private const int MaxSlewableTickError = 10;
 	public const uint MaxTickSequence = 256;
 	private const int DesiredTicksBuffer = 3;
     private const int MaxNetTicksPerFrame = 7;
@@ -38,17 +41,21 @@ public partial class NetworkManager : Node, IService
 	private readonly List<KableConnectionId> _toSkipPeersCache = new();
 
 	private NetworkState? _lastReceivedNetworkState;
+	private bool _hasSyncedClock;
 
 	private EventBasedNetListener? _listener;
 	private NetManager? _netManager;
 
-	private int _serverPort = 5225;
+	public int ServerPort { get; set; } = 5225;
 	private NetworkState? _cachedNetworkState;
 
 	public bool FinishedInitialSync => IsServer || (_lastReceivedNetworkState?.FinishedInitialSync ?? false);
 
 	[Inject]
 	protected CoreGame Core { get; } = null!;
+
+	[Inject]
+	protected DependencyManager Dependencies { get; } = null!;
 
 	public KableConnectionId MyConnectionId { get; internal set; }
 
@@ -58,16 +65,25 @@ public partial class NetworkManager : Node, IService
 	public bool IsClient => !IsServer;
 	public bool IsServer { get; private set; }
 
+	public int ConnectedPeersCount => _netManager?.ConnectedPeersCount ?? 0;
+	public uint CurrentTick => _networkTick;
+
+	/// <summary>Client only: how often a server state disagreed with our prediction and forced a re-simulation</summary>
+	public int ReconciliationCount { get; private set; }
+
 
     private byte _netTickRolloverCounter = 0;
 	private uint _networkTick = 0;
 	private double _networkTimeScaler = 1d;
-    private long _lastTickSystemTimestamp = Stopwatch.GetTimestamp();
+    private long _lastFrameSystemTimestamp = Stopwatch.GetTimestamp();
+
+    /// <summary>Scaled seconds not yet consumed by net ticks. Carried over between frames so no time is lost.</summary>
+    private double _tickTimeAccumulator;
 
 	private readonly NetworkInitPacket _networkInitPacketReusable = new();
+	private readonly NetworkStatePacket _networkStatePacketReusable = new();
 	private readonly NetPlayerJoinedEvent _netPlayerJoinedEventReusable = new();
 
-    private double SecondsSinceLastNetTick => Stopwatch.GetElapsedTime(_lastTickSystemTimestamp, Stopwatch.GetTimestamp()).TotalSeconds * _networkTimeScaler;
     private int _netTicksThisFrameCounter = 0;
 
 	public override void _Ready()
@@ -85,6 +101,8 @@ public partial class NetworkManager : Node, IService
 		};
 
 		PacketHandlersManager = new PacketHandlersManager();
+		Dependencies.RegisterInjectable(PacketHandlersManager);
+		PacketHandlersManager.DiscoverPacketHandlers(Assembly.GetExecutingAssembly());
 
 		_listener.PeerConnectedEvent += HandlePeerConnected;
 		_listener.PeerDisconnectedEvent += HandlePeerDisconnected;
@@ -112,6 +130,9 @@ public partial class NetworkManager : Node, IService
 		_netManager?.DisconnectAll();
 		_netManager?.Stop();
 		_kablePeers.Clear();
+		_lastReceivedNetworkState = null;
+		_hasSyncedClock = false;
+		_cachedNetworkState = null;
 		_networkTick = 0;
         _netTickRolloverCounter = 0;
 		IsServer = false;
@@ -138,7 +159,8 @@ public partial class NetworkManager : Node, IService
 		NetworkState state = new()
 		{
 			NetworkTick = _networkTick,
-			FinishedInitialSync = true
+			FinishedInitialSync = true,
+			ObjectStates = []
 		};
 
 		foreach (var actor in Core.World.Actors.SpawnedActors)
@@ -169,6 +191,10 @@ public partial class NetworkManager : Node, IService
 
 	public void IngestNetworkState(NetworkState state)
 	{
+		// States arrive unreliably + out of order, an older one would rewind us backwards
+		if (_lastReceivedNetworkState.HasValue && state.NetworkTick <= _lastReceivedNetworkState.Value.NetworkTick)
+			return;
+
 		var needsReconciliation = false;
 		foreach (var objectState in state.ObjectStates)
 		{
@@ -181,11 +207,6 @@ public partial class NetworkManager : Node, IService
 				break;
 			}
 		}
-		if (needsReconciliation)
-		{
-			ProcessNetReconciliation(state);
-		}
-
 		foreach (var objectState in state.ObjectStates)
 		{
 			var tmpKableObject = Core.World.GetGameObject(objectState.ObjectId);
@@ -193,22 +214,29 @@ public partial class NetworkManager : Node, IService
 			tmpKableObject?.IngestNetworkState(objectState);
 		}
 
+		// After ingesting, so that rewinding lands on the server's state instead of our own misprediction
+		if (needsReconciliation)
+		{
+			ProcessNetReconciliation(state);
+		}
+
 		_lastReceivedNetworkState = state;
 	}
 
 	private void ProcessNetReconciliation(NetworkState state)
 	{
+		ReconciliationCount++;
 		var referenceTick = state.NetworkTick;
-		var processingTick = referenceTick;
+		// States are captured at the end of their tick, so the reference tick itself is already simulated
+		var processingTick = referenceTick + 1;
 
 		foreach (var gameObject in Core.World.GameObjects)
 		{
 			gameObject.RewindToTick(referenceTick);
 		}
 
-		while (processingTick < _networkTick)
+		while (processingTick <= _networkTick)
 		{
-			// TODO: Controllers need to be skipped when doing network ticks with reconciliation
 			Core.World.ProcessNetTick(processingTick, true);
 
 			processingTick++;
@@ -303,17 +331,53 @@ public partial class NetworkManager : Node, IService
 
 		CalculateNetTimeScaler();
 
+        long now = Stopwatch.GetTimestamp();
+        _tickTimeAccumulator += Stopwatch.GetElapsedTime(_lastFrameSystemTimestamp, now).TotalSeconds * _networkTimeScaler;
+        _lastFrameSystemTimestamp = now;
+
         _netTicksThisFrameCounter = 0;
-		while (SecondsSinceLastNetTick >= TickDeltaTime && _netTicksThisFrameCounter < MaxNetTicksPerFrame)
+		while (_tickTimeAccumulator >= TickDeltaTime && _netTicksThisFrameCounter < MaxNetTicksPerFrame)
         {
+            _tickTimeAccumulator -= TickDeltaTime;
 			_networkTick++;
             if (_networkTick == 0)
                 _netTickRolloverCounter++;
 			Core.ProcessNetTick(_networkTick);
+			if (IsServer)
+				BroadcastNetworkState();
             _netTicksThisFrameCounter++;
-            _lastTickSystemTimestamp = Stopwatch.GetTimestamp();
 		}
+
+        // Hit the per-frame cap (e.g. after a long stall): drop the backlog instead of spiralling.
+        // Clients get pulled back in line by the clock sync.
+        if (_netTicksThisFrameCounter >= MaxNetTicksPerFrame)
+            _tickTimeAccumulator = Math.Min(_tickTimeAccumulator, TickDeltaTime);
     }
+
+	/// <summary>
+	///     Server only: sends the authoritative state of this tick to every client
+	/// </summary>
+	private void BroadcastNetworkState()
+	{
+		if (_kablePeers.Count == 0)
+			return;
+
+		_networkStatePacketReusable.State = GetStateOrCached();
+		_cachedNetWriter.Reset();
+		PacketHandlersManager.SerializePacket(_cachedNetWriter, _networkStatePacketReusable);
+
+		foreach (var connection in _kablePeers.Values)
+		{
+			if (connection.NetPeer is null)
+				continue;
+
+			// Unreliable packets can't be fragmented, oversized states fall back to reliable delivery
+			var deliveryMethod = _cachedNetWriter.Length <= connection.NetPeer.GetMaxSinglePacketSize(DeliveryMethod.Unreliable)
+				? DeliveryMethod.Unreliable
+				: DeliveryMethod.ReliableUnordered;
+			connection.SendPacket(_cachedNetWriter, deliveryMethod);
+		}
+	}
 
 	private void CalculateNetTimeScaler()
 	{
@@ -324,19 +388,38 @@ public partial class NetworkManager : Node, IService
 		if (!_lastReceivedNetworkState.HasValue)
 			return;
 
-		long currentOffset = _networkTick - _lastReceivedNetworkState.Value.NetworkTick;
+		// Signed, a client behind the server would otherwise wrap around to a huge offset
+		long currentOffset = (long)_networkTick - _lastReceivedNetworkState.Value.NetworkTick;
 
-		var offsetError = (int)Math.Clamp(currentOffset - DesiredTicksBuffer, int.MinValue, int.MaxValue);
+		int desiredOffset = GetDesiredTickLead();
+		var offsetError = (int)Math.Clamp(currentOffset - desiredOffset, int.MinValue, int.MaxValue);
 
 		var adjustment = Math.Clamp(offsetError * 0.01d, -MaxSlewAdjust, MaxSlewAdjust);
 		_networkTimeScaler = 1.0d - adjustment;
 
-		if (Math.Abs(offsetError) > NetworkTicksPerSecond)
+		// First state after connecting always snaps, our clock starts at 0
+		if (!_hasSyncedClock || Math.Abs(offsetError) > MaxSlewableTickError)
 		{
-			GD.PushWarning("Massive desync detected. Hard resetting clock.");
+			if (_hasSyncedClock)
+				GD.PushWarning($"Clock desync of {offsetError} ticks detected. Hard resetting clock.");
+			_hasSyncedClock = true;
+			_networkTimeScaler = 1d;
             _netTickRolloverCounter = _lastReceivedNetworkState.Value.TickRolloverCounter;
-			_networkTick = _lastReceivedNetworkState.Value.NetworkTick + DesiredTicksBuffer;
+			_networkTick = _lastReceivedNetworkState.Value.NetworkTick + (uint)desiredOffset;
         }
+	}
+
+	/// <summary>
+	///     How far the client runs ahead of the newest server state. The received state is already half a round trip old,
+	///     and our inputs need another half to reach the server, so a full round trip plus a safety buffer
+	///     lets inputs for tick X arrive before the server simulates tick X.
+	/// </summary>
+	private int GetDesiredTickLead()
+	{
+		// LiteNetLib reports latency as half the round trip time, in ms
+		int latencyMs = _kablePeers.Values.FirstOrDefault()?.LastLatency ?? 0;
+		int roundTripTicks = (int)Math.Ceiling(latencyMs * 2 / 1000d * NetworkTicksPerSecond);
+		return DesiredTicksBuffer + roundTripTicks;
 	}
 
 	public void ConnectToHost(string hostAddress)
@@ -350,11 +433,12 @@ public partial class NetworkManager : Node, IService
 
 		Reset();
 		_netManager?.Start();
-		_netManager?.Connect(hostAddress, _serverPort, "ships_prototype");
-		GD.Print($"Connecting to host {hostAddress}:{_serverPort}");
+		_netManager?.Connect(hostAddress, ServerPort, "ships_prototype");
+		GD.Print($"Connecting to host {hostAddress}:{ServerPort}");
 	}
 
-	public void HostServer()
+	/// <param name="map">Map to host, defaults to the dev map</param>
+	public void HostServer(PackedScene? map = null)
 	{
 		if (_netManager is null || _netManager.IsRunning)
 		{
@@ -365,9 +449,9 @@ public partial class NetworkManager : Node, IService
 		Reset();
 
 		IsServer = true;
-		_netManager.Start(_serverPort);
+		_netManager.Start(ServerPort);
 
-		Core.World.ChangeMapTo(Core.Resources.LevelPrefabs.DevEnvMap);
+		Core.World.ChangeMapTo(map ?? Core.Resources.LevelPrefabs.DevEnvMap);
 		MyConnectionId = KableConnectionId.Server;
 		GD.Print($"Server KableConnectionId: {MyConnectionId}");
 
@@ -384,10 +468,8 @@ public partial class NetworkManager : Node, IService
 		if (IsServer)
 			return MyConnectionId;
 
-		if (_lastReceivedNetworkState is null)
-			throw new InvalidOperationException("NetworkManager not initialized");
-
-		return _lastReceivedNetworkState.Value.ServerKableId;
+		// Objects can spawn on clients before the first state packet arrives
+		return _lastReceivedNetworkState?.ServerKableId ?? KableConnectionId.Server;
 	}
 
 	public KableConnection? GetKableConnectionFromId(KableConnectionId kableId)

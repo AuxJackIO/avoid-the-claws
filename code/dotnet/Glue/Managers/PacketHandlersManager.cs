@@ -3,11 +3,11 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
-using System.Linq;
 using System.Reflection;
 using AvoidClaws.code.dotnet.Networking.Data;
 using AvoidClaws.code.dotnet.Networking.Handlers;
 using AvoidClaws.code.dotnet.Networking.Packets;
+using AvoidClaws.code.dotnet.Services;
 using AvoidClaws.code.dotnet.Util;
 using Godot;
 using LiteNetLib;
@@ -19,42 +19,26 @@ namespace AvoidClaws.code.dotnet.Glue.Managers;
 
 public class PacketHandlersManager
 {
-    private readonly Dictionary<ulong, PacketHandler<IGamePacket>> _registeredHandlers = new();
+    [Inject]
+    protected DependencyManager Dependencies { get; } = null!;
 
-    public PacketHandlersManager()
-    {
-        DiscoverPacketHandlers(Assembly.GetExecutingAssembly());
-    }
+    private readonly Dictionary<ulong, IPacketHandler> _registeredHandlers = new();
 
+    /// <summary>
+    ///     Must be called after this object has been registered with the <see cref="DependencyManager" />
+    /// </summary>
     public void DiscoverPacketHandlers(Assembly assembly)
     {
-        var result = assembly
-            .GetTypes()
-            .Where(t => t.IsSubclassOf(typeof(PacketHandler<IGamePacket>)));
-
-        IEnumerable<Type> typesResult = result as Type[] ?? result.ToArray();
-        if (!typesResult.Any())
-            return;
-
-        foreach (var type in typesResult)
+        foreach (Type type in assembly.GetTypes())
         {
-            if (!type.IsGenericType)
+            if (type.IsAbstract || type.IsGenericTypeDefinition || !typeof(IPacketHandler).IsAssignableFrom(type))
                 continue;
 
-            foreach (var genericArgument in type.GetGenericArguments())
-            {
-                if (!genericArgument.IsSubclassOf(typeof(IGamePacket)))
-                    continue;
+            IPacketHandler handler = (IPacketHandler)Activator.CreateInstance(type)!;
+            Dependencies.RegisterInjectable(handler);
 
-                var hash = HashHelper.FastHash(genericArgument);
-
-                if (_registeredHandlers.ContainsKey(hash))
-                    throw new DuplicateNameException("Duplicate packet handler for " + genericArgument.Name);
-
-                _registeredHandlers.Add(hash, (PacketHandler<IGamePacket>)Activator.CreateInstance(type)!);
-
-                break;
-            }
+            if (!_registeredHandlers.TryAdd(HashHelper.FastHash(handler.PacketType), handler))
+                throw new DuplicateNameException("Duplicate packet handler for " + handler.PacketType.Name);
         }
     }
 
