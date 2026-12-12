@@ -60,7 +60,7 @@ public partial class BuffManager : Node, IService
     /// </summary>
     internal void HandleBuffRemoved(IBuff buff)
     {
-        if (!Core.Network.IsServer || !Core.Resources.TryGetBuffType(buff, out _))
+        if (!Core.Network.IsServer)
             return;
 
         _destroyObjectPacketReusable.TargetObjectId = buff.KableId;
@@ -78,19 +78,13 @@ public partial class BuffManager : Node, IService
 
     private bool TryFillSpawnPacket(IBuff buff, uint tick)
     {
-        if (buff.ParentActor == null)
+        if (buff.ParentActor == null || buff is not Node buffNode)
             return false;
-
-        if (!Core.Resources.TryGetBuffType(buff, out CoreGame.BuffTypesEnum buffType))
-        {
-            GD.PushWarning($"{buff.GetType().Name} has no registered prefab and BuffMarker, so it only exists on the server");
-            return false;
-        }
 
         _spawnBuffPacketReusable.SpawnedBuffId = buff.KableId;
         _spawnBuffPacketReusable.OwnerActorId = buff.ParentActor.KableId;
         _spawnBuffPacketReusable.AuthorityConnectionId = buff.ParentActor.AuthorityConnectionId;
-        _spawnBuffPacketReusable.BuffTypesEnum = buffType;
+        _spawnBuffPacketReusable.BuffRegistryIndex = Core.Resources.GetBuffIndexByPath(buffNode.SceneFilePath);
         _spawnBuffPacketReusable.State = buff.GetCurrentState(tick);
         return true;
     }

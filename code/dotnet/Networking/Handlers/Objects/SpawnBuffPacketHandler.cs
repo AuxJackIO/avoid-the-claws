@@ -21,10 +21,10 @@ public class SpawnBuffPacketHandler : PacketHandler<SpawnBuffPacket>
             return;
 
         IActor? owner = Core.World.FindActorIncludingQueued(packet.OwnerActorId);
-        PackedScene? prefab = Core.Resources.GetBuffPrefab(packet.BuffTypesEnum);
+        PackedScene? prefab = Core.Resources.GetBuffPrefabByIndex(packet.BuffRegistryIndex);
         if (owner == null || prefab == null)
         {
-            GD.PushWarning($"Dropped buff '{packet.BuffTypesEnum}' for actor '{packet.OwnerActorId}': unknown actor or buff type");
+            GD.PushWarning($"Dropped buff with registry index '{packet.BuffRegistryIndex}' for actor '{packet.OwnerActorId}': unknown actor or buff type");
             return;
         }
 

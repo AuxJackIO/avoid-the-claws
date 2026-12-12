@@ -44,7 +44,14 @@ public abstract partial class BaseComponent : Node3D, IComponent
         KableId = kableId;
     }
 
-
+    public BaseComponent()
+    {
+        for (int i = 0; i < _stateHistory.Length; i++)
+        {
+            _stateHistory[i] = new ObjectState();
+        }
+    }
+    
     public virtual void Spawned(uint spawnedTick)
     {
         SpawnedOnTick = spawnedTick;

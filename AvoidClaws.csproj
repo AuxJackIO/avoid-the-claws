@@ -9,4 +9,7 @@
   <ItemGroup>
     <PackageReference Include="LiteNetLib" Version="2.1.5" />
   </ItemGroup>
+  <ItemGroup>
+    <Folder Include="code\dotnet\Actors\Content\" />
+  </ItemGroup>
 </Project>

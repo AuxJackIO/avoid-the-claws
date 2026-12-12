@@ -396,7 +396,6 @@ public partial class GameWorld : Node, IService
                         node.ResetPhysicsInterpolation();
                     }
                 }
-                Core.LogDebug("Triggered ResetPhysicsInterpolation() of all IActor's in world.");
             }
         }
         else

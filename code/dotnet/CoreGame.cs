@@ -15,25 +15,6 @@ namespace AvoidClaws.code.dotnet;
 
 public partial class CoreGame : Node, IService
 {
-#region ENUMS
-
-	public enum ActorTypesEnum : ushort
-	{
-		Player,
-	}
-
-	public enum ControllerTypesEnum : ushort
-	{
-		Dummy = 1,
-		LocalPlayer = 2
-	}
-
-	public enum BuffTypesEnum : ushort
-	{
-		Speed
-	}
-
-#endregion
 
 #region INJECTIONS
 
@@ -79,24 +60,6 @@ public partial class CoreGame : Node, IService
 
 		Screens.DisplayMainMenuScreen();
 	}
-
-    public override void _EnterTree()
-    {
-        base._EnterTree();
-        AppDomain.CurrentDomain.UnhandledException += GlobalUnhandledExceptionHandler;
-    }
-
-    public override void _ExitTree()
-    {
-        base._ExitTree();
-        AppDomain.CurrentDomain.UnhandledException -= GlobalUnhandledExceptionHandler;
-    }
-
-    private void GlobalUnhandledExceptionHandler(object sender, UnhandledExceptionEventArgs e)
-    {
-        GD.PushError($"[Core Unhandled Exception] {e.ExceptionObject}");
-        GetTree().Quit();
-    }
 
     public void CriticalError(string message)
 	{
@@ -169,6 +132,6 @@ public partial class CoreGame : Node, IService
     public void LogDebug(string message)
     {
         if(OS.HasFeature("debug"))
-            GD.PushError($"[Core.LogDebug] {message}");
+            Console.WriteLine($"[Core.LogDebug] {message}");
     }
 }

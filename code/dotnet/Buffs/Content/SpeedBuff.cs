@@ -3,7 +3,6 @@ using Godot;
 
 namespace AvoidClaws.code.dotnet.Buffs.Content;
 
-[BuffMarker(CoreGame.BuffTypesEnum.Speed)]
 public partial class SpeedBuff : TimerBuff
 {
     [Export]

@@ -260,5 +260,9 @@ __pycache__/
 # JetBrains Rider
 *.sln.iml
 
+# Claude Misc
+.claude/
+CLAUDE.md
+
 # Headless network test logs
 .nettest-logs/

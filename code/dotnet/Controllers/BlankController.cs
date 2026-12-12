@@ -54,6 +54,13 @@ public partial class BlankController : Node, IController
 
     private readonly ObjectState _stateCache = new();
 
+    public BlankController()
+    {
+        for (int i = 0; i < _stateHistory.Length; i++)
+        {
+            _stateHistory[i] = new ObjectState();
+        }
+    }
     
     public void Spawned(uint spawnedTick)
     {

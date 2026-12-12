@@ -68,17 +68,17 @@ public partial class PlayerJoinedGlue : GameGlue
         {
             _spawnControllerPacketReusable.SpawnedObjectId = spawnedController.KableId;
             _spawnControllerPacketReusable.AuthorityConnectionId = spawnedController.AuthorityConnectionId;
-            _spawnControllerPacketReusable.TypesEnum = CoreGame.ControllerTypesEnum.Dummy;
+            _spawnControllerPacketReusable.ControllerRegistryIndex = Core.Resources.GetControllerIndexFromPackedScene(Core.Resources.ControllerPrefabs.DummyControllerPrefab);
             // Tell all OTHER peers to spawn a 'remote player' controller representing this new player
             Core.Network.SendToAllReliableOrdered(_spawnControllerPacketReusable, [e.KableConnectionId]);
             
-            _spawnControllerPacketReusable.TypesEnum = CoreGame.ControllerTypesEnum.LocalPlayer;
+            _spawnControllerPacketReusable.ControllerRegistryIndex = Core.Resources.GetControllerIndexFromPackedScene(Core.Resources.ControllerPrefabs.PlayerControllerPrefab);
             // Tell THIS new client to spawn a 'PlayerController'(LocalPlayer) for themselves
             Core.Network.SendToClientReliableOrdered(_spawnControllerPacketReusable, newPlayerKableConnection);
 
             _spawnActorPacketReusable.ActorId = spawnedActor.KableId;
             _spawnActorPacketReusable.AuthorityConnectionId = spawnedActor.AuthorityConnectionId;
-            _spawnActorPacketReusable.TypesEnum = Core.Resources.GetActorType(spawnedActor);
+            _spawnActorPacketReusable.ActorRegistryIndex = Core.Resources.GetActorIndexFromPackedScene(Core.Resources.ActorPrefabs.PlayerActorPrefab);
             Core.Network.SendToAllReliableOrdered(_spawnActorPacketReusable);
         }
 
@@ -91,11 +91,11 @@ public partial class PlayerJoinedGlue : GameGlue
             // Including queued objects: players joining within the same tick aren't registered yet.
             foreach (IActor actor in Core.World.ActorsIncludingQueued)
             {
-                if (actor.KableId != spawnedActor.KableId)
+                if (actor.KableId != spawnedActor.KableId && actor is Node actorNode)
                 {
                     _spawnActorPacketReusable.ActorId = actor.KableId;
                     _spawnActorPacketReusable.AuthorityConnectionId = actor.AuthorityConnectionId;
-                    _spawnActorPacketReusable.TypesEnum = Core.Resources.GetActorType(actor);
+                    _spawnActorPacketReusable.ActorRegistryIndex = Core.Resources.GetActorIndexByPath(actorNode.SceneFilePath);
                     Core.Network.SendToClientReliableOrdered(_spawnActorPacketReusable, newPlayerKableConnection);
                 }
 
@@ -107,15 +107,16 @@ public partial class PlayerJoinedGlue : GameGlue
 
             foreach (IController controller in Core.World.ControllersIncludingQueued)
             {
-                if (controller.KableId == spawnedController.KableId)
+                if (controller.KableId == spawnedController.KableId || controller is not Node controllerNode)
                     continue;
 
-                var boundType = Core.Resources.GetControllerType(controller);
-                if (boundType == CoreGame.ControllerTypesEnum.LocalPlayer) boundType = CoreGame.ControllerTypesEnum.Dummy;
+                int controllersRegistryIndex = Core.Resources.GetControllerIndexByPath(controllerNode.SceneFilePath);
+                if (controllersRegistryIndex == Core.Resources.GetControllerIndexFromPackedScene(Core.Resources.ControllerPrefabs.PlayerControllerPrefab))
+                    controllersRegistryIndex = Core.Resources.GetControllerIndexFromPackedScene(Core.Resources.ControllerPrefabs.DummyControllerPrefab);
 
                 _spawnControllerPacketReusable.SpawnedObjectId = controller.KableId;
                 _spawnControllerPacketReusable.AuthorityConnectionId = controller.AuthorityConnectionId;
-                _spawnControllerPacketReusable.TypesEnum = boundType;
+                _spawnControllerPacketReusable.ControllerRegistryIndex = controllersRegistryIndex;
                 Core.Network.SendToClientReliableOrdered(_spawnControllerPacketReusable, newPlayerKableConnection);
             }
         }

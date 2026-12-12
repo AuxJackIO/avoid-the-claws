@@ -12,7 +12,7 @@ public record SpawnActorPacket : IGamePacket
 {
     public KableId ActorId { get; set; } = new(0);
     public KableConnectionId AuthorityConnectionId { get; set; } = new(0);
-    public CoreGame.ActorTypesEnum TypesEnum { get; set; }
+    public int ActorRegistryIndex { get; set; } = 0;
 
     public ObjectState State { get; set; } = new();
 
@@ -20,7 +20,7 @@ public record SpawnActorPacket : IGamePacket
     {
         writer.Put(ActorId);
         writer.Put(AuthorityConnectionId);
-        writer.Put((byte)TypesEnum);
+        writer.Put(ActorRegistryIndex < 0 ? 0 : (ushort)ActorRegistryIndex);
         writer.Put(State);
     }
 
@@ -28,7 +28,7 @@ public record SpawnActorPacket : IGamePacket
     {
         ActorId.SetKableId(reader.GetUInt());
         AuthorityConnectionId.SetKableConnectionId(reader.GetUInt());
-        TypesEnum = (CoreGame.ActorTypesEnum)reader.GetByte();
+        ActorRegistryIndex = (int)reader.GetUShort();
         State.Deserialize(reader);
     }
 }

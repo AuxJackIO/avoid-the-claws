@@ -26,16 +26,7 @@ public class SpawnControllerPacketHandler : PacketHandler<SpawnControllerPacket>
             return;
         }
 
-        PackedScene? targetPrefab;
-        switch (packet.TypesEnum)
-        {
-            case CoreGame.ControllerTypesEnum.LocalPlayer:
-                targetPrefab = Core.Resources.ControllerPrefabs.PlayerControllerPrefab;
-                break;
-            default:
-                targetPrefab = Core.Resources.ControllerPrefabs.DummyControllerPrefab;
-                break;
-        }
+        PackedScene? targetPrefab = Core.Resources.GetControllerPrefabByIndex(packet.ControllerRegistryIndex);
 
         var controller = Core.World.SpawnPrefab(targetPrefab, packet.SpawnedObjectId);
         // After SpawnPrefab, which defaults authority to the server

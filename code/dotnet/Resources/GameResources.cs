@@ -1,7 +1,10 @@
 #region
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using AvoidClaws.code.dotnet.Actors;
@@ -37,201 +40,192 @@ public partial class GameResources : Node, IService
     
     [Export]
     public LevelPrefabs LevelPrefabs { get; private set; } = null!;
-
-    private readonly Dictionary<CoreGame.ActorTypesEnum, Tuple<Type, PackedScene>> _actorRegistry = new();
-    private readonly Dictionary<CoreGame.ControllerTypesEnum, Tuple<Type, PackedScene>> _controllerRegistry = new();
-    private readonly Dictionary<CoreGame.BuffTypesEnum, Tuple<Type, PackedScene>> _buffRegistry = new();
     
-    
-    private readonly List<PropertyInfo> _prefabClassPropertyInfosReusable = new();
+    private const string PrefabsFolderResourcePath = "res://prefabs/";
 
+    private readonly List<Tuple<Type, PackedScene>> _actorRegistry = new();
+    private readonly List<Tuple<Type, PackedScene>> _controllerRegistry = new();
+    private readonly List<Tuple<Type, PackedScene>> _buffRegistry = new();
+
+    private List<string> _relevantPrefabsFound = new();
+
+    [SuppressMessage("ReSharper", "ConstantNullCoalescingCondition")]
     public override void _Ready()
     {
         ActorPrefabs ??= (ActorPrefabs)FindChild("ActorPrefabs");
         ControllerPrefabs ??= (ControllerPrefabs)FindChild("ControllerPrefabs");
         LevelPrefabs ??= (LevelPrefabs)FindChild("LevelPrefabs");
         BuffPrefabs ??= (BuffPrefabs)FindChild("BuffPrefabs");
-        RecalculatePrefabRegistry();
-    }
-
-    private void RecalculatePrefabRegistry()
-    {
-        _prefabClassPropertyInfosReusable.Clear();
         
-        // Register Actors
-        _prefabClassPropertyInfosReusable.AddRange((ActorPrefabs.GetType().GetProperties()));
-        foreach (PropertyInfo propertyInfo in _prefabClassPropertyInfosReusable)
+        _relevantPrefabsFound.Clear();
+        FindRelevantPrefabPathsInDirectory(PrefabsFolderResourcePath);
+        _relevantPrefabsFound = _relevantPrefabsFound.Order().ToList();
+        RegisterFoundRelevantPrefabs();
+        
+        Core.LogDebug($"GameResources Detected: {_actorRegistry.Count} Actors, {_buffRegistry.Count} Buffs, {_controllerRegistry.Count} Controllers");
+    }
+    private void FindRelevantPrefabPathsInDirectory(in string rootResourcePath)
+    {
+        // To be absolutely sure that the list of actors, buffs, etc. is in the exact same order on all clients
+        // I am making an alphabetically ordered list of full resource paths and then doing actual processing on each path in alphabetical order.
+        string[] files = ResourceLoader.ListDirectory(rootResourcePath);
+        foreach (string fileName in files)
         {
-            if (propertyInfo.PropertyType == typeof(PackedScene))
+            string fullPath = rootResourcePath.PathJoin(fileName);
+            if (fileName.EndsWith('/'))
             {
-                PackedScene? tmpScene = (PackedScene?)propertyInfo.GetValue(ActorPrefabs);
-                if (tmpScene == null)
-                    continue;
+                FindRelevantPrefabPathsInDirectory(fullPath);
+                continue;
+            }
+            if (!ResourceLoader.Exists(fullPath))
+                continue;
+            
+            PackedScene? packedScene;
+            try
+            {
+                packedScene = ResourceLoader.Load<PackedScene>(fullPath);
+            }
+            catch (InvalidCastException ex)
+            {
+                continue;
+            }
 
-                Type? rootNodeScriptType = tmpScene.GetRootNodeType();
-                
-                if (typeof(IActor).IsAssignableFrom(rootNodeScriptType))
-                {
-                    ActorMarker? marker = rootNodeScriptType.GetCustomAttribute<ActorMarker>();
-                    if (marker == null)
-                        continue;
-                    
-                    RegisterActor(rootNodeScriptType, marker.ActorTypesEnum, tmpScene);
-                }
+            if (packedScene == null)
+                continue;
+
+            Type? rootNodeScript = packedScene.GetRootNodeType();
+            bool isRelevant = typeof(IActor).IsAssignableFrom(rootNodeScript) ||
+                              typeof(IBuff).IsAssignableFrom(rootNodeScript) ||
+                              typeof(IController).IsAssignableFrom(rootNodeScript);
+            if (isRelevant)
+            {
+                _relevantPrefabsFound.Add(fullPath);
             }
         }
-        _prefabClassPropertyInfosReusable.Clear();
-        
-        // Register Buffs
-        _prefabClassPropertyInfosReusable.AddRange((BuffPrefabs.GetType().GetProperties()));
-        foreach (PropertyInfo propertyInfo in _prefabClassPropertyInfosReusable)
-        {
-            if (propertyInfo.PropertyType == typeof(PackedScene))
-            {
-                PackedScene? tmpScene = (PackedScene?)propertyInfo.GetValue(BuffPrefabs);
-                if (tmpScene == null)
-                    continue;
+    }
 
-                Type? rootNodeScriptType = tmpScene.GetRootNodeType();
-                
-                if (typeof(IBuff).IsAssignableFrom(rootNodeScriptType))
-                {
-                    BuffMarker? marker = rootNodeScriptType.GetCustomAttribute<BuffMarker>();
-                    if (marker == null)
-                        continue;
-                    
-                    RegisterBuff(rootNodeScriptType, marker.BuffTypesEnum, tmpScene);
-                }
+    private void RegisterFoundRelevantPrefabs()
+    {
+        _actorRegistry.Clear();
+        _buffRegistry.Clear();
+        _controllerRegistry.Clear();
+        
+        foreach (string filePath in _relevantPrefabsFound)
+        {
+            if (!ResourceLoader.Exists(filePath))
+                continue;
+            
+            PackedScene? packedScene;
+            try
+            {
+                packedScene = ResourceLoader.Load<PackedScene>(filePath);
+            }
+            catch (InvalidCastException ex)
+            {
+                continue;
+            }
+
+            if (packedScene == null)
+                continue;
+
+            Type? rootNodeScript = packedScene.GetRootNodeType();
+            
+            if (typeof(IActor).IsAssignableFrom(rootNodeScript))
+            {
+                _actorRegistry.Add(new Tuple<Type, PackedScene>(rootNodeScript, packedScene));
+            }
+            else if (typeof(IBuff).IsAssignableFrom(rootNodeScript))
+            {
+                _buffRegistry.Add(new Tuple<Type, PackedScene>(rootNodeScript, packedScene));
+            }
+            else if (typeof(IController).IsAssignableFrom(rootNodeScript))
+            {
+                _controllerRegistry.Add(new Tuple<Type, PackedScene>(rootNodeScript, packedScene));
             }
         }
-        _prefabClassPropertyInfosReusable.Clear();
-        
-        // Register Controllers
-        _prefabClassPropertyInfosReusable.AddRange((ControllerPrefabs.GetType().GetProperties()));
-        foreach (PropertyInfo propertyInfo in _prefabClassPropertyInfosReusable)
-        {
-            if (propertyInfo.PropertyType == typeof(PackedScene))
-            {
-                PackedScene? tmpScene = (PackedScene?)propertyInfo.GetValue(ControllerPrefabs);
-                if (tmpScene == null)
-                    continue;
+    }
 
-                Type? rootNodeScriptType = tmpScene.GetRootNodeType();
-                
-                if (typeof(IController).IsAssignableFrom(rootNodeScriptType))
-                {
-                    ControllerMarker? marker = rootNodeScriptType.GetCustomAttribute<ControllerMarker>();
-                    if (marker == null)
-                        continue;
-                    
-                    RegisterController(rootNodeScriptType, marker.ControllerTypesEnum, tmpScene);
-                }
+    public PackedScene? GetActorPrefabByIndex(int index)
+    {
+        return index < _actorRegistry.Count ? _actorRegistry[index].Item2 : null;
+    }
+
+    public Type? GetActorTypeByIndex(int index)
+    {
+        return index < _actorRegistry.Count ? _actorRegistry[index].Item1 : null;
+    }
+
+    public int GetActorIndexByPath(string fullResPath)
+    {
+        for(int i = 0; i < _actorRegistry.Count; i++)
+        {
+            if (_actorRegistry[i].Item2.ResourcePath == fullResPath)
+            {
+                return i;
             }
         }
-        _prefabClassPropertyInfosReusable.Clear();;
+
+        throw new ArgumentException();
+    }
+    public int GetActorIndexFromPackedScene(PackedScene? scene)
+    {
+        if (scene == null)
+            throw new ArgumentException();
+        return GetActorIndexByPath(scene.ResourcePath);
     }
 
-
-    private void RegisterActor(Type actorType, CoreGame.ActorTypesEnum typesEnum, PackedScene prefab)
+    public PackedScene? GetBuffPrefabByIndex(int index)
     {
-        if (_actorRegistry.ContainsKey(typesEnum))
-            return;
-
-        _actorRegistry.Add(typesEnum, Tuple.Create(actorType, prefab));
+        return index < _buffRegistry.Count ? _buffRegistry[index].Item2 : null;
     }
 
-    private void RegisterBuff(Type buffType, CoreGame.BuffTypesEnum typesEnum, PackedScene prefab)
+    public Type? GetBuffTypeByIndex(int index)
     {
-        if (_buffRegistry.ContainsKey(typesEnum))
-            return;
-
-        _buffRegistry.Add(typesEnum, Tuple.Create(buffType, prefab));
+        return index < _buffRegistry.Count ? _buffRegistry[index].Item1 : null;
     }
-    private void RegisterController(Type controllerType, CoreGame.ControllerTypesEnum typesEnum, PackedScene prefab)
+    public int GetBuffIndexByPath(string fullResPath)
     {
-        if (_controllerRegistry.ContainsKey(typesEnum))
-            return;
-
-        _controllerRegistry.Add(typesEnum, Tuple.Create(controllerType, prefab));
-    }
-
-    public PackedScene? GetActorPrefab(CoreGame.ActorTypesEnum typesEnum)
-    {
-        var result = _actorRegistry.FirstOrDefault
-        (x =>
+        for(int i = 0; i < _buffRegistry.Count; i++)
+        {
+            if (_buffRegistry[i].Item2.ResourcePath == fullResPath)
             {
-                if (Attribute.GetCustomAttribute(x.Value.Item1, typeof(ActorMarker)) is ActorMarker actorAttribute)
-                    if (actorAttribute.ActorTypesEnum == typesEnum)
-                        return true;
-
-                return false;
+                return i;
             }
-        );
-        return result.Value.Item2;
+        }
+
+        throw new ArgumentException();    }
+    public int GetBuffIndexFromPackedScene(PackedScene? scene)
+    {
+        if (scene == null)
+            throw new ArgumentException();
+        return GetBuffIndexByPath(scene.ResourcePath);
     }
 
-    public PackedScene? GetBuffPrefab(CoreGame.BuffTypesEnum typesEnum)
+    public PackedScene? GetControllerPrefabByIndex(int index)
     {
-        foreach (var pair in _buffRegistry)
-            if (Attribute.GetCustomAttribute(pair.Value.Item1, typeof(BuffMarker)) is BuffMarker buffAttribute)
-                if (buffAttribute.BuffTypesEnum == typesEnum)
-                    return pair.Value.Item2;
-
-        return null;
+        return index < _controllerRegistry.Count ? _controllerRegistry[index].Item2 : null;
     }
 
-    public CoreGame.ActorTypesEnum GetActorType(IActor input)
+    public Type? GetControllerTypeByIndex(int index)
     {
-        foreach (var pair in _actorRegistry)
-            if (pair.Value.Item1 == input.GetType())
-                return pair.Key;
-
-        throw new InvalidOperationException("Tried to retrieve unregistered actor");
+        return index < _controllerRegistry.Count ? _controllerRegistry[index].Item1 : null;
     }
-
-    public CoreGame.ControllerTypesEnum GetControllerType(IController input)
+    public int GetControllerIndexByPath(string fullResPath)
     {
-        foreach (var pair in _controllerRegistry)
-            if (pair.Value.Item1 == input.GetType())
-                return pair.Key;
-
-        // There are some controllers that don't need to be networked almost at all because they
-        // function server-side only. For example: DeathZoneController.
-        // To accommodate these just assume any unregistered IController is server-side only and return "Dummy" type.
-        return CoreGame.ControllerTypesEnum.Dummy;
-    }
-
-    /// <summary>
-    /// Returns false for buffs without a registered prefab and 'BuffMarker'. Those can't be networked.
-    /// </summary>
-    public bool TryGetBuffType(IBuff input, out CoreGame.BuffTypesEnum buffType)
-    {
-        foreach (var pair in _buffRegistry)
-            if (pair.Value.Item1 == input.GetType())
+        for(int i = 0; i < _controllerRegistry.Count; i++)
+        {
+            if (_controllerRegistry[i].Item2.ResourcePath == fullResPath)
             {
-                buffType = pair.Key;
-                return true;
+                return i;
             }
+        }
 
-        buffType = default;
-        return false;
-    }
+        throw new ArgumentException();    }
 
-    public CoreGame.BuffTypesEnum GetBuffType(IBuff input)
+    public int GetControllerIndexFromPackedScene(PackedScene? scene)
     {
-        foreach (var pair in _buffRegistry)
-            if (pair.Value.Item1 == input.GetType())
-                return pair.Key;
-
-        throw new InvalidOperationException("Tried to retrieve unregistered buff");
-    }
-
-    public CoreGame.BuffTypesEnum GetBuffType(PackedScene input)
-    {
-        foreach (var pair in _buffRegistry)
-            if (pair.Value.Item2 == input)
-                return pair.Key;
-
-        throw new InvalidOperationException("Tried to retrieve unregistered buff");
+        if (scene == null)
+            throw new ArgumentException();
+        return GetControllerIndexByPath(scene.ResourcePath);
     }
 }

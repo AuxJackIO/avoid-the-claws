@@ -209,19 +209,27 @@ public class MaliciousClientTest : NetworkTest
                 SpawnedBuffId = Core.GenerateUniqueKableId(),
                 OwnerActorId = new KableId(_victimActor.Id),
                 AuthorityConnectionId = Core.Network.MyConnectionId,
-                BuffTypesEnum = CoreGame.BuffTypesEnum.Speed,
+                BuffRegistryIndex = Core.Resources.GetBuffIndexFromPackedScene(Core.Resources.BuffPrefabs.SpeedBuffPrefab),
                 // A valid TimerBuff state (expiry tick), as a modded client would craft it
                 State = TimerBuffState(Core.Network.CurrentTick + 10 * Glue.Managers.NetworkManager.NetworkTicksPerSecond)
             }
         );
-        Send(new SpawnActorPacket { ActorId = Core.GenerateUniqueKableId(), AuthorityConnectionId = Core.Network.MyConnectionId, TypesEnum = CoreGame.ActorTypesEnum.Player });
+        Send
+        (
+            new SpawnActorPacket
+            {
+                ActorId = Core.GenerateUniqueKableId(),
+                AuthorityConnectionId = Core.Network.MyConnectionId,
+                ActorRegistryIndex = Core.Resources.GetActorIndexFromPackedScene(Core.Resources.ActorPrefabs.PlayerActorPrefab),
+            }
+        );
         Send
         (
             new SpawnControllerPacket
             {
                 SpawnedObjectId = Core.GenerateUniqueKableId(),
                 AuthorityConnectionId = Core.Network.MyConnectionId,
-                TypesEnum = CoreGame.ControllerTypesEnum.LocalPlayer
+                ControllerRegistryIndex = Core.Resources.GetControllerIndexFromPackedScene(Core.Resources.ControllerPrefabs.PlayerControllerPrefab),
             }
         );
         Send(new NetworkInitPacket { AssignedConnectionId = Core.Network.MyConnectionId, ServerConnectionId = Core.Network.MyConnectionId });

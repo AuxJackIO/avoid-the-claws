@@ -26,13 +26,7 @@ public class SpawnActorPacketHandler : PacketHandler<SpawnActorPacket>
             return;
         }
 
-        PackedScene? targetPrefab = null;
-        switch (packet.TypesEnum)
-        {
-            case CoreGame.ActorTypesEnum.Player:
-                targetPrefab = Core.Resources.ActorPrefabs.PlayerActorPrefab;
-                break;
-        }
+        PackedScene? targetPrefab = Core.Resources.GetActorPrefabByIndex(packet.ActorRegistryIndex);
 
         var actor = Core.World.SpawnPrefab(targetPrefab, packet.ActorId);
         // After SpawnPrefab, which defaults authority to the server

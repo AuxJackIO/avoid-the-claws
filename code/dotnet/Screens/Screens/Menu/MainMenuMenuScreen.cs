@@ -10,7 +10,9 @@ public partial class MainMenuMenuScreen : BasicMenuScreen
 {
     private void HandleJoinButtonClicked()
     {
-        // TODO: Implement JoinButtonClicked
+        Core.Screens.HideAll();
+        Core.Screens.Layers.ScreensLayer.Show();
+        Core.Screens.Handles.JoinGameScreenHandle.Show();
     }
 
     private void HandleHostButtonClicked()

@@ -13,7 +13,7 @@ public record SpawnBuffPacket : IGamePacket
     public KableId SpawnedBuffId { get; set; } = new(0);
     public KableId OwnerActorId { get; set; } = new(0);
     public KableConnectionId AuthorityConnectionId { get; set; } = new(0);
-    public CoreGame.BuffTypesEnum BuffTypesEnum { get; set; }
+    public int BuffRegistryIndex { get; set; } = 0;
 
     public ObjectState State { get; set; } = new();
 
@@ -22,7 +22,7 @@ public record SpawnBuffPacket : IGamePacket
         writer.Put(SpawnedBuffId);
         writer.Put(OwnerActorId);
         writer.Put(AuthorityConnectionId);
-        writer.Put((byte)BuffTypesEnum);
+        writer.Put(BuffRegistryIndex < 0 ? 0 : (ushort)BuffRegistryIndex);
         writer.Put(State);
     }
 
@@ -31,7 +31,7 @@ public record SpawnBuffPacket : IGamePacket
         SpawnedBuffId.SetKableId(reader.GetUInt());
         OwnerActorId.SetKableId(reader.GetUInt());
         AuthorityConnectionId.SetKableConnectionId(reader.GetUInt());
-        BuffTypesEnum = (CoreGame.BuffTypesEnum)reader.GetByte();
+        BuffRegistryIndex = (int)reader.GetUShort();
         State.Deserialize(reader);
     }
 }

@@ -34,7 +34,7 @@ public interface IActor : IGameObject
     public void ApplyBuff(IBuff buff, uint tick);
     public void RemoveBuff(IBuff buff, uint tick);
     public IEnumerable<IBuff> GetBuffs();
-    public void Destroy(IKableObject? source);
+    public void TakeLethalDamage(IKableObject? source);
 
     public void TeleportTo(Vector3 position, Vector3? rotation = null);
     public void Respawn();
