@@ -16,6 +16,7 @@ using AvoidClaws.code.dotnet.Networking.Data;
 using AvoidClaws.code.dotnet.Services;
 using AvoidClaws.code.dotnet.Util.Exceptions;
 using Godot;
+using Microsoft.Extensions.Logging;
 
 #endregion
 
@@ -25,6 +26,9 @@ public partial class GameResources : Node, IService
 {
     [Inject]
     protected CoreGame Core { get; } = null!;
+
+    [Inject]
+    private ILogger<GameResources> Log { get; } = null!;
     
     [Export]
     public Control LoadingScreenHandle { get; private set; } = null!;
@@ -59,10 +63,10 @@ public partial class GameResources : Node, IService
         
         _relevantPrefabsFound.Clear();
         FindRelevantPrefabPathsInDirectory(PrefabsFolderResourcePath);
-        _relevantPrefabsFound = _relevantPrefabsFound.Order().ToList();
+        _relevantPrefabsFound.Sort(StringComparer.CurrentCultureIgnoreCase);
         RegisterFoundRelevantPrefabs();
         
-        Core.LogDebug($"GameResources Detected: {_actorRegistry.Count} Actors, {_buffRegistry.Count} Buffs, {_controllerRegistry.Count} Controllers");
+        Log.LogDebug("Detected: {ActorCount} Actors, {BuffCount} Buffs, {ControllerCount} Controllers", _actorRegistry.Count, _buffRegistry.Count, _controllerRegistry.Count);
     }
     private void FindRelevantPrefabPathsInDirectory(in string rootResourcePath)
     {

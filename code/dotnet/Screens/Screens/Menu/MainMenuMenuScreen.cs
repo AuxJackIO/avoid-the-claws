@@ -1,6 +1,7 @@
 #region
 
 using Godot;
+using Microsoft.Extensions.Logging;
 
 #endregion
 
@@ -28,7 +29,7 @@ public partial class MainMenuMenuScreen : BasicMenuScreen
 
     private void HandleQuitButtonClicked()
     {
-        GD.Print("Quitting game by request...");
+        Log.LogInformation("Quitting game by request");
         GetTree().Quit();
     }
 }

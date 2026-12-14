@@ -12,6 +12,7 @@ using AvoidClaws.code.dotnet.Util;
 using Godot;
 using LiteNetLib;
 using LiteNetLib.Utils;
+using Microsoft.Extensions.Logging;
 
 #endregion
 
@@ -21,6 +22,9 @@ public class PacketHandlersManager
 {
     [Inject]
     protected DependencyManager Dependencies { get; } = null!;
+
+    [Inject]
+    private ILogger<PacketHandlersManager> Log { get; } = null!;
 
     private readonly Dictionary<ulong, IPacketHandler> _registeredHandlers = new();
 
@@ -47,7 +51,7 @@ public class PacketHandlersManager
         var hash = reader.GetULong();
         if (!_registeredHandlers.TryGetValue(hash, out var handler))
         {
-            GD.PushWarning("Dropped incoming packet with an unknown packet type hash: " + hash);
+            Log.LogWarning("Dropped incoming packet with an unknown packet type hash: {Hash}", hash);
             return;
         }
 

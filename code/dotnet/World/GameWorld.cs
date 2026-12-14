@@ -17,6 +17,7 @@ using AvoidClaws.code.dotnet.Util;
 using AvoidClaws.code.dotnet.Util.Exceptions;
 using AvoidClaws.code.dotnet.World.Managers;
 using Godot;
+using Microsoft.Extensions.Logging;
 
 #endregion
 
@@ -41,6 +42,9 @@ public partial class GameWorld : Node, IService
 
     [Inject]
     protected CoreGame Core { get; } = null!;
+
+    [Inject]
+    private ILogger<GameWorld> Log { get; } = null!;
     
     private uint _latestNetworkTick = 0;
     private bool _lastNetworkTickWasReconciliationMode = false;
@@ -241,11 +245,11 @@ public partial class GameWorld : Node, IService
         uint id = (uint)HashHelper.FastHash(key);
         for (var attempt = 1; id == 0 || IsKableIdTaken(id); attempt++)
         {
-            GD.PushWarning($"Derived KableId collision for '{key}', rehashing (attempt {attempt})");
+            Log.LogWarning("Derived KableId collision for '{Key}', rehashing (attempt {Attempt})", key, attempt);
             id = (uint)HashHelper.FastHash($"{key}#{attempt}");
             if (attempt > 4)
             {
-                GD.PushError($"Critical Failure Occured: Derived KableId collision for '{key}'");
+                Log.LogCritical("Derived KableId collision for '{Key}', giving up", key);
                 throw new ProceduralCollisionException();
             }
         }

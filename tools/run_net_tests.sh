@@ -151,7 +151,13 @@ for t in "${tests[@]}"; do
 		failed+=("$name")
 		for role in "${roles[@]}"; do
 			echo "    ---- $role.log ----"
-			if (( verbose )); then sed 's/^/    | /' "$dir/$role.log"; else strip_noise <"$dir/$role.log" | tail -n 15 | sed 's/^/    | /'; fi
+			if (( verbose )); then
+				sed 's/^/    | /' "$dir/$role.log"
+			elif grep -q 'FAIL: ' "$dir/$role.log"; then
+				sed -n '/FAIL: /,$p' "$dir/$role.log" | grep -vE 'ObjectDB instances were leaked|^\s+at: cleanup' | sed 's/^/    | /'
+			else
+				strip_noise <"$dir/$role.log" | tail -n 15 | sed 's/^/    | /'
+			fi
 		done
 	fi
 

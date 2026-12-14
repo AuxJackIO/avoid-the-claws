@@ -38,7 +38,7 @@ public partial class LivingActor : GameActor
             return true;
 
         // Small float/physics differences between the simulations aren't worth a full re-simulation
-        return !Vector3.IsEqualApprox(referenceState.GetVector3AtIndex(0), historicState.GetVector3AtIndex(0), ReconciliationTolerance);
+        return !Vector3.IsEqualApprox(referenceState.PeekVector3AtIndex(0), historicState.PeekVector3AtIndex(0), ReconciliationTolerance);
     }
     protected override void HandleDiedEvent()
     {

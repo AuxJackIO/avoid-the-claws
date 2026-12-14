@@ -10,6 +10,7 @@ using AvoidClaws.code.dotnet.Services;
 using AvoidClaws.code.dotnet.Testing;
 using AvoidClaws.code.dotnet.World;
 using Godot;
+using Microsoft.Extensions.Logging;
 
 namespace AvoidClaws.code.dotnet;
 
@@ -33,12 +34,15 @@ public partial class CoreGame : Node, IService
 	[Inject]
 	public GameScreens Screens { get; private set; } = null!;
 
+	[Inject]
+	private ILogger<CoreGame> Log { get; set; } = null!;
+
 #endregion
 
     [Export]
     private Label? _fpsCounterLabel;
 
-	public Random Random { get; private set; } = new(Guid.NewGuid().GetHashCode());
+	public Random Random { get; } = new(Guid.NewGuid().GetHashCode());
 
 	public bool IsClient => !IsServer;
 	public bool IsServer => Network.IsServer;
@@ -61,19 +65,16 @@ public partial class CoreGame : Node, IService
 		Screens.DisplayMainMenuScreen();
 	}
 
-    public void CriticalError(string message)
+    public void DisplayErrorMessage(string message, float timeoutSeconds = 10f)
 	{
-		GD.PushError($"[Critical Error] {message}");
 		DisplayedErrorMessages.Add
 		(
 			new ErrorMessage
 			{
-				Message = $"[Critical Error] {message}",
-				SecondsRemaining = 10f
+				Message = message,
+				SecondsRemaining = timeoutSeconds
 			}
 		);
-		World.ResetWorld();
-		Screens.DisplayMainMenuScreen();
 	}
 
 	public KableId GenerateUniqueKableId()
@@ -103,6 +104,11 @@ public partial class CoreGame : Node, IService
 			if (DisplayedErrorMessages[i].SecondsRemaining <= 0)
                 DisplayedErrorMessages.RemoveAt(i);
 		}
+
+        if (DisplayedErrorMessages.Count > 1)
+        {
+            DisplayedErrorMessages.Sort((a, b) => a.SecondsRemaining.CompareTo(b.SecondsRemaining));
+        }
         
 		World.ProcessNetTick(tick);
     }
@@ -127,11 +133,5 @@ public partial class CoreGame : Node, IService
     public void FlushPhysics3D()
     {
         PhysicsServer3D.Singleton.Call("space_flush_queries", _rootWorld3DSpaceRid);
-    }
-
-    public void LogDebug(string message)
-    {
-        if(OS.HasFeature("debug"))
-            Console.WriteLine($"[Core.LogDebug] {message}");
     }
 }

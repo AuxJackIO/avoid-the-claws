@@ -53,6 +53,7 @@ public class MaliciousClientTest : NetworkTest
 
     public override async Task Setup(TestContext ctx)
     {
+        ctx.FailOnLoggedError = false;
         await base.Setup(ctx);
 
         IActor victimActor = await WaitForActorOfClient(ctx, 0);

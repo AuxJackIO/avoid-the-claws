@@ -68,19 +68,27 @@ public abstract partial class BaseBuff : Node, IBuff
         OnDetachedCustom(tick);
     }
 
+    private void WriteStateInto(ObjectState target, uint currentTick)
+    {
+        target.ResetCustoms();
+        target.ObjectId = KableId;
+        target.AuthorityConnectionId = AuthorityConnectionId;
+        target.NetworkTick = currentTick;
+
+        GetCurrentStateCustom(target);
+    }
+
     public ObjectState GetCurrentState(uint currentTick)
     {
-        _stateCache.ResetCustoms();
-        _stateCache.NetworkTick = currentTick;
-
-        GetCurrentStateCustom(_stateCache);
-
+        WriteStateInto(_stateCache, currentTick);
         return _stateCache;
     }
 
     public void SetCurrentState(in ObjectState state)
     {
         state.ResetReadPositions();
+        AuthorityConnectionId = state.AuthorityConnectionId;
+        
         SetCurrentStateCustom(state);
     }
     public void IngestNetworkState(in ObjectState state)

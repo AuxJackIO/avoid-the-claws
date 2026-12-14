@@ -27,6 +27,6 @@ public partial class GameScreens : Node, IService
     public void DisplayLoadingScreen()
     {
         HideAll();
-        Layers.LoadingLayer.Show();
+        Layers.SystemsLayer.Show();
     }
 }

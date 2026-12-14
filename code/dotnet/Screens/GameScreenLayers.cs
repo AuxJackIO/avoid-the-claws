@@ -11,7 +11,7 @@ public partial class GameScreenLayers : Node
     public CanvasLayer PauseLayer { get; private set; } = null!;
 
     [Export]
-    public CanvasLayer LoadingLayer { get; private set; } = null!;
+    public CanvasLayer SystemsLayer { get; private set; } = null!;
     
     [Export]
     public CanvasLayer HudLayer { get; private set; } = null!;
@@ -23,7 +23,6 @@ public partial class GameScreenLayers : Node
     {
         ScreensLayer.Hide();
         PauseLayer.Hide();
-        LoadingLayer.Hide();
         HudLayer.Hide();
     }
 }

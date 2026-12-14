@@ -46,7 +46,7 @@ public class MapSyncPacketHandler : PacketHandler<MapSyncPacket>
             () =>
             {
                 Core.Network.DisconnectNetwork(message);
-                Core.CriticalError(message);
+                Core.DisplayErrorMessage(message);
             }
         ).CallDeferred();
     }

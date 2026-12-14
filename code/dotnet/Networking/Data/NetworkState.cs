@@ -11,7 +11,7 @@ namespace AvoidClaws.code.dotnet.Networking.Data;
 public struct NetworkState : INetSerializable
 {
     public KableConnectionId ServerKableId { get; set; }
-
+    
     public uint NetworkTick { get; set; }
     public byte TickRolloverCounter { get; set; }
 
@@ -25,15 +25,27 @@ public struct NetworkState : INetSerializable
         writer.Put(NetworkTick);
         writer.Put(FinishedInitialSync);
 
-        writer.PutArray(ObjectStates.ToArray());
+        writer.PutArray(ObjectStates?.ToArray() ?? []);
     }
 
     public void Deserialize(NetDataReader reader)
     {
+        Reset();
+        
         ServerKableId = new KableConnectionId(reader.GetUInt());
         NetworkTick = reader.GetUInt();
         FinishedInitialSync = reader.GetBool();
 
-        ObjectStates = [..reader.GetArray<ObjectState>()];
+        ObjectStates ??= new();
+        ObjectStates.AddRange(reader.GetArray<ObjectState>());
+    }
+
+    /// <summary>
+    /// Resets the packets data so this struct ref can be recycled
+    /// </summary>
+    public void Reset()
+    {
+        ObjectStates ??= new();
+        ObjectStates.Clear();
     }
 }

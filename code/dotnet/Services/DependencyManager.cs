@@ -4,7 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using AvoidClaws.code.dotnet.Util;
 using Godot;
+using Microsoft.Extensions.Logging;
 
 #endregion
 
@@ -12,6 +14,8 @@ namespace AvoidClaws.code.dotnet.Services;
 
 public partial class DependencyManager : Node, IService
 {
+    private static readonly ILogger<DependencyManager> Log = GameLogger.CreateLogger<DependencyManager>();
+
     private readonly List<object> _injectables = new();
     private readonly List<IService> _services = new();
 
@@ -99,7 +103,7 @@ public partial class DependencyManager : Node, IService
             if (!Attribute.IsDefined(field, typeof(InjectAttribute)))
                 continue;
 
-            var service = GetService(field.FieldType);
+            var service = ResolveLogger(field.FieldType, target) ?? GetService(field.FieldType);
             field.SetValue(target, service);
         }
 
@@ -116,7 +120,7 @@ public partial class DependencyManager : Node, IService
             if (!Attribute.IsDefined(propertyInfo, typeof(InjectAttribute)))
                 continue;
 
-            var service = GetService(propertyInfo.PropertyType);
+            var service = ResolveLogger(propertyInfo.PropertyType, target) ?? GetService(propertyInfo.PropertyType);
             if (service == null)
                 continue;
 
@@ -177,6 +181,20 @@ public partial class DependencyManager : Node, IService
         return false;
     }
 
+    /// <summary>
+    ///     Builds loggers for Typed-ILogger and generic ILogger.
+    /// </summary>
+    private static object? ResolveLogger(Type memberType, object target)
+    {
+        if (memberType == typeof(ILogger))
+            return GameLogger.CreateLogger(target.GetType());
+
+        if (memberType.IsGenericType && memberType.GetGenericTypeDefinition() == typeof(ILogger<>))
+            return Activator.CreateInstance(typeof(Logger<>).MakeGenericType(memberType.GenericTypeArguments), GameLogger.Factory);
+
+        return null;
+    }
+
     public object? GetService(Type serviceType)
     {
         return _services.FirstOrDefault(serviceType.IsInstanceOfType);
@@ -191,7 +209,7 @@ public partial class DependencyManager : Node, IService
 
         _injectables.ForEach(InjectServicesInto);
 
-        GD.Print($"DependencyManager registered service type: {value.GetType().FullName}");
+        Log.LogDebug("Registered service type: {ServiceType}", value.GetType().FullName);
     }
 
     private void RemoveService(IService value)
@@ -199,7 +217,7 @@ public partial class DependencyManager : Node, IService
         _services.Remove(value);
     }
 
-    private void GetChildrenFromInto(Node rootNode, ref List<Node> collectionRef)
+    private static void GetChildrenFromInto(Node rootNode, ref List<Node> collectionRef)
     {
         collectionRef.AddRange(rootNode.GetChildren());
         foreach (var child in rootNode.GetChildren())

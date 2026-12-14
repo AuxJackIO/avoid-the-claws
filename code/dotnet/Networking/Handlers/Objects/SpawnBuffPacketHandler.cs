@@ -5,6 +5,7 @@ using AvoidClaws.code.dotnet.Buffs;
 using AvoidClaws.code.dotnet.Networking.Data;
 using AvoidClaws.code.dotnet.Networking.Packets.Objects;
 using Godot;
+using Microsoft.Extensions.Logging;
 
 #endregion
 
@@ -24,7 +25,7 @@ public class SpawnBuffPacketHandler : PacketHandler<SpawnBuffPacket>
         PackedScene? prefab = Core.Resources.GetBuffPrefabByIndex(packet.BuffRegistryIndex);
         if (owner == null || prefab == null)
         {
-            GD.PushWarning($"Dropped buff with registry index '{packet.BuffRegistryIndex}' for actor '{packet.OwnerActorId}': unknown actor or buff type");
+            Log.LogWarning("Dropped buff with registry index '{BuffRegistryIndex}' for actor '{OwnerActorId}': unknown actor or buff type", packet.BuffRegistryIndex, packet.OwnerActorId);
             return;
         }
 

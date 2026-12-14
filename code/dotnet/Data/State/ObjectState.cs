@@ -30,7 +30,6 @@ public record ObjectState : INetSerializable
     private int _vectorReadPos;
 
     private bool _isDirty = true;
-    private int _lastHashCache = 0;
 
     public void Serialize(NetDataWriter writer)
     {
@@ -65,10 +64,7 @@ public record ObjectState : INetSerializable
         _customFloats.Clear();
         _customVectors.Clear();
 
-        _byteReadPos = 0;
-        _uintReadPos = 0;
-        _floatReadPos = 0;
-        _vectorReadPos = 0;
+        ResetReadPositions();
 
         _isDirty = true;
     }
@@ -105,7 +101,7 @@ public record ObjectState : INetSerializable
     }
 
     /// <summary>
-    ///     Rewinds the Read* cursors, so a state (e.g. from history) can be applied more than once
+    ///     Resets all read cursor positions
     /// </summary>
     public void ResetReadPositions()
     {
@@ -139,7 +135,7 @@ public record ObjectState : INetSerializable
     {
         return new Vector2(ReadFloat(), ReadFloat());
     }
-    public Vector3 GetVector3AtIndex(int index)
+    public Vector3 PeekVector3AtIndex(int index)
     {
         if(index >= 0 && index < _customVectors.Count)
             return _customVectors[index];

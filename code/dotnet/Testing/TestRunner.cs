@@ -27,6 +27,8 @@ public partial class TestRunner : Node
 
     private static Dictionary<string, string>? _args;
 
+    private readonly TestErrorLogger _errorLogger = new();
+
     private static Dictionary<string, string> Args => _args ??= ParseArgs(OS.GetCmdlineUserArgs());
 
     public static bool IsTestMode => Args.ContainsKey("test") || Args.ContainsKey("list-tests");
@@ -64,9 +66,12 @@ public partial class TestRunner : Node
 
             Core.Network.ServerPort = int.Parse(GetArg("port", Core.Network.ServerPort.ToString()));
 
+            OS.AddLogger(_errorLogger);
+
             ctx = new TestContext
             (
                 this,
+                _errorLogger,
                 name,
                 clientIndex,
                 clients,

@@ -5,6 +5,7 @@ using AvoidClaws.code.dotnet.Networking.Data;
 using AvoidClaws.code.dotnet.Networking.Packets;
 using AvoidClaws.code.dotnet.Services;
 using LiteNetLib.Utils;
+using Microsoft.Extensions.Logging;
 
 #endregion
 
@@ -14,6 +15,9 @@ public abstract class PacketHandler<TPacketType> : IPacketHandler where TPacketT
 {
     [Inject]
     protected CoreGame Core { get; } = null!;
+
+    [Inject]
+    protected ILogger Log { get; } = null!;
 
     protected bool IsServer => Core.Network.IsServer;
     protected bool IsClient => Core.Network.IsClient;

@@ -8,6 +8,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using AvoidClaws.code.dotnet.Actors;
+using AvoidClaws.code.dotnet.Controllers;
 using AvoidClaws.code.dotnet.Events.Networking;
 using AvoidClaws.code.dotnet.Extensions;
 using AvoidClaws.code.dotnet.Networking.Data;
@@ -17,6 +18,7 @@ using AvoidClaws.code.dotnet.Services;
 using Godot;
 using LiteNetLib;
 using LiteNetLib.Utils;
+using Microsoft.Extensions.Logging;
 
 #endregion
 
@@ -57,6 +59,9 @@ public partial class NetworkManager : Node, IService
 	[Inject]
 	protected DependencyManager Dependencies { get; } = null!;
 
+	[Inject]
+	private ILogger<NetworkManager> Log { get; } = null!;
+
 	public KableConnectionId MyConnectionId { get; internal set; }
 
 	public PacketHandlersManager PacketHandlersManager { get; protected set; } = null!;
@@ -86,6 +91,12 @@ public partial class NetworkManager : Node, IService
 
     private int _netTicksThisFrameCounter = 0;
 
+    public NetworkManager()
+    {
+        _networkStateReusable = new();
+        _networkStateReusable.Reset();
+    }
+    
 	public override void _Ready()
 	{
 		base._Ready();
@@ -146,34 +157,30 @@ public partial class NetworkManager : Node, IService
 
 		if (_netManager is not null && _netManager.IsRunning)
 		{
-			GD.Print($"NetworkManager Disconnected: {reason}");
-			Core.CriticalError($"NetworkManager Disconnected: {reason}");
+			Core.DisplayErrorMessage($"NetworkManager Disconnected: {reason}");
 		}
 
 		Core.World.ResetWorld();
 		Core.Screens.DisplayMainMenuScreen();
 	}
 
+    private NetworkState _networkStateReusable;
 	public NetworkState GetCurrentState()
 	{
-		NetworkState state = new()
-		{
-			NetworkTick = _networkTick,
-			FinishedInitialSync = true,
-			ObjectStates = []
-		};
-
-		foreach (var actor in Core.World.Actors.SpawnedActors)
-			state.ObjectStates.Add(actor.GetCurrentState(_networkTick));
-
-		foreach (var controller in Core.World.Controllers.SpawnedControllers)
-			state.ObjectStates.Add(controller.GetCurrentState(_networkTick));
+        _networkStateReusable.Reset();
+        _networkStateReusable.NetworkTick = _networkTick;
+        _networkStateReusable.FinishedInitialSync = true;
+        
+        foreach (IGameObject gameObject in Core.World.GameObjectsIncludingQueued)
+        {
+            _networkStateReusable.ObjectStates.Add(gameObject.GetCurrentState(_networkTick));
+        }
 
 		if (IsServer)
-			state.ServerKableId = MyConnectionId;
+            _networkStateReusable.ServerKableId = MyConnectionId;
 
-		GetStateCustom(ref state);
-		return state;
+		GetStateCustom(ref _networkStateReusable);
+		return _networkStateReusable;
 	}
 
 	protected virtual void GetStateCustom(ref NetworkState state)
@@ -264,7 +271,7 @@ public partial class NetworkManager : Node, IService
 			return;
 		}
 
-		GD.Print("NetworkManager: Net connection requested...");
+		Log.LogInformation("Net connection requested");
 		request.Accept();
 	}
 
@@ -274,7 +281,7 @@ public partial class NetworkManager : Node, IService
 			return;
 
 		Reset();
-		Core.CriticalError($"NetworkManager: Networking error: {socketError}");
+		Core.DisplayErrorMessage($"NetworkManager: Networking error: {socketError}");
 	}
 
 	private void HandlePeerDisconnected(NetPeer peer, DisconnectInfo disconnectInfo)
@@ -282,7 +289,7 @@ public partial class NetworkManager : Node, IService
 		if (IsClient)
 		{
 			Reset();
-			Core.CriticalError($"NetworkManager: lost connection to host.\nReason: {disconnectInfo.Reason}");
+			Core.DisplayErrorMessage($"NetworkManager: lost connection to host.\nReason: {disconnectInfo.Reason}");
 			return;
 		}
 
@@ -304,7 +311,7 @@ public partial class NetworkManager : Node, IService
 
 	private void HandlePeerConnected(NetPeer peer)
 	{
-		GD.Print("NetworkManager: New net peer connected.");
+		Log.LogInformation("New net peer connected");
 		var connection = new KableConnection(peer, Core.GenerateUniqueKableId());
 		peer.SetKableConnection(connection);
 
@@ -401,7 +408,7 @@ public partial class NetworkManager : Node, IService
 		if (!_hasSyncedClock || Math.Abs(offsetError) > MaxSlewableTickError)
 		{
 			if (_hasSyncedClock)
-				GD.PushWarning($"Clock desync of {offsetError} ticks detected. Hard resetting clock.");
+				Log.LogWarning("Clock desync of {OffsetError} ticks detected. Hard resetting clock", offsetError);
 			_hasSyncedClock = true;
 			_networkTimeScaler = 1d;
             _netTickRolloverCounter = _lastReceivedNetworkState.Value.TickRolloverCounter;
@@ -426,7 +433,7 @@ public partial class NetworkManager : Node, IService
 	{
 		if (_netManager == null)
 		{
-			GD.PrintErr("NetworkManager not initialized");
+			Log.LogError("NetworkManager not initialized");
 			GetTree().Quit();
 			return;
 		}
@@ -434,7 +441,7 @@ public partial class NetworkManager : Node, IService
 		Reset();
 		_netManager?.Start();
 		_netManager?.Connect(hostAddress, ServerPort, "ships_prototype");
-		GD.Print($"Connecting to host {hostAddress}:{ServerPort}");
+		Log.LogInformation("Connecting to host {Host}:{Port}", hostAddress, ServerPort);
 	}
 
 	/// <param name="map">Map to host, defaults to the dev map</param>
@@ -442,7 +449,7 @@ public partial class NetworkManager : Node, IService
 	{
 		if (_netManager is null || _netManager.IsRunning)
 		{
-			GD.PrintErr("NetworkManger: Tried to start server more than once.");
+			Log.LogError("Tried to start server more than once");
 			return;
 		}
 
@@ -453,7 +460,7 @@ public partial class NetworkManager : Node, IService
 
 		Core.World.ChangeMapTo(map ?? Core.Resources.LevelPrefabs.DevEnvMap);
 		MyConnectionId = KableConnectionId.Server;
-		GD.Print($"Server KableConnectionId: {MyConnectionId}");
+		Log.LogInformation("Server KableConnectionId: {ConnectionId}", MyConnectionId);
 
 		Core.Resources.LoadingScreenHandle.Visible = false;
 

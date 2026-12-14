@@ -25,6 +25,7 @@ public sealed class TestContext
     private CoreGame Core { get; } = null!;
 
     private readonly Node _frameSource;
+    private readonly TestErrorLogger _errorLogger;
     private readonly string _syncDir;
     private readonly Stopwatch _elapsed = Stopwatch.StartNew();
 
@@ -37,16 +38,20 @@ public sealed class TestContext
     public double TimeoutSeconds { get; }
     public string HostAddress { get; init; } = "127.0.0.1";
 
-    /// <summary>Fail as soon as <see cref="CoreGame.CriticalError" /> fires in this process</summary>
+    /// <summary>Fail as soon as <see cref="CoreGame.DisplayErrorMessage" /> fires in this process</summary>
     public bool FailOnCriticalError { get; set; } = true;
+
+    /// <summary>Fail as soon as any error (e.g. an unhandled exception) is logged in this process, reporting its stack trace</summary>
+    public bool FailOnLoggedError { get; set; } = true;
 
     public bool IsServer => ClientIndex < 0;
     public string RoleName => RoleOf(ClientIndex);
     public IEnumerable<string> AllRoles => Enumerable.Range(0, ClientCount).Select(RoleOf).Prepend(ServerRole);
 
-    public TestContext(Node frameSource, string testName, int clientIndex, int clientCount, string syncDir, double timeoutSeconds)
+    public TestContext(Node frameSource, TestErrorLogger errorLogger, string testName, int clientIndex, int clientCount, string syncDir, double timeoutSeconds)
     {
         _frameSource = frameSource;
+        _errorLogger = errorLogger;
         TestName = testName;
         ClientIndex = clientIndex;
         ClientCount = clientCount;
@@ -94,6 +99,9 @@ public sealed class TestContext
 
         if (FailOnCriticalError && Core.DisplayedErrorMessages.Count > 0)
             Fail($"Critical error raised: {Core.DisplayedErrorMessages[0].Message}");
+
+        if (FailOnLoggedError && _errorLogger.FirstError is { } error)
+            Fail($"Error logged: {error}");
 
         foreach (string role in AllRoles)
         {

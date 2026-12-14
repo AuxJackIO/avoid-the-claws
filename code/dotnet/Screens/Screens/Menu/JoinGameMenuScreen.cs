@@ -1,6 +1,7 @@
 #region
 
 using Godot;
+using Microsoft.Extensions.Logging;
 
 #endregion
 
@@ -14,7 +15,7 @@ public partial class JoinGameMenuScreen : BasicMenuScreen
     public override void _Ready()
     {
         if (_hostAddressInput == null)
-            GD.PrintErr("JoinGameMenuController: 'HostAddressInput' node is not set");
+            Log.LogError("'HostAddressInput' node is not set");
     }
 
     private void HandleJoinButtonClicked()
@@ -23,7 +24,7 @@ public partial class JoinGameMenuScreen : BasicMenuScreen
             return;
         
         Core.Screens.HideAll();
-        Core.Screens.Layers.LoadingLayer.Show();
+        Core.Screens.Layers.SystemsLayer.Show();
 
         Core.Network.ConnectToHost(_hostAddressInput!.Text);
     }

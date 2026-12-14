@@ -11,6 +11,7 @@ using AvoidClaws.code.dotnet.Glue.Managers;
 using AvoidClaws.code.dotnet.Networking.Data;
 using AvoidClaws.code.dotnet.Services;
 using Godot;
+using Microsoft.Extensions.Logging;
 
 namespace AvoidClaws.code.dotnet.Actors;
 
@@ -21,6 +22,9 @@ public partial class GameActor : CharacterBody3D, IActor
 
 	[Inject]
 	public CoreGame Core { get; } = null!;
+
+	[Inject]
+	private ILogger<GameActor> Log { get; } = null!;
 
 #region EXPORTS
 
@@ -272,7 +276,7 @@ public partial class GameActor : CharacterBody3D, IActor
 	{
 		if (AppliedBuffs.Contains(buff))
 		{
-			Core.LogDebug($"Attempted to apply same buff(${buff.KableId}) more than once to ActorId: ${KableId}");
+			Log.LogDebug("Attempted to apply same buff({BuffId}) more than once to ActorId: {ActorId}", buff.KableId, KableId);
 			return;
 		}
 
@@ -281,7 +285,7 @@ public partial class GameActor : CharacterBody3D, IActor
 
 		if (buff.IsDirty || buff.ParentActor != null)
 		{
-			Core.LogDebug($"Attempted to apply buff({buff.KableId}) that was already used on another actor, or removed. ActorId: {KableId}");
+			Log.LogDebug("Attempted to apply buff({BuffId}) that was already used on another actor, or removed. ActorId: {ActorId}", buff.KableId, KableId);
 			return;
 		}
 
