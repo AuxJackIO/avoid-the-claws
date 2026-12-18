@@ -1,6 +1,6 @@
 using System;
 
-namespace AvoidClaws.code.dotnet.Testing;
+namespace AvoidClaws.Testing;
 
 /// <summary>
 ///     Marks a <see cref="NetworkTest" /> for discovery by the headless <see cref="TestRunner" />.

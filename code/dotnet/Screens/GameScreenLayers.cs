@@ -1,6 +1,6 @@
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Screens;
+namespace AvoidClaws.Screens;
 
 public partial class GameScreenLayers : Node
 {

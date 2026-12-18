@@ -1,10 +1,10 @@
 #region
 
-using AvoidClaws.code.dotnet.Networking.Data;
+using AvoidClaws.Networking.Data;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Events.Networking;
+namespace AvoidClaws.Events.Networking;
 
 public record NetPlayerJoinedEvent : GameEvent
 {

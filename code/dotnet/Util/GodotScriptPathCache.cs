@@ -4,7 +4,7 @@ using System.Linq;
 using System.Reflection;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Util;
+namespace AvoidClaws.Util;
 
 /// <summary>
 /// Workaround for an existing GodotEngine limitation; credit to https://github.com/godotengine/godot-proposals/issues/12294#issuecomment-2863416156

@@ -1,20 +1,18 @@
 #region
 
-using System;
-using System.IO;
 using System.Linq;
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Buffs;
-using AvoidClaws.code.dotnet.Controllers;
-using AvoidClaws.code.dotnet.Events.Networking;
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Networking.Packets.Objects;
-using AvoidClaws.code.dotnet.Networking.Packets.State;
+using AvoidClaws.Actors;
+using AvoidClaws.Buffs;
+using AvoidClaws.Controllers;
+using AvoidClaws.Events.Networking;
+using AvoidClaws.Networking.Data;
+using AvoidClaws.Networking.Packets.Objects;
+using AvoidClaws.Networking.Packets.State;
 using Godot;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Glue.Core.NetworkWorld;
+namespace AvoidClaws.Glue.Core.NetworkWorld;
 
 public partial class PlayerJoinedGlue : GameGlue
 {

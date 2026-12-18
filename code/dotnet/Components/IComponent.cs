@@ -1,14 +1,13 @@
 #region
 
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Attributes;
-using AvoidClaws.code.dotnet.Data.State;
-using AvoidClaws.code.dotnet.Glue;
-using AvoidClaws.code.dotnet.Glue.interfaces;
+using AvoidClaws.Actors;
+using AvoidClaws.Attributes;
+using AvoidClaws.Data.State;
+using AvoidClaws.Glue;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Components;
+namespace AvoidClaws.Components;
 
 public interface IComponent : IGameObject, IAttributeSource
 {

@@ -1,12 +1,12 @@
 #region
 
 using System.Collections.Generic;
-using AvoidClaws.code.dotnet.Data.State;
+using AvoidClaws.Data.State;
 using Godot;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Components.Core;
+namespace AvoidClaws.Components.Core;
 
 [Tool]
 public partial class AudioPlayerComponent : BaseComponent

@@ -1,11 +1,11 @@
 #region
 
-using AvoidClaws.code.dotnet.Services;
+using AvoidClaws.Services;
 using Godot;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Glue.Managers;
+namespace AvoidClaws.Glue.Managers;
 
 public partial class LayerManager : Node, IService
 {

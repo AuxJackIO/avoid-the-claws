@@ -1,7 +1,7 @@
-using AvoidClaws.code.dotnet.Data.State;
+using AvoidClaws.Data.State;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Screens;
+namespace AvoidClaws.Screens;
 
 public partial class GameScreenHandles : Node
 {

@@ -5,7 +5,7 @@ using System.Text;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Util;
+namespace AvoidClaws.Util;
 
 public static class HashHelper
 {

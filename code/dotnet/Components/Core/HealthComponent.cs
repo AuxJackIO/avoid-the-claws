@@ -1,12 +1,12 @@
 #region
 
-using AvoidClaws.code.dotnet.Attributes;
-using AvoidClaws.code.dotnet.Data.State;
+using AvoidClaws.Attributes;
+using AvoidClaws.Data.State;
 using Godot;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Components.Core;
+namespace AvoidClaws.Components.Core;
 
 public partial class HealthComponent : BaseComponent
 {

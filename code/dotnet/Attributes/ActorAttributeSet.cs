@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace AvoidClaws.code.dotnet.Attributes;
+namespace AvoidClaws.Attributes;
 
 /// <summary>
 ///     All attributes of a single actor. Registering and modifying can happen in any order.

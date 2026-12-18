@@ -2,14 +2,13 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using AvoidClaws.code.dotnet.Services;
-using AvoidClaws.code.dotnet.Util;
+using AvoidClaws.Services;
+using AvoidClaws.Util;
 using Godot;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Events;
+namespace AvoidClaws.Events;
 
 public partial class EventBus : Node, IService
 {

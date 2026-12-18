@@ -1,8 +1,8 @@
-using AvoidClaws.code.dotnet.Data.State;
-using AvoidClaws.code.dotnet.Glue.Managers;
+using AvoidClaws.Data.State;
+using AvoidClaws.Glue.Managers;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Buffs;
+namespace AvoidClaws.Buffs;
 
 public partial class TimerBuff : BaseBuff
 {

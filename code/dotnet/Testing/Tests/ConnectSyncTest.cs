@@ -1,8 +1,8 @@
 using System.Linq;
 using System.Threading.Tasks;
-using AvoidClaws.code.dotnet.Controllers.Content;
+using AvoidClaws.Controllers.Content;
 
-namespace AvoidClaws.code.dotnet.Testing.Tests;
+namespace AvoidClaws.Testing.Tests;
 
 [NetworkTest("connect_sync", Clients = 2, Description = "All peers connect and see one player actor + controller per peer")]
 public class ConnectSyncTest : NetworkTest

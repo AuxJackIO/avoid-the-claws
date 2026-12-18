@@ -1,6 +1,6 @@
 using System;
 
-namespace AvoidClaws.code.dotnet.Util.Exceptions;
+namespace AvoidClaws.Util.Exceptions;
 
 /// <summary>
 /// There are multiple objects that flow into the same procedural point

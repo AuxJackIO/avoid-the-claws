@@ -4,16 +4,15 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using AvoidClaws.code.dotnet.Controllers;
-using AvoidClaws.code.dotnet.Events.Lifecycle;
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Services;
-using AvoidClaws.code.dotnet.Util.Exceptions;
+using AvoidClaws.Controllers;
+using AvoidClaws.Events.Lifecycle;
+using AvoidClaws.Networking.Data;
+using AvoidClaws.Services;
 using Godot;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.World.Managers;
+namespace AvoidClaws.World.Managers;
 
 public partial class ControllerManager : Node, IService
 {

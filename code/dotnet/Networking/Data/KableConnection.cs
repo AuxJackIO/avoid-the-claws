@@ -5,7 +5,7 @@ using LiteNetLib.Utils;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Networking.Data;
+namespace AvoidClaws.Networking.Data;
 
 public class KableConnection(NetPeer? netPeer, KableId kableId) : IKableObject
 {

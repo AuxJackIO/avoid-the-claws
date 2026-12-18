@@ -1,4 +1,4 @@
-namespace AvoidClaws.code.dotnet.Data;
+namespace AvoidClaws.Data;
 
 public class ErrorMessage
 {

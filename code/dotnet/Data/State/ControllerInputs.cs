@@ -1,13 +1,13 @@
 #region
 
 using System;
-using AvoidClaws.code.dotnet.Extensions;
+using AvoidClaws.Extensions;
 using Godot;
 using LiteNetLib.Utils;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Data.State;
+namespace AvoidClaws.Data.State;
 
 public struct ControllerInputs : INetSerializable
 {

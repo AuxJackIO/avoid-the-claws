@@ -1,11 +1,11 @@
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Data.State;
-using AvoidClaws.code.dotnet.Extensions;
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Networking.Packets.State;
+using AvoidClaws.Actors;
+using AvoidClaws.Data.State;
+using AvoidClaws.Extensions;
+using AvoidClaws.Networking.Data;
+using AvoidClaws.Networking.Packets.State;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Controllers.Content;
+namespace AvoidClaws.Controllers.Content;
 
 public partial class PlayerController : BlankController
 {

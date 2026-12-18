@@ -1,10 +1,10 @@
 #region
 
-using AvoidClaws.code.dotnet.Glue;
+using AvoidClaws.Glue;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Events.Lifecycle;
+namespace AvoidClaws.Events.Lifecycle;
 
 public record GameObjectDespawnedEvent : GameEvent
 {

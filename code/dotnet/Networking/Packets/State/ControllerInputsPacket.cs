@@ -1,12 +1,12 @@
 #region
 
-using AvoidClaws.code.dotnet.Data.State;
-using AvoidClaws.code.dotnet.Networking.Data;
+using AvoidClaws.Data.State;
+using AvoidClaws.Networking.Data;
 using LiteNetLib.Utils;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Networking.Packets.State;
+namespace AvoidClaws.Networking.Packets.State;
 
 public record ControllerInputsPacket : IGamePacket
 {

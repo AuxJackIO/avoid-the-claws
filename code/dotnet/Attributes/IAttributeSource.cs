@@ -1,4 +1,4 @@
-namespace AvoidClaws.code.dotnet.Attributes;
+namespace AvoidClaws.Attributes;
 
 /// <summary>
 ///     Anything that can register and/or modify attributes on an actor (components, buffs, etc.)

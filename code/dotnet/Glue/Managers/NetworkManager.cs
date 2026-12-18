@@ -7,14 +7,13 @@ using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Controllers;
-using AvoidClaws.code.dotnet.Events.Networking;
-using AvoidClaws.code.dotnet.Extensions;
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Networking.Packets;
-using AvoidClaws.code.dotnet.Networking.Packets.State;
-using AvoidClaws.code.dotnet.Services;
+using AvoidClaws.Actors;
+using AvoidClaws.Events.Networking;
+using AvoidClaws.Extensions;
+using AvoidClaws.Networking.Data;
+using AvoidClaws.Networking.Packets;
+using AvoidClaws.Networking.Packets.State;
+using AvoidClaws.Services;
 using Godot;
 using LiteNetLib;
 using LiteNetLib.Utils;
@@ -22,7 +21,7 @@ using Microsoft.Extensions.Logging;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Glue.Managers;
+namespace AvoidClaws.Glue.Managers;
 
 public partial class NetworkManager : Node, IService
 {

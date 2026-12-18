@@ -2,14 +2,14 @@
 
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using AvoidClaws.code.dotnet.Networking.Data;
+using AvoidClaws.Networking.Data;
 using Godot;
 using LiteNetLib;
 using LiteNetLib.Utils;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Extensions;
+namespace AvoidClaws.Extensions;
 
 public static class NetworkExtensions
 {

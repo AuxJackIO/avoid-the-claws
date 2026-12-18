@@ -1,8 +1,6 @@
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Glue.Managers;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Components.Core;
+namespace AvoidClaws.Components.Core;
 
 public partial class FpvCameraComponent : BaseComponent
 {

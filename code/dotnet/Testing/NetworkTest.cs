@@ -1,10 +1,10 @@
 using System.Linq;
 using System.Threading.Tasks;
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Services;
+using AvoidClaws.Actors;
+using AvoidClaws.Networking.Data;
+using AvoidClaws.Services;
 
-namespace AvoidClaws.code.dotnet.Testing;
+namespace AvoidClaws.Testing;
 
 /// <summary>
 ///     A test executed simultaneously by one headless server process and N headless client processes.

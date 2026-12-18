@@ -1,10 +1,10 @@
 using System.Linq;
 using System.Threading.Tasks;
-using AvoidClaws.code.dotnet.Controllers.Content;
-using AvoidClaws.code.dotnet.Data.State;
+using AvoidClaws.Controllers.Content;
+using AvoidClaws.Data.State;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Testing.Tests;
+namespace AvoidClaws.Testing.Tests;
 
 [NetworkTest("movement_replication", Clients = 2, Description = "client0 walks forward; every peer agrees on where it ended up")]
 public class MovementReplicationTest : NetworkTest

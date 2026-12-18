@@ -1,12 +1,12 @@
 #region
 
-using AvoidClaws.code.dotnet.Data.State;
-using AvoidClaws.code.dotnet.Networking.Data;
+using AvoidClaws.Data.State;
+using AvoidClaws.Networking.Data;
 using LiteNetLib.Utils;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Networking.Packets.Objects;
+namespace AvoidClaws.Networking.Packets.Objects;
 
 public record SpawnBuffPacket : IGamePacket
 {
@@ -22,7 +22,7 @@ public record SpawnBuffPacket : IGamePacket
         writer.Put(SpawnedBuffId);
         writer.Put(OwnerActorId);
         writer.Put(AuthorityConnectionId);
-        writer.Put(BuffRegistryIndex < 0 ? 0 : (ushort)BuffRegistryIndex);
+        writer.Put((ushort)(BuffRegistryIndex < 0 ? 0 : BuffRegistryIndex));
         writer.Put(State);
     }
 

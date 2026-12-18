@@ -2,13 +2,13 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Networking.Packets.State;
+using AvoidClaws.Networking.Data;
+using AvoidClaws.Networking.Packets.State;
 using Godot;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Networking.Handlers.State;
+namespace AvoidClaws.Networking.Handlers.State;
 
 public class MapSyncPacketHandler : PacketHandler<MapSyncPacket>
 {

@@ -1,12 +1,12 @@
 #region
 
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Attributes;
-using AvoidClaws.code.dotnet.Glue;
+using AvoidClaws.Actors;
+using AvoidClaws.Attributes;
+using AvoidClaws.Glue;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Buffs;
+namespace AvoidClaws.Buffs;
 
 /// <summary>
 /// A 'IBuff' is essentially an 'IComponent' that can be added/removed during gameplay

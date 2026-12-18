@@ -4,7 +4,7 @@ using LiteNetLib.Utils;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Networking.Packets;
+namespace AvoidClaws.Networking.Packets;
 
 public interface IGamePacket : INetSerializable
 {

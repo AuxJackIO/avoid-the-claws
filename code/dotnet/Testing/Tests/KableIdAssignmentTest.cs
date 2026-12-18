@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using AvoidClaws.code.dotnet.Glue;
+using AvoidClaws.Glue;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Testing.Tests;
+namespace AvoidClaws.Testing.Tests;
 
 /// <summary>
 ///     Every IGameObject in the game world must get a KableId, including ones placed in a map in the editor,

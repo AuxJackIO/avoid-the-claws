@@ -1,10 +1,10 @@
-using AvoidClaws.code.dotnet.Attributes;
-using AvoidClaws.code.dotnet.Data.State;
-using AvoidClaws.code.dotnet.Extensions;
-using AvoidClaws.code.dotnet.Glue.Managers;
+using AvoidClaws.Attributes;
+using AvoidClaws.Data.State;
+using AvoidClaws.Extensions;
+using AvoidClaws.Glue.Managers;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Components.Core;
+namespace AvoidClaws.Components.Core;
 
 public partial class GroundMovementComponent : BaseComponent
 {

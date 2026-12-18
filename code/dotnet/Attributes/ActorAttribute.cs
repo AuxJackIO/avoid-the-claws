@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace AvoidClaws.code.dotnet.Attributes;
+namespace AvoidClaws.Attributes;
 
 /// <summary>
 ///     A single attribute. Value = clamp((base + all 'Add') * all 'Multiply')

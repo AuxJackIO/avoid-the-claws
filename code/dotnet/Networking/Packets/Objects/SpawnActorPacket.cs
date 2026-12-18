@@ -1,12 +1,12 @@
 #region
 
-using AvoidClaws.code.dotnet.Data.State;
-using AvoidClaws.code.dotnet.Networking.Data;
+using AvoidClaws.Data.State;
+using AvoidClaws.Networking.Data;
 using LiteNetLib.Utils;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Networking.Packets.Objects;
+namespace AvoidClaws.Networking.Packets.Objects;
 
 public record SpawnActorPacket : IGamePacket
 {
@@ -20,7 +20,7 @@ public record SpawnActorPacket : IGamePacket
     {
         writer.Put(ActorId);
         writer.Put(AuthorityConnectionId);
-        writer.Put(ActorRegistryIndex < 0 ? 0 : (ushort)ActorRegistryIndex);
+        writer.Put((ushort)(ActorRegistryIndex < 0 ? 0 : ActorRegistryIndex));
         writer.Put(State);
     }
 

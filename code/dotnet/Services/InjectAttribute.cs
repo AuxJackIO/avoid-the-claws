@@ -4,7 +4,7 @@ using System;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Services;
+namespace AvoidClaws.Services;
 
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
 public class InjectAttribute : Attribute

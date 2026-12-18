@@ -1,13 +1,12 @@
 #region
 
-using AvoidClaws.code.dotnet.Data;
-using AvoidClaws.code.dotnet.Services;
+using AvoidClaws.Services;
 using Godot;
 using Microsoft.Extensions.Logging;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Screens;
+namespace AvoidClaws.Screens;
 
 public abstract partial class BasicMenuScreen : Control
 {

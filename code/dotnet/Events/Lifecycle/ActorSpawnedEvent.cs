@@ -1,10 +1,10 @@
 #region
 
-using AvoidClaws.code.dotnet.Actors;
+using AvoidClaws.Actors;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Events.Lifecycle;
+namespace AvoidClaws.Events.Lifecycle;
 
 public record ActorSpawnedEvent : GameEvent
 {

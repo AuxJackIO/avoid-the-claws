@@ -1,4 +1,4 @@
-namespace AvoidClaws.code.dotnet.Glue.interfaces;
+namespace AvoidClaws.Glue.interfaces;
 
 public interface ILifecycleObject
 {

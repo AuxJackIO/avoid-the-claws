@@ -3,25 +3,25 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Buffs;
-using AvoidClaws.code.dotnet.Controllers;
-using AvoidClaws.code.dotnet.Events.Lifecycle;
-using AvoidClaws.code.dotnet.Extensions;
-using AvoidClaws.code.dotnet.Glue;
-using AvoidClaws.code.dotnet.Glue.Managers;
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Networking.Packets.Objects;
-using AvoidClaws.code.dotnet.Services;
-using AvoidClaws.code.dotnet.Util;
-using AvoidClaws.code.dotnet.Util.Exceptions;
-using AvoidClaws.code.dotnet.World.Managers;
+using AvoidClaws.Actors;
+using AvoidClaws.Buffs;
+using AvoidClaws.Controllers;
+using AvoidClaws.Events.Lifecycle;
+using AvoidClaws.Extensions;
+using AvoidClaws.Glue;
+using AvoidClaws.Glue.Managers;
+using AvoidClaws.Networking.Data;
+using AvoidClaws.Networking.Packets.Objects;
+using AvoidClaws.Services;
+using AvoidClaws.Util;
+using AvoidClaws.Util.Exceptions;
+using AvoidClaws.World.Managers;
 using Godot;
 using Microsoft.Extensions.Logging;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.World;
+namespace AvoidClaws.World;
 
 public partial class GameWorld : Node, IService
 {
@@ -66,8 +66,9 @@ public partial class GameWorld : Node, IService
     private ulong _mapSeed;
 
     /// <summary>
-    ///     IGameObjects that came with the map (placed in the editor), by KableId. Their ids are derived procedurally from the map via ResourcePath,
-    ///     so they are identical on the server and every client.
+    ///     IGameObjects that came with the map (placed in the editor), indexed by their KableId.
+    ///     Each object's KableId is calculated from the map prefab via it's ResourcePath and scene tree location,
+    ///     so the map object KableId's are identical on every server and client running the same map.
     /// </summary>
     private readonly Dictionary<uint, IGameObject> _mapObjects = new();
 
@@ -424,10 +425,30 @@ public partial class GameWorld : Node, IService
 
         LevelRoot.AddChild(mapNode);
 
+        // Because of the 1-tick deferment of '_gameObjectsQueuedToStartNextTick'
+        // we need to manually initialize the '_mapObjects' list immediately.
+        foreach (Node node in GetAllDescendantsOf(mapNode))
+        {
+            if (node is IGameObject { IsRuntimeSpawned: false, KableId.IsValid: true } gameObject && !HasGameObjectAncestorBelow(node, mapNode))
+                _mapObjects[gameObject.KableId.Id] = gameObject;
+        }
+
         List<byte> checksumInput = new(System.Text.Encoding.UTF8.GetBytes(map.ResourcePath));
         foreach (uint id in _mapObjects.Keys.Order())
             checksumInput.AddRange(BitConverter.GetBytes(id));
         MapObjectsChecksum = HashHelper.FastHash(checksumInput.ToArray());
+    }
+
+    /// <summary>True if an IGameObject sits between node and root (node is owned by it, e.g. an actor's component)</summary>
+    private static bool HasGameObjectAncestorBelow(Node node, Node root)
+    {
+        for (Node? current = node.GetParent(); current != null && current != root; current = current.GetParent())
+        {
+            if (current is IGameObject)
+                return true;
+        }
+
+        return false;
     }
 
     public List<Node> GetAllDescendantsOf(Node rootNode)

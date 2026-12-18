@@ -1,4 +1,4 @@
-namespace AvoidClaws.code.dotnet.Attributes;
+namespace AvoidClaws.Attributes;
 
 /// <summary>
 ///     Attribute ids shared between the core components and buffs

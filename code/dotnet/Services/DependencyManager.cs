@@ -4,13 +4,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using AvoidClaws.code.dotnet.Util;
+using AvoidClaws.Util;
 using Godot;
 using Microsoft.Extensions.Logging;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Services;
+namespace AvoidClaws.Services;
 
 public partial class DependencyManager : Node, IService
 {

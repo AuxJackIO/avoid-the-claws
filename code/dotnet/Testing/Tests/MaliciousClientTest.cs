@@ -1,19 +1,19 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Buffs.Content;
-using AvoidClaws.code.dotnet.Controllers;
-using AvoidClaws.code.dotnet.Controllers.Content;
-using AvoidClaws.code.dotnet.Data.State;
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Networking.Packets;
-using AvoidClaws.code.dotnet.Networking.Packets.Objects;
-using AvoidClaws.code.dotnet.Networking.Packets.State;
+using AvoidClaws.Actors;
+using AvoidClaws.Buffs.Content;
+using AvoidClaws.Controllers;
+using AvoidClaws.Controllers.Content;
+using AvoidClaws.Data.State;
+using AvoidClaws.Glue.Managers;
+using AvoidClaws.Networking.Data;
+using AvoidClaws.Networking.Packets;
+using AvoidClaws.Networking.Packets.Objects;
+using AvoidClaws.Networking.Packets.State;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Testing.Tests;
+namespace AvoidClaws.Testing.Tests;
 
 /// <summary>
 ///     The last client plays a modded/malicious client: it crafts packets through the normal send API to move,
@@ -144,7 +144,7 @@ public class MaliciousClientTest : NetworkTest
 
     private async Task SendInputsFor(TestContext ctx, KableId[] controllers, Vector2 move)
     {
-        uint endTick = Core.Network.CurrentTick + (uint)(AttackSeconds * Glue.Managers.NetworkManager.NetworkTicksPerSecond);
+        uint endTick = Core.Network.CurrentTick + (uint)(AttackSeconds * NetworkManager.NetworkTicksPerSecond);
         while (Core.Network.CurrentTick < endTick)
         {
             uint tick = Core.Network.CurrentTick;
@@ -212,7 +212,7 @@ public class MaliciousClientTest : NetworkTest
                 AuthorityConnectionId = Core.Network.MyConnectionId,
                 BuffRegistryIndex = Core.Resources.GetBuffIndexFromPackedScene(Core.Resources.BuffPrefabs.SpeedBuffPrefab),
                 // A valid TimerBuff state (expiry tick), as a modded client would craft it
-                State = TimerBuffState(Core.Network.CurrentTick + 10 * Glue.Managers.NetworkManager.NetworkTicksPerSecond)
+                State = TimerBuffState(Core.Network.CurrentTick + 10 * NetworkManager.NetworkTicksPerSecond)
             }
         );
         Send

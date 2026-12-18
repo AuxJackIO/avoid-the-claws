@@ -1,26 +1,19 @@
 #region
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq;
-using System.Reflection;
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Buffs;
-using AvoidClaws.code.dotnet.Controllers;
-using AvoidClaws.code.dotnet.Extensions;
-using AvoidClaws.code.dotnet.Glue;
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Services;
-using AvoidClaws.code.dotnet.Util.Exceptions;
+using AvoidClaws.Actors;
+using AvoidClaws.Buffs;
+using AvoidClaws.Controllers;
+using AvoidClaws.Extensions;
+using AvoidClaws.Services;
 using Godot;
 using Microsoft.Extensions.Logging;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Resources;
+namespace AvoidClaws.Resources;
 
 public partial class GameResources : Node, IService
 {
@@ -89,7 +82,7 @@ public partial class GameResources : Node, IService
             {
                 packedScene = ResourceLoader.Load<PackedScene>(fullPath);
             }
-            catch (InvalidCastException ex)
+            catch (InvalidCastException)
             {
                 continue;
             }
@@ -124,7 +117,7 @@ public partial class GameResources : Node, IService
             {
                 packedScene = ResourceLoader.Load<PackedScene>(filePath);
             }
-            catch (InvalidCastException ex)
+            catch (InvalidCastException)
             {
                 continue;
             }

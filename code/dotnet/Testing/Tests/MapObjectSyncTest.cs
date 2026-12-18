@@ -1,10 +1,10 @@
 using System.Linq;
 using System.Threading.Tasks;
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Controllers;
+using AvoidClaws.Actors;
+using AvoidClaws.Controllers;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Testing.Tests;
+namespace AvoidClaws.Testing.Tests;
 
 [NetworkTest("map_object_sync", Clients = 2, Description = "Objects placed in the map get the same KableIds on every peer and sync like spawned ones")]
 public class MapObjectSyncTest : NetworkTest

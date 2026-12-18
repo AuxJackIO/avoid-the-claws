@@ -1,12 +1,11 @@
 #region
 
-using System;
-using AvoidClaws.code.dotnet.Networking.Data;
+using AvoidClaws.Networking.Data;
 using LiteNetLib.Utils;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Networking.Packets.Objects;
+namespace AvoidClaws.Networking.Packets.Objects;
 
 public record SpawnControllerPacket : IGamePacket
 {
@@ -18,7 +17,7 @@ public record SpawnControllerPacket : IGamePacket
     {
         writer.Put(SpawnedObjectId);
         writer.Put(AuthorityConnectionId);
-        writer.Put(ControllerRegistryIndex < 0 ? 0 : (ushort)ControllerRegistryIndex);
+        writer.Put((ushort)(ControllerRegistryIndex < 0 ? 0 : ControllerRegistryIndex));
     }
 
     public void Deserialize(NetDataReader reader)

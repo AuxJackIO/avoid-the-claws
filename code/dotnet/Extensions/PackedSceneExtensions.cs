@@ -1,11 +1,8 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using AvoidClaws.code.dotnet.Util;
+using AvoidClaws.Util;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Extensions;
+namespace AvoidClaws.Extensions;
 
 public static class PackedSceneExtensions
 {

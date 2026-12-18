@@ -1,12 +1,12 @@
 #region
 
-using AvoidClaws.code.dotnet.Data.State;
-using AvoidClaws.code.dotnet.Glue.interfaces;
-using AvoidClaws.code.dotnet.Networking.Data;
+using AvoidClaws.Data.State;
+using AvoidClaws.Glue.interfaces;
+using AvoidClaws.Networking.Data;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Glue;
+namespace AvoidClaws.Glue;
 
 /// <summary>
 ///     Interface methods for all spawnable objects in the scene(Actors, Controllers, etc.)

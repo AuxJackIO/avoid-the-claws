@@ -1,4 +1,4 @@
-namespace AvoidClaws.code.dotnet.Services;
+namespace AvoidClaws.Services;
 
 /// <summary>
 ///     Represents a service than can be injected into other classes via the <see cref="DependencyManager" />

@@ -1,6 +1,6 @@
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Components.Core;
+namespace AvoidClaws.Components.Core;
 
 public partial class InterpolatedAnchorComponent : BaseComponent
 {

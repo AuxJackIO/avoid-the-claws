@@ -2,18 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using AvoidClaws.code.dotnet.Attributes;
-using AvoidClaws.code.dotnet.Buffs;
-using AvoidClaws.code.dotnet.Components;
-using AvoidClaws.code.dotnet.Components.Core;
-using AvoidClaws.code.dotnet.Data.State;
-using AvoidClaws.code.dotnet.Glue.Managers;
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Services;
+using AvoidClaws.Attributes;
+using AvoidClaws.Buffs;
+using AvoidClaws.Components;
+using AvoidClaws.Components.Core;
+using AvoidClaws.Data.State;
+using AvoidClaws.Glue.Managers;
+using AvoidClaws.Networking.Data;
+using AvoidClaws.Services;
 using Godot;
 using Microsoft.Extensions.Logging;
 
-namespace AvoidClaws.code.dotnet.Actors;
+namespace AvoidClaws.Actors;
 
 public partial class GameActor : CharacterBody3D, IActor
 {

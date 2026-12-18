@@ -1,9 +1,9 @@
-using AvoidClaws.code.dotnet.Data;
-using AvoidClaws.code.dotnet.Services;
+using AvoidClaws.Data;
+using AvoidClaws.Services;
 using Godot;
 using Microsoft.Extensions.Logging;
 
-namespace AvoidClaws.code.dotnet.Screens;
+namespace AvoidClaws.Screens;
 
 public partial class ErrorMessagePopup : Control
 {

@@ -3,7 +3,7 @@ using System.Linq;
 using Godot;
 using Godot.Collections;
 
-namespace AvoidClaws.code.dotnet.Testing;
+namespace AvoidClaws.Testing;
 
 /// <summary>
 ///     Captures every error Godot logs (incl. unhandled C# exceptions in engine callbacks and ILogger errors),

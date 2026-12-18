@@ -4,11 +4,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Services;
+using AvoidClaws.Networking.Data;
+using AvoidClaws.Services;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Testing;
+namespace AvoidClaws.Testing;
 
 public sealed class TestFailedException(string message) : Exception(message);
 

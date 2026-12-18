@@ -1,11 +1,11 @@
 #region
 
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Networking.Packets.Objects;
+using AvoidClaws.Networking.Data;
+using AvoidClaws.Networking.Packets.Objects;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Networking.Handlers.Objects;
+namespace AvoidClaws.Networking.Handlers.Objects;
 
 public class DestroyObjectPacketHandler : PacketHandler<DestroyObjectPacket>
 {

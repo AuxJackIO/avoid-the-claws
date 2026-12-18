@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
-using AvoidClaws.code.dotnet.Networking.Data;
+using AvoidClaws.Networking.Data;
 
-namespace AvoidClaws.code.dotnet.Testing.Tests;
+namespace AvoidClaws.Testing.Tests;
 
 [NetworkTest("client_disconnect", Clients = 2, MinClients = 2, Description = "Last client leaves; server + remaining clients remove its objects")]
 public class ClientDisconnectTest : NetworkTest

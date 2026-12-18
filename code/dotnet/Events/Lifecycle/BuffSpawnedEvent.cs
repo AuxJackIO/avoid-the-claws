@@ -1,6 +1,6 @@
-using AvoidClaws.code.dotnet.Buffs;
+using AvoidClaws.Buffs;
 
-namespace AvoidClaws.code.dotnet.Events.Lifecycle;
+namespace AvoidClaws.Events.Lifecycle;
 
 public record BuffSpawnedEvent : GameEvent
 {

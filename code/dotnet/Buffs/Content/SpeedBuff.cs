@@ -1,7 +1,7 @@
-using AvoidClaws.code.dotnet.Attributes;
+using AvoidClaws.Attributes;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Buffs.Content;
+namespace AvoidClaws.Buffs.Content;
 
 public partial class SpeedBuff : TimerBuff
 {

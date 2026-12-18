@@ -4,7 +4,7 @@ using LiteNetLib.Utils;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Networking.Packets.State;
+namespace AvoidClaws.Networking.Packets.State;
 
 /// <summary>
 ///     Sent to a joining client first: which map to load, a checksum to verify both sides have the same copy,

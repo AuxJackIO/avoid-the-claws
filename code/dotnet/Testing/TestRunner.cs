@@ -4,10 +4,10 @@ using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
-using AvoidClaws.code.dotnet.Services;
+using AvoidClaws.Services;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Testing;
+namespace AvoidClaws.Testing;
 
 /// <summary>
 ///     Headless network test entry point. Driven by user args after '--' on the godot command line:

@@ -1,4 +1,4 @@
-namespace AvoidClaws.code.dotnet.Attributes;
+namespace AvoidClaws.Attributes;
 
 public enum ModifierOperation
 {

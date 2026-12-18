@@ -1,4 +1,4 @@
-namespace AvoidClaws.code.dotnet.Attributes;
+namespace AvoidClaws.Attributes;
 
 /// <summary>
 ///     Identifies an actor attribute. Compared by name, can be declared anywhere.

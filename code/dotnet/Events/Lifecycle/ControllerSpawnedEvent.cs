@@ -1,10 +1,10 @@
 #region
 
-using AvoidClaws.code.dotnet.Controllers;
+using AvoidClaws.Controllers;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Events.Lifecycle;
+namespace AvoidClaws.Events.Lifecycle;
 
 public record ControllerSpawnedEvent : GameEvent
 {

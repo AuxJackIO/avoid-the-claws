@@ -1,9 +1,9 @@
 using System.Linq;
 using System.Threading.Tasks;
-using AvoidClaws.code.dotnet.Buffs;
-using AvoidClaws.code.dotnet.Buffs.Content;
+using AvoidClaws.Buffs;
+using AvoidClaws.Buffs.Content;
 
-namespace AvoidClaws.code.dotnet.Testing.Tests;
+namespace AvoidClaws.Testing.Tests;
 
 [NetworkTest("late_join", Clients = 2, MinClients = 2, Description = "Last client joins after a buff was applied; it receives the existing world + buff")]
 public class LateJoinTest : NetworkTest

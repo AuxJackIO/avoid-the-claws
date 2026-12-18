@@ -2,13 +2,13 @@
 
 using System;
 using System.Runtime.Loader;
-using AvoidClaws.code.dotnet.Util.Logging;
+using AvoidClaws.Util.Logging;
 using Godot;
 using Microsoft.Extensions.Logging;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Util;
+namespace AvoidClaws.Util;
 
 /// <summary>
 ///     Owns the global <see cref="ILoggerFactory" />.

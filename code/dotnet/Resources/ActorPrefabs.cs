@@ -1,13 +1,10 @@
 #region
 
-using System;
-using System.Collections.Generic;
-using System.Reflection;
 using Godot;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Resources;
+namespace AvoidClaws.Resources;
 
 public partial class ActorPrefabs : Node
 {

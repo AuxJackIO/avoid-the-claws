@@ -1,12 +1,12 @@
 #region
 
 using System.Collections.Generic;
-using AvoidClaws.code.dotnet.Data.State;
+using AvoidClaws.Data.State;
 using LiteNetLib.Utils;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Networking.Data;
+namespace AvoidClaws.Networking.Data;
 
 public struct NetworkState : INetSerializable
 {

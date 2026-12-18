@@ -1,11 +1,11 @@
 #region
 
-using AvoidClaws.code.dotnet.Services;
+using AvoidClaws.Services;
 using Godot;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Glue;
+namespace AvoidClaws.Glue;
 
 public partial class GameGlue : Node
 {

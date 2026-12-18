@@ -1,4 +1,4 @@
-namespace AvoidClaws.code.dotnet.Screens.Screens.Menu;
+namespace AvoidClaws.Screens.Screens.Menu;
 
 public partial class OptionsMenuScreen : BasicMenuScreen
 {

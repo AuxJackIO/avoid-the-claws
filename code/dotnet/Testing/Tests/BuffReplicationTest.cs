@@ -1,10 +1,10 @@
 using System.Linq;
 using System.Threading.Tasks;
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Buffs;
-using AvoidClaws.code.dotnet.Buffs.Content;
+using AvoidClaws.Actors;
+using AvoidClaws.Buffs;
+using AvoidClaws.Buffs.Content;
 
-namespace AvoidClaws.code.dotnet.Testing.Tests;
+namespace AvoidClaws.Testing.Tests;
 
 [NetworkTest("buff_replication", Clients = 2, TimeoutSeconds = 40, Description = "Server applies a SpeedBuff to client0's actor; all peers see it applied and expire")]
 public class BuffReplicationTest : NetworkTest

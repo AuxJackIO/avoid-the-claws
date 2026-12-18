@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Util.Logging;
+namespace AvoidClaws.Util.Logging;
 
 /// <summary>
 ///     Routes <see cref="ILogger" /> output into Godot (Output panel, Debugger, user://logs/godot.log, stdout)

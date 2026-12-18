@@ -2,15 +2,14 @@
 
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
-using AvoidClaws.code.dotnet.Extensions;
-using AvoidClaws.code.dotnet.Networking.Data;
+using AvoidClaws.Extensions;
+using AvoidClaws.Networking.Data;
 using Godot;
 using LiteNetLib.Utils;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Data.State;
+namespace AvoidClaws.Data.State;
 
 public record ObjectState : INetSerializable
 {
@@ -28,8 +27,6 @@ public record ObjectState : INetSerializable
     private int _uintReadPos;
     private int _floatReadPos;
     private int _vectorReadPos;
-
-    private bool _isDirty = true;
 
     public void Serialize(NetDataWriter writer)
     {
@@ -65,39 +62,32 @@ public record ObjectState : INetSerializable
         _customVectors.Clear();
 
         ResetReadPositions();
-
-        _isDirty = true;
     }
 
     public void Put(byte val)
     {
         _customBytes.Add(val);
-        _isDirty = true;
     }
 
     public void Put(uint val)
     {
         _customUInts.Add(val);
-        _isDirty = true;
     }
 
     public void Put(float val)
     {
         _customFloats.Add(val);
-        _isDirty = true;
     }
 
     public void Put(Vector3 val)
     {
         _customVectors.Add(val);
-        _isDirty = true;
     }
 
     public void Put(Vector2 val)
     {
         _customFloats.Add(val.X);
         _customFloats.Add(val.Y);
-        _isDirty = true;
     }
 
     /// <summary>

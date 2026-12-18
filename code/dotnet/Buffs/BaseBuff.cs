@@ -1,14 +1,13 @@
 using System;
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Attributes;
-using AvoidClaws.code.dotnet.Components;
-using AvoidClaws.code.dotnet.Data.State;
-using AvoidClaws.code.dotnet.Glue.Managers;
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Services;
+using AvoidClaws.Actors;
+using AvoidClaws.Attributes;
+using AvoidClaws.Data.State;
+using AvoidClaws.Glue.Managers;
+using AvoidClaws.Networking.Data;
+using AvoidClaws.Services;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Buffs;
+namespace AvoidClaws.Buffs;
 
 public abstract partial class BaseBuff : Node, IBuff
 {

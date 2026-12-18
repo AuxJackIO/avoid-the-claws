@@ -11,6 +11,10 @@
     <PackageReference Include="Microsoft.Extensions.Logging" Version="8.0.*" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Remove="tools/**" />
+    <ProjectReference Include="tools/Analyzers/AvoidClaws.Analyzers/AvoidClaws.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
     <Folder Include="code\dotnet\Actors\Content\" />
   </ItemGroup>
 </Project>

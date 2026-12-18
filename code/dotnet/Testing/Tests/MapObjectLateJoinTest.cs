@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Buffs;
-using AvoidClaws.code.dotnet.Buffs.Content;
-using AvoidClaws.code.dotnet.Controllers;
-using AvoidClaws.code.dotnet.Networking.Data;
+using AvoidClaws.Actors;
+using AvoidClaws.Buffs;
+using AvoidClaws.Buffs.Content;
+using AvoidClaws.Controllers;
+using AvoidClaws.Networking.Data;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Testing.Tests;
+namespace AvoidClaws.Testing.Tests;
 
 [NetworkTest
 (

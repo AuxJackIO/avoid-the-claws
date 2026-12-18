@@ -4,7 +4,7 @@ using Godot;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Resources;
+namespace AvoidClaws.Resources;
 
 public partial class ControllerPrefabs : Node
 {

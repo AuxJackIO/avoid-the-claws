@@ -1,11 +1,11 @@
 #region
 
-using AvoidClaws.code.dotnet.Networking.Data;
+using AvoidClaws.Networking.Data;
 using LiteNetLib.Utils;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Networking.Packets.Objects;
+namespace AvoidClaws.Networking.Packets.Objects;
 
 public record DestroyObjectPacket : IGamePacket
 {

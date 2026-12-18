@@ -1,8 +1,7 @@
-using AvoidClaws.code.dotnet.Resources;
-using AvoidClaws.code.dotnet.Services;
+using AvoidClaws.Services;
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Screens;
+namespace AvoidClaws.Screens;
 
 public partial class GameScreens : Node, IService
 {

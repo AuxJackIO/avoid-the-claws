@@ -1,18 +1,18 @@
 using System;
 using System.Collections.Generic;
-using AvoidClaws.code.dotnet.Data;
-using AvoidClaws.code.dotnet.Events;
-using AvoidClaws.code.dotnet.Glue.Managers;
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Resources;
-using AvoidClaws.code.dotnet.Screens;
-using AvoidClaws.code.dotnet.Services;
-using AvoidClaws.code.dotnet.Testing;
-using AvoidClaws.code.dotnet.World;
+using AvoidClaws.Data;
+using AvoidClaws.Events;
+using AvoidClaws.Glue.Managers;
+using AvoidClaws.Networking.Data;
+using AvoidClaws.Resources;
+using AvoidClaws.Screens;
+using AvoidClaws.Services;
+using AvoidClaws.Testing;
+using AvoidClaws.World;
 using Godot;
 using Microsoft.Extensions.Logging;
 
-namespace AvoidClaws.code.dotnet;
+namespace AvoidClaws;
 
 public partial class CoreGame : Node, IService
 {

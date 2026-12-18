@@ -1,11 +1,10 @@
 #region
 
-using System;
 using LiteNetLib.Utils;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Networking.Data;
+namespace AvoidClaws.Networking.Data;
 
 public record KableConnectionId(uint Id) : INetSerializable
 {

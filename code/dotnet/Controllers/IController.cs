@@ -1,12 +1,12 @@
 #region
 
 using System.Collections.Generic;
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Glue;
+using AvoidClaws.Actors;
+using AvoidClaws.Glue;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Controllers;
+namespace AvoidClaws.Controllers;
 
 public interface IController : IGameObject
 {

@@ -1,11 +1,10 @@
 #region
 
-using System;
 using Godot;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Extensions;
+namespace AvoidClaws.Extensions;
 
 public static class VectorExtensions
 {

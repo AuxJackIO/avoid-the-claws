@@ -1,4 +1,4 @@
-namespace AvoidClaws.code.dotnet.Networking.Data;
+namespace AvoidClaws.Networking.Data;
 
 public interface IKableObject
 {

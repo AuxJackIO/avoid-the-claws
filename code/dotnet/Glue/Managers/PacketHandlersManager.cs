@@ -4,19 +4,18 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Reflection;
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Networking.Handlers;
-using AvoidClaws.code.dotnet.Networking.Packets;
-using AvoidClaws.code.dotnet.Services;
-using AvoidClaws.code.dotnet.Util;
-using Godot;
+using AvoidClaws.Networking.Data;
+using AvoidClaws.Networking.Handlers;
+using AvoidClaws.Networking.Packets;
+using AvoidClaws.Services;
+using AvoidClaws.Util;
 using LiteNetLib;
 using LiteNetLib.Utils;
 using Microsoft.Extensions.Logging;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Glue.Managers;
+namespace AvoidClaws.Glue.Managers;
 
 public class PacketHandlersManager
 {

@@ -1,8 +1,8 @@
 using System;
-using AvoidClaws.code.dotnet.Networking.Data;
+using AvoidClaws.Networking.Data;
 using LiteNetLib.Utils;
 
-namespace AvoidClaws.code.dotnet.Networking.Handlers;
+namespace AvoidClaws.Networking.Handlers;
 
 public interface IPacketHandler
 {

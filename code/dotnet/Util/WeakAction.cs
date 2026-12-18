@@ -1,6 +1,6 @@
 using System;
 
-namespace AvoidClaws.code.dotnet.Util;
+namespace AvoidClaws.Util;
 
 public class WeakAction(object target, Delegate action)
 {

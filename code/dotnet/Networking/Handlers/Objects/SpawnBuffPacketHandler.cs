@@ -1,15 +1,15 @@
 #region
 
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Buffs;
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Networking.Packets.Objects;
+using AvoidClaws.Actors;
+using AvoidClaws.Buffs;
+using AvoidClaws.Networking.Data;
+using AvoidClaws.Networking.Packets.Objects;
 using Godot;
 using Microsoft.Extensions.Logging;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Networking.Handlers.Objects;
+namespace AvoidClaws.Networking.Handlers.Objects;
 
 public class SpawnBuffPacketHandler : PacketHandler<SpawnBuffPacket>
 {

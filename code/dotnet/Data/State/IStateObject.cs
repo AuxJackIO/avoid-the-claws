@@ -1,4 +1,4 @@
-namespace AvoidClaws.code.dotnet.Data.State;
+namespace AvoidClaws.Data.State;
 
 public interface IStateObject
 {

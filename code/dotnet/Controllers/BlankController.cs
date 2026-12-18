@@ -2,19 +2,17 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
-using AvoidClaws.code.dotnet.Actors;
-using AvoidClaws.code.dotnet.Data.State;
-using AvoidClaws.code.dotnet.Glue.interfaces;
-using AvoidClaws.code.dotnet.Glue.Managers;
-using AvoidClaws.code.dotnet.Networking.Data;
-using AvoidClaws.code.dotnet.Services;
+using AvoidClaws.Actors;
+using AvoidClaws.Data.State;
+using AvoidClaws.Glue.Managers;
+using AvoidClaws.Networking.Data;
+using AvoidClaws.Services;
 using Godot;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Controllers;
+namespace AvoidClaws.Controllers;
 
 /// <summary>
 /// Controller base class with always zero'd inputs

@@ -1,6 +1,6 @@
 using Godot;
 
-namespace AvoidClaws.code.dotnet.Resources;
+namespace AvoidClaws.Resources;
 
 public partial class BuffPrefabs : Node
 {

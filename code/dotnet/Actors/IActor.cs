@@ -1,17 +1,17 @@
 #region
 
 using System.Collections.Generic;
-using AvoidClaws.code.dotnet.Attributes;
-using AvoidClaws.code.dotnet.Buffs;
-using AvoidClaws.code.dotnet.Components;
-using AvoidClaws.code.dotnet.Data.State;
-using AvoidClaws.code.dotnet.Glue;
-using AvoidClaws.code.dotnet.Networking.Data;
+using AvoidClaws.Attributes;
+using AvoidClaws.Buffs;
+using AvoidClaws.Components;
+using AvoidClaws.Data.State;
+using AvoidClaws.Glue;
+using AvoidClaws.Networking.Data;
 using Godot;
 
 #endregion
 
-namespace AvoidClaws.code.dotnet.Actors;
+namespace AvoidClaws.Actors;
 
 public interface IActor : IGameObject
 {

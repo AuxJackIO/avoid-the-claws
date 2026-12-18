@@ -1,4 +1,4 @@
-namespace AvoidClaws.code.dotnet.Events;
+namespace AvoidClaws.Events;
 
 public abstract record GameEvent
 {
