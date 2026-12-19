@@ -29,14 +29,10 @@ public interface IActor : IGameObject
 
     public T? GetComponent<T>() where T : IComponent;
 
-    public void Destroy();
-
-    public void SetClientFocused();
-
     public void ApplyBuff(IBuff buff, uint tick);
     public void RemoveBuff(IBuff buff, uint tick);
     public IEnumerable<IBuff> GetBuffs();
-    public void TakeLethalDamage(IKableObject? source);
+    public void Kill(IKableObject? source = null);
 
     public void TeleportTo(Vector3 position, Vector3? rotation = null);
     public void Respawn();

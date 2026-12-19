@@ -1,7 +1,7 @@
 #region
 
 using System.Text;
-using AvoidClaws.Components.Core;
+using AvoidClaws.Components.Content;
 using AvoidClaws.Data.State;
 using AvoidClaws.Extensions;
 using Godot;
@@ -68,8 +68,8 @@ public partial class LivingActor : GameActor
     }
 
 
-    public override void SetClientFocused()
+    public override void SetClientFocused(bool value)
     {
-        FpvCamera?.SetCurrent(true);
+        FpvCamera?.SetCurrent(value);
     }
 }

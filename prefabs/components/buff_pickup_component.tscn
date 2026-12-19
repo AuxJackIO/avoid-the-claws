@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://osd0uyxkooq3"]
+
+[ext_resource type="Script" uid="uid://yorxt2dkkjx6" path="res://code/dotnet/Components/Content/BuffPickupComponent.cs" id="1_2bua2"]
+
+[node name="BuffPickupComponent" type="Node3D" unique_id=1207591390]
+script = ExtResource("1_2bua2")

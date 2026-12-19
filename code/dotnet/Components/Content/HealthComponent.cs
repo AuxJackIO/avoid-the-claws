@@ -8,7 +8,7 @@ using Godot;
 
 #endregion
 
-namespace AvoidClaws.Components.Core;
+namespace AvoidClaws.Components.Content;
 
 public partial class HealthComponent : BaseComponent
 {
@@ -40,7 +40,6 @@ public partial class HealthComponent : BaseComponent
 
     private ActorAttribute? _maxHealthAttribute;
     private ActorStat? _health;
-    private bool _suppressSoundEffect;
 
     public override void RegisterAttributes(ActorAttributeSet attributes)
     {
@@ -69,7 +68,7 @@ public partial class HealthComponent : BaseComponent
     /// <summary>Forwards every health change as a signal and dies on reaching zero</summary>
     private void HandleHealthStatChanged(float oldHealth, float newHealth)
     {
-        EmitHealthChanged(oldHealth, newHealth, _suppressSoundEffect || (_health?.IsApplyingState ?? false));
+        EmitHealthChanged(oldHealth, newHealth, _health?.IsApplyingState ?? false);
 
         if (!IsDead && newHealth <= 0f)
             Die();
@@ -108,28 +107,12 @@ public partial class HealthComponent : BaseComponent
 
     public void TakeDamage(float amount, bool suppressSoundEffect = false)
     {
-        _suppressSoundEffect = suppressSoundEffect;
-        try
-        {
-            _health?.Subtract(Math.Max(amount, 0f));
-        }
-        finally
-        {
-            _suppressSoundEffect = false;
-        }
+        _health?.Subtract(Math.Max(amount, 0f));
     }
 
     public void TakeHeal(float amount, bool suppressSoundEffect = false)
     {
-        _suppressSoundEffect = suppressSoundEffect;
-        try
-        {
-            _health?.Add(Math.Max(amount, 0f));
-        }
-        finally
-        {
-            _suppressSoundEffect = false;
-        }
+        _health?.Add(Math.Max(amount, 0f));
     }
 
     public void Die()
@@ -146,23 +129,15 @@ public partial class HealthComponent : BaseComponent
     public void Revive()
     {
         IsDead = false;
-
-        _suppressSoundEffect = true;
-        try
-        {
-            _health?.Fill();
-        }
-        finally
-        {
-            _suppressSoundEffect = false;
-        }
+        
+        _health?.Fill();
 
         EmitHealthChanged(0f, CurrentHealth, true);
 
         EmitSignalRevived();
     }
 
-    /// <summary>Fills the reusable info and emits <see cref="HealthChanged" /></summary>
+    /// <summary>Fills the reusable info and emits <see cref="Core.HealthComponent.HealthChanged" /></summary>
     private void EmitHealthChanged(float oldHealth, float newHealth, bool suppressSoundEffect)
     {
         _healthUpdateInfoReusable.OldHealth = oldHealth;

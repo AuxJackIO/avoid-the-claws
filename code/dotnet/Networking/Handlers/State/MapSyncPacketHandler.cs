@@ -20,7 +20,7 @@ public class MapSyncPacketHandler : PacketHandler<MapSyncPacket>
         PackedScene? map = ResourceLoader.Exists(packet.MapResourcePath) ? GD.Load<PackedScene>(packet.MapResourcePath) : null;
         if (map == null)
         {
-            FailAndDisconnect($"Host is running map '{packet.MapResourcePath}', which this client doesn't have.");
+            Core.Network.DisconnectNetwork($"Host is running map '{packet.MapResourcePath}', which this client doesn't have.");
             return;
         }
 
@@ -28,7 +28,7 @@ public class MapSyncPacketHandler : PacketHandler<MapSyncPacket>
 
         if (Core.World.MapObjectsChecksum != packet.MapObjectsChecksum)
         {
-            FailAndDisconnect($"Map mismatch with host for '{packet.MapResourcePath}'. Make sure both run the same game version.");
+            Core.Network.DisconnectNetwork($"Map mismatch with host for '{packet.MapResourcePath}'. Make sure both run the same game version.");
             return;
         }
 
@@ -38,16 +38,4 @@ public class MapSyncPacketHandler : PacketHandler<MapSyncPacket>
             Core.World.DestroyObject(new KableId(id));
     }
 
-    private void FailAndDisconnect(string message)
-    {
-        // Deferred: we're inside the network manager's event polling here
-        Callable.From
-        (
-            () =>
-            {
-                Core.Network.DisconnectNetwork(message);
-                Core.DisplayErrorMessage(message);
-            }
-        ).CallDeferred();
-    }
 }

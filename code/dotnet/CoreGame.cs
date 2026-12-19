@@ -109,7 +109,8 @@ public partial class CoreGame : Node, IService
         {
             DisplayedErrorMessages.Sort((a, b) => a.SecondsRemaining.CompareTo(b.SecondsRemaining));
         }
-        
+
+        Network.ProcessNetTick(tick);
 		World.ProcessNetTick(tick);
     }
 

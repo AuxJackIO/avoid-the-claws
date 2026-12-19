@@ -2,7 +2,7 @@ using AvoidClaws.Attributes;
 using AvoidClaws.Stats;
 using Godot;
 
-namespace AvoidClaws.Components.Core;
+namespace AvoidClaws.Components.Content;
 
 /// <summary>
 ///     Provides the food stat: drains over time, refilled by <see cref="Eat" />. While empty, the actor starves and loses health.

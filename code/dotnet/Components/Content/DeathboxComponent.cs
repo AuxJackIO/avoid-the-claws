@@ -1,7 +1,7 @@
 using AvoidClaws.Data.State;
 using Godot;
 
-namespace AvoidClaws.Components.Core;
+namespace AvoidClaws.Components.Content;
 
 public partial class DeathboxComponent : BaseComponent
 {

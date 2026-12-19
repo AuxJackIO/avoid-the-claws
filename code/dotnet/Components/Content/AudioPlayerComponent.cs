@@ -6,7 +6,7 @@ using Godot;
 
 #endregion
 
-namespace AvoidClaws.Components.Core;
+namespace AvoidClaws.Components.Content;
 
 [Tool]
 public partial class AudioPlayerComponent : BaseComponent

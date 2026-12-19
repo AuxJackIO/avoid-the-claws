@@ -5,7 +5,7 @@ using System.Text;
 using AvoidClaws.Attributes;
 using AvoidClaws.Buffs;
 using AvoidClaws.Components;
-using AvoidClaws.Components.Core;
+using AvoidClaws.Components.Content;
 using AvoidClaws.Data.State;
 using AvoidClaws.Glue.Managers;
 using AvoidClaws.Networking.Data;
@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AvoidClaws.Actors;
 
-public partial class GameActor : CharacterBody3D, IActor
+public partial class GameActor : Node, IActor
 {
 	[Signal]
 	public delegate void RespawnTimerChangedEventHandler(float respawnTimerRemaining);
@@ -87,7 +87,77 @@ public partial class GameActor : CharacterBody3D, IActor
 
 	private readonly List<ObjectState> _reusableComponentStatesList = new();
 
-	#endregion
+    /// <summary>
+    /// Reference to this actor's CharacterBody (if any)
+    /// </summary>
+    public CharacterBody3D? CharacterBody { get; private set; }
+    
+    /// <summary>
+    /// Reference to this actor's RigidBody (if any)
+    /// </summary>
+    public RigidBody3D? RigidBody { get; private set; }
+    
+    /// <summary>
+    /// Reference to this actor's PhysicsBody (if any)
+    /// </summary>
+    [Export]
+    public PhysicsBody3D? PhysicsBody { get; private set; }
+
+    public Vector3 GlobalPosition
+    {
+        get => PhysicsBody?.GlobalPosition ?? Vector3.Zero;
+        set => PhysicsBody?.GlobalPosition = value;
+    }
+
+    public Vector3 Position
+    {
+        get => PhysicsBody?.Position ?? Vector3.Zero;
+        set => PhysicsBody?.Position = value;
+    }
+
+    public Vector3 GlobalRotation
+    {
+        get => PhysicsBody?.GlobalRotation ?? Vector3.Zero;
+        set => PhysicsBody?.GlobalRotation = value;
+    }
+
+    public Vector3 Rotation
+    {
+        get => PhysicsBody?.Rotation ?? Vector3.Zero;
+        set => PhysicsBody?.Rotation = value;
+    }
+
+    public Vector3 Velocity
+    {
+        get => CharacterBody?.Velocity ?? RigidBody?.LinearVelocity ?? Vector3.Zero;
+        set
+        {
+            if (CharacterBody is not null)
+                CharacterBody.Velocity = value;
+            else if (RigidBody is not null)
+                RigidBody.LinearVelocity = value;
+        }
+    }
+
+    public Vector3 AngularVelocity
+    {
+        get => RigidBody?.AngularVelocity ?? Vector3.Zero;
+        set => RigidBody?.AngularVelocity = value;
+    }
+
+    public Transform3D Transform
+    {
+        get => PhysicsBody?.Transform ?? Transform3D.Identity;
+        set => PhysicsBody?.Transform = value;
+    }
+
+    public Transform3D GlobalTransform
+    {
+        get => PhysicsBody?.GlobalTransform ?? Transform3D.Identity;
+        set => PhysicsBody?.GlobalTransform = value;
+    }
+
+    #endregion
 	
 	public void Spawned(uint spawnedTick)
 	{
@@ -106,6 +176,16 @@ public partial class GameActor : CharacterBody3D, IActor
 
 	public virtual void Start(uint tick)
 	{
+        switch (PhysicsBody)
+        {
+            case CharacterBody3D characterBody3D:
+                CharacterBody = characterBody3D;
+                break;
+            case RigidBody3D rigidBody3D:
+                RigidBody = rigidBody3D;
+                break;
+        }
+        
 		CoreProcessingEnabled = true;
 		
 		if(ComponentContainer == null)
@@ -144,6 +224,8 @@ public partial class GameActor : CharacterBody3D, IActor
 		{
 			buff.Start(tick);
 		}
+        
+        FpvCamera?.SetCurrent(AuthorityConnectionId == Core?.Network?.MyConnectionId);
 	}
 
 	public virtual void Stop(uint tick)
@@ -203,7 +285,7 @@ public partial class GameActor : CharacterBody3D, IActor
 
 		Stats.FillAll();
 		HealthComponent?.Revive();
-		Velocity = Vector3.Zero;
+        Velocity = Vector3.Zero;
 
 		if (IsClient)
 			return;
@@ -235,6 +317,7 @@ public partial class GameActor : CharacterBody3D, IActor
 	public void SetKableAuthority(KableConnectionId connectionId)
 	{
 		AuthorityConnectionId = connectionId;
+        FpvCamera?.SetCurrent(AuthorityConnectionId == Core?.Network?.MyConnectionId);
 	}
 
 	public virtual void HandleNetTick(uint tick)
@@ -274,6 +357,18 @@ public partial class GameActor : CharacterBody3D, IActor
 		if (!IsDead)
 		{
 			MoveAndSlideFixed(NetworkManager.TickDeltaTime);
+            if(CharacterBody is not null)
+            {
+                for (int i = 0; i < CharacterBody.GetSlideCollisionCount(); i++)
+                {
+                    KinematicCollision3D collision = CharacterBody.GetSlideCollision(i);
+                    GodotObject collider = collision.GetCollider();
+                    if (collider is RigidBody3D rigidBodyCollider)
+                    {
+                        rigidBodyCollider.ApplyCentralImpulse(-collision.GetNormal() * new Vector3(1f, 0f, 1f) * 3f);
+                    }
+                }
+            }
 		}
 
 		RecordState(tick);
@@ -284,21 +379,28 @@ public partial class GameActor : CharacterBody3D, IActor
 	///     so velocity is scaled to cancel it out, then restored.
 	/// </summary>
 	private void MoveAndSlideFixed(double delta)
-	{
+    {
+        if (CharacterBody is null)
+            return;
+        
 		double frameDelta = Engine.IsInPhysicsFrame() ? GetPhysicsProcessDeltaTime() : GetProcessDeltaTime();
 		if (frameDelta <= 0d)
 		{
-			MoveAndSlide();
+            CharacterBody?.MoveAndSlide();
 			return;
 		}
 
 		float scale = (float)(delta / frameDelta);
-		Velocity *= scale;
-		MoveAndSlide();
-		Velocity /= scale;
+        Velocity *= scale;
+        CharacterBody.MoveAndSlide();
+        Velocity /= scale;
 	}
 
 
+    public void ApplyBuff(IBuff buff)
+    {
+        ApplyBuff(buff, Core.Network.CurrentTick);
+    }
 	public void ApplyBuff(IBuff buff, uint tick)
 	{
 		if (AppliedBuffs.Contains(buff))
@@ -379,6 +481,7 @@ public partial class GameActor : CharacterBody3D, IActor
 		target.Put(Position);
 		target.Put(Rotation);
 		target.Put(Velocity);
+        target.Put(AngularVelocity);
 
 		target.Put(Inputs.MoveInput);
 		target.Put(Inputs.LookInput);
@@ -410,7 +513,8 @@ public partial class GameActor : CharacterBody3D, IActor
 
 		Position = state.ReadVector3();
 		Rotation = state.ReadVector3();
-		Velocity = state.ReadVector3();
+        Velocity = state.ReadVector3();
+        AngularVelocity = state.ReadVector3();
 
 		Inputs.MoveInput = state.ReadVector2();
 		Inputs.LookInput = state.ReadVector2();
@@ -463,11 +567,12 @@ public partial class GameActor : CharacterBody3D, IActor
 		HealthComponent?.TakeHeal(amount);
 	}
 
-	public void TakeLethalDamage(IKableObject? source)
+	public void Kill(IKableObject? source = null)
 	{
 		HealthComponent?.TakeDamage(HealthComponent.CurrentHealth);
 	}
-    public virtual void SetClientFocused() { }
+    
+    public virtual void SetClientFocused(bool value) { }
     protected virtual void HandleDiedEvent()
     {
         if(_respawnTimeSeconds > 0f)
@@ -519,6 +624,7 @@ public partial class GameActor : CharacterBody3D, IActor
 	{
 		LookAt(target, Vector3.Zero);
 	}
+    public void LookAt(Vector3 target, Vector3 up) => PhysicsBody?.LookAt(target, up);
 
 	public void TeleportTo(Vector3 position, Vector3? rotation = null)
 	{

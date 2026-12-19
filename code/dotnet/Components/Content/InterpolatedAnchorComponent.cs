@@ -1,6 +1,6 @@
 using Godot;
 
-namespace AvoidClaws.Components.Core;
+namespace AvoidClaws.Components.Content;
 
 public partial class InterpolatedAnchorComponent : BaseComponent
 {

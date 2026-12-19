@@ -2,7 +2,7 @@ using AvoidClaws.Attributes;
 using AvoidClaws.Stats;
 using Godot;
 
-namespace AvoidClaws.Components.Core;
+namespace AvoidClaws.Components.Content;
 
 /// <summary>
 ///     Provides the stamina stat: regenerates over time, spent by actions through <see cref="TrySpend" />

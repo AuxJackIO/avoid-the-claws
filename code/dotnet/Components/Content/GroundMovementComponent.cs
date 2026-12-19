@@ -4,7 +4,7 @@ using AvoidClaws.Extensions;
 using AvoidClaws.Glue.Managers;
 using Godot;
 
-namespace AvoidClaws.Components.Core;
+namespace AvoidClaws.Components.Content;
 
 public partial class GroundMovementComponent : BaseComponent
 {
@@ -46,14 +46,14 @@ public partial class GroundMovementComponent : BaseComponent
 
     public override void ProcessInput(ControllerInputs inputs, uint tickToProcess)
     {
-        if (LivingParentActor == null)
+        if (ParentGameActor?.CharacterBody is null)
             return;
 
-        Vector3 vel = LivingParentActor.Velocity;
-        Vector3 moveDirection = (LivingParentActor.Transform.Basis * new Vector3(inputs.MoveInput.X, 0, inputs.MoveInput.Y)).Normalized();
+        Vector3 vel = ParentGameActor.CharacterBody.Velocity;
+        Vector3 moveDirection = (ParentGameActor.Transform.Basis * new Vector3(inputs.MoveInput.X, 0, inputs.MoveInput.Y)).Normalized();
         Vector3 moveVelocity;
         
-        float controlMultiplier = LivingParentActor.IsOnFloor() ? 1f : _airControlAttribute.Value;
+        float controlMultiplier = ParentGameActor.CharacterBody.IsOnFloor() ? 1f : _airControlAttribute.Value;
         
         if (moveDirection.IsZeroApprox())
         {
@@ -64,21 +64,21 @@ public partial class GroundMovementComponent : BaseComponent
             moveVelocity = vel.MoveToward(moveDirection * _speedAttribute.Value, _accelerationAttribute.Value * controlMultiplier * NetworkManager.TickDeltaTimeF);
         }
 
-        if (LivingParentActor.IsOnFloor())
+        if (ParentGameActor.CharacterBody.IsOnFloor())
         {
             if (inputs.ActionInputsPacked.GetBit(0))
             {
-                vel -= LivingParentActor.GetGravity().Normalized() * _jumpForceAttribute.Value;
+                vel -= ParentGameActor.CharacterBody.GetGravity().Normalized() * _jumpForceAttribute.Value;
             }
         }
         else
         {
-            vel += LivingParentActor.GetGravity() * NetworkManager.TickDeltaTimeF;
+            vel += ParentGameActor.CharacterBody.GetGravity() * NetworkManager.TickDeltaTimeF;
         }
 
         vel.X = moveVelocity.X;
         vel.Z = moveVelocity.Z;
 
-        LivingParentActor.Velocity = vel;
+        ParentGameActor.CharacterBody.Velocity = vel;
     }
 }

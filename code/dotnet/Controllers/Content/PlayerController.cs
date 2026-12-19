@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using AvoidClaws.Actors;
+using AvoidClaws.Components.Content;
 using AvoidClaws.Data.State;
 using AvoidClaws.Extensions;
 using AvoidClaws.Networking.Data;
@@ -32,8 +34,10 @@ public partial class PlayerController : BlankController
     public override void Attach(IActor actor)
     {
         base.Attach(actor);
-        if(actor is LivingActor livingActor)
-            livingActor.SetClientFocused();
+        if (actor is LivingActor livingActor)
+        {
+            livingActor.SetClientFocused(livingActor.AuthorityConnectionId == Core.Network.MyConnectionId);
+        }
     }
 
     protected override void HandleNetTickCustom(uint tick)
@@ -46,7 +50,13 @@ public partial class PlayerController : BlankController
         }
         
         Inputs.Clear();
-        
+
+        IReadOnlyList<IActor>? attachments = GetAttachments();
+        if (attachments is { Count: > 0 })
+        {
+            Inputs.LookInput = attachments[0].GetComponent<FpvCameraComponent>()?.LookAngles ?? Vector2.Zero;
+        }
+
         if (Input.IsActionPressed(ActionName.MoveForward.ToActionString()))
         {
             Inputs.MoveInput.Y -= 1f;

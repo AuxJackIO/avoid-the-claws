@@ -9,6 +9,7 @@ using AvoidClaws.Networking.Data;
 using AvoidClaws.Services;
 using AvoidClaws.Stats;
 using Godot;
+using Microsoft.Extensions.Logging;
 
 #endregion
 
@@ -24,8 +25,7 @@ public abstract partial class BaseComponent : Node3D, IComponent
     public bool IsRuntimeSpawned { get; set; } = false;
     public bool CoreProcessingEnabled { get; private set; }
     public IActor? ParentActor { get; private set; }
-    
-    protected LivingActor? LivingParentActor { get; private set; }
+    protected GameActor? ParentGameActor { get; private set; }
     
     public float TickDeltaTimeF => NetworkManager.TickDeltaTimeF;
 
@@ -58,8 +58,8 @@ public abstract partial class BaseComponent : Node3D, IComponent
     {
         CoreProcessingEnabled = true;
         ParentActor = GetParent()?.GetParentOrNull<IActor>();
-        if (ParentActor is LivingActor livingActor)
-            LivingParentActor = livingActor;
+        if (ParentActor is GameActor actor)
+            ParentGameActor = actor;
     }
 
     public virtual void Stop(uint tick)

@@ -1,5 +1,8 @@
 # Conventions
 
+## Restrictions
+- You are only permitted to edit files that are within/under the `tools/` and `code/dotnet/` folders. You may also edit files ending in `.DotSettings`, `.sln`, and `.csproj`. Make no changes to any other files.
+
 ## Code style
 - Comments only allowed on class, function and method declarations: `/// <summary>` XML docs as needed, describing purpose/action.
 - No comments of any kind (incl. XML docs and `//`) anywhere else: not inline, not on fields, 
