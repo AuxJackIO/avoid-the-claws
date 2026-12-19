@@ -3,6 +3,7 @@
 using AvoidClaws.Actors;
 using AvoidClaws.Attributes;
 using AvoidClaws.Glue;
+using AvoidClaws.Stats;
 
 #endregion
 
@@ -11,7 +12,7 @@ namespace AvoidClaws.Buffs;
 /// <summary>
 /// A 'IBuff' is essentially an 'IComponent' that can be added/removed during gameplay
 /// </summary>
-public interface IBuff : IGameObject, IAttributeSource
+public interface IBuff : IGameObject, IAttributeSource, IStatSource
 {
     public IActor? ParentActor { get; }
     /// <summary>

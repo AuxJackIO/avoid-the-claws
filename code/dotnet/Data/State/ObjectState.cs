@@ -16,7 +16,7 @@ public record ObjectState : INetSerializable
     public KableId ObjectId { get; set; } = new(0);
     public KableConnectionId AuthorityConnectionId { get; set; } = new(0);
     public uint NetworkTick { get; set; }
-    public static readonly ObjectState BlankStateRef = new ObjectState();
+    public static readonly ObjectState BlankStateRef = new();
 
     private readonly List<byte> _customBytes = [];
     private readonly List<uint> _customUInts = [];
@@ -125,6 +125,23 @@ public record ObjectState : INetSerializable
     {
         return new Vector2(ReadFloat(), ReadFloat());
     }
+    public int UIntCount => _customUInts.Count;
+    public int FloatCount => _customFloats.Count;
+
+    public uint PeekUIntAtIndex(int index)
+    {
+        if (index >= 0 && index < _customUInts.Count)
+            return _customUInts[index];
+        throw new IndexOutOfRangeException();
+    }
+
+    public float PeekFloatAtIndex(int index)
+    {
+        if (index >= 0 && index < _customFloats.Count)
+            return _customFloats[index];
+        throw new IndexOutOfRangeException();
+    }
+
     public Vector3 PeekVector3AtIndex(int index)
     {
         if(index >= 0 && index < _customVectors.Count)

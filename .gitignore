@@ -1,4 +1,4 @@
-# Project custom ignores
+### Project custom ignores
 assets/*
 !assets/materials/
 !assets/themes/
@@ -20,6 +20,12 @@ builds/*
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# Claude Misc
+.claude/
+
+# Headless network test logs
+.nettest-logs/
 
 ### DotnetCore template
 # .NET Core build folders
@@ -259,10 +265,3 @@ __pycache__/
 
 # JetBrains Rider
 *.sln.iml
-
-# Claude Misc
-.claude/
-CLAUDE.md
-
-# Headless network test logs
-.nettest-logs/

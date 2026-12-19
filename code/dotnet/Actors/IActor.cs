@@ -7,6 +7,7 @@ using AvoidClaws.Components;
 using AvoidClaws.Data.State;
 using AvoidClaws.Glue;
 using AvoidClaws.Networking.Data;
+using AvoidClaws.Stats;
 using Godot;
 
 #endregion
@@ -22,6 +23,7 @@ public interface IActor : IGameObject
     bool ReconciliationMode { get; }
 
     public ActorAttributeSet Attributes { get; }
+    public ActorStatSet Stats { get; }
 
     public void SetInputs(in ControllerInputs inputs);
 

@@ -51,18 +51,14 @@ public partial class BlankController : Node, IController
     private StringBuilder _debugStringBuilder = new(100);
 
     private readonly ObjectState _stateCache = new();
-
-    public BlankController()
-    {
-        for (int i = 0; i < _stateHistory.Length; i++)
-        {
-            _stateHistory[i] = new ObjectState();
-        }
-    }
     
     public void Spawned(uint spawnedTick)
     {
         SpawnedOnTick = spawnedTick;
+        for (int i = 0; i < _stateHistory.Length; i++)
+        {
+            _stateHistory[i] = new ObjectState();
+        }
     }
 
     public virtual void Start(uint tick)

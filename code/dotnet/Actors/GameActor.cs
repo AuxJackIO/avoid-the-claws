@@ -10,6 +10,7 @@ using AvoidClaws.Data.State;
 using AvoidClaws.Glue.Managers;
 using AvoidClaws.Networking.Data;
 using AvoidClaws.Services;
+using AvoidClaws.Stats;
 using Godot;
 using Microsoft.Extensions.Logging;
 
@@ -64,6 +65,8 @@ public partial class GameActor : CharacterBody3D, IActor
 	protected readonly List<IBuff> AppliedBuffs = new();
 
 	public ActorAttributeSet Attributes { get; } = new();
+	public ActorStatSet Stats => _stats ??= new ActorStatSet { AttributeSet = Attributes };
+	private ActorStatSet? _stats;
 
 	public KableId KableId { get; private set; } = null!;
 
@@ -89,20 +92,16 @@ public partial class GameActor : CharacterBody3D, IActor
 	public void Spawned(uint spawnedTick)
 	{
 		SpawnedOnTick = spawnedTick;
+        for (int i = 0; i < _stateHistory.Length; i++)
+        {
+            _stateHistory[i] = new ObjectState();
+        }
 	}
 	
 	public void KableSetup(KableId connectionId)
 	{
 		KableId = connectionId;
 	}
-
-    public GameActor()
-    {
-        for (int i = 0; i < _stateHistory.Length; i++)
-        {
-            _stateHistory[i] = new ObjectState();
-        }
-    }
 
 
 	public virtual void Start(uint tick)
@@ -129,6 +128,11 @@ public partial class GameActor : CharacterBody3D, IActor
 		foreach (IComponent component in Components.Values)
 		{
 			Attributes.Attach(component);
+		}
+
+		foreach (IComponent component in Components.Values)
+		{
+			Stats.Attach(component);
 		}
 
 		foreach (IComponent component in Components.Values)
@@ -197,6 +201,7 @@ public partial class GameActor : CharacterBody3D, IActor
 	{
 		_respawnTimer = -1f;
 
+		Stats.FillAll();
 		HealthComponent?.Revive();
 		Velocity = Vector3.Zero;
 
@@ -251,6 +256,9 @@ public partial class GameActor : CharacterBody3D, IActor
 		{
 			component.HandleNetTick(tick);
 		}
+
+		if (!IsDead)
+			Stats.Tick(TickDeltaTimeF);
         
 		ProcessInput(tick);
 
@@ -265,10 +273,29 @@ public partial class GameActor : CharacterBody3D, IActor
 
 		if (!IsDead)
 		{
-			MoveAndSlide();
+			MoveAndSlideFixed(NetworkManager.TickDeltaTime);
 		}
 
 		RecordState(tick);
+	}
+
+	/// <summary>
+	///     MoveAndSlide over a fixed delta. Godot uses the render frame delta outside physics frames (net ticks run in _Process),
+	///     so velocity is scaled to cancel it out, then restored.
+	/// </summary>
+	private void MoveAndSlideFixed(double delta)
+	{
+		double frameDelta = Engine.IsInPhysicsFrame() ? GetPhysicsProcessDeltaTime() : GetProcessDeltaTime();
+		if (frameDelta <= 0d)
+		{
+			MoveAndSlide();
+			return;
+		}
+
+		float scale = (float)(delta / frameDelta);
+		Velocity *= scale;
+		MoveAndSlide();
+		Velocity /= scale;
 	}
 
 
@@ -298,6 +325,7 @@ public partial class GameActor : CharacterBody3D, IActor
 		AppliedBuffs.Add(buff);
 		buff.OnAttachedHandler(this, tick);
 		Attributes.Attach(buff);
+		Stats.Attach(buff);
 		buff.Start(tick);
 		Core.World.Buffs.HandleBuffApplied(buff, tick);
 	}
@@ -307,6 +335,7 @@ public partial class GameActor : CharacterBody3D, IActor
 		if (!AppliedBuffs.Remove(buff))
 			return;
 
+		Stats.Detach(buff);
 		Attributes.Detach(buff);
 		buff.OnDetachedHandler(tick);
 		buff.Stop(tick);
@@ -356,6 +385,10 @@ public partial class GameActor : CharacterBody3D, IActor
 		target.Put(Inputs.AttackInputsPacked);
 		target.Put(Inputs.ActionInputsPacked);
 
+		_statsUIntIndex = target.UIntCount;
+		_statsFloatIndex = target.FloatCount;
+		Stats.WriteState(target);
+
 		GetCurrentStateCustom(target);
 	}
 
@@ -383,6 +416,8 @@ public partial class GameActor : CharacterBody3D, IActor
 		Inputs.LookInput = state.ReadVector2();
 		Inputs.AttackInputsPacked = state.ReadByte();
 		Inputs.ActionInputsPacked = state.ReadByte();
+
+		Stats.ReadState(state);
 
 		SetCurrentStateCustom(state);
 	}
@@ -452,6 +487,34 @@ public partial class GameActor : CharacterBody3D, IActor
 
     public virtual bool CheckNeedsNetReconciliation(ObjectState referenceState) => false;
 
+	/// <summary>Max stat difference between a server state and our prediction before re-simulating</summary>
+	public const float StatReconciliationTolerance = 0.01f;
+
+	private int _statsUIntIndex = -1;
+	private int _statsFloatIndex = -1;
+
+	/// <summary>
+	///     True if the stats written by <see cref="WriteStateInto" /> differ between two states.
+	///     Uses the uint/float offsets recorded on the last write, identical for every state this actor class writes.
+	/// </summary>
+	protected bool StatsDiffer(ObjectState a, ObjectState b, float tolerance)
+	{
+		if (_statsUIntIndex < 0 || _statsFloatIndex < 0)
+			return false;
+
+		uint count = a.PeekUIntAtIndex(_statsUIntIndex);
+		if (count != b.PeekUIntAtIndex(_statsUIntIndex))
+			return true;
+
+		for (int i = 0; i < count; i++)
+		{
+			if (Math.Abs(a.PeekFloatAtIndex(_statsFloatIndex + i) - b.PeekFloatAtIndex(_statsFloatIndex + i)) > tolerance)
+				return true;
+		}
+
+		return false;
+	}
+
 	public virtual void LookAt(Vector3 target)
 	{
 		LookAt(target, Vector3.Zero);
@@ -494,6 +557,8 @@ public partial class GameActor : CharacterBody3D, IActor
 		_debugStringBuilder.Append($"MoveInput={Inputs.MoveInput.ToString()}\n");
 		foreach (ActorAttribute attribute in Attributes.All)
 			_debugStringBuilder.Append($"{attribute.Id}={attribute.Value} (base {attribute.BaseValue})\n");
+		foreach (ActorStat stat in Stats.All)
+			_debugStringBuilder.Append($"{stat.Id}={stat.Current}/{stat.Max} ({stat.RatePerSecond}/s)\n");
 
 		GetDebugStringCustom(ref _debugStringBuilder);
 

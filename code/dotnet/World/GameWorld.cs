@@ -196,24 +196,6 @@ public partial class GameWorld : Node, IService
 
 
 
-    private void OnNodeAdded(Node node)
-    {
-        if (node is not IGameObject gameObject)
-            return;
-        
-        // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
-        if (gameObject.KableId == null || !gameObject.KableId.IsValid)
-        {
-            gameObject.KableSetup(DeriveKableId(node));
-        }
-        
-        if(!_gameObjectsQueuedToStartNextTick.Contains(gameObject))
-        {
-            gameObject.SetKableAuthority(Core.Network.GetServerConnectionId());
-            _gameObjectsQueuedToStartNextTick.Add(gameObject);
-        }
-    }
-
     /// <summary>
     ///     Ids for objects that enter the tree without one. Derived from the nearest ancestor that has an id
     ///     (an IGameObject, or the map root) plus the relative node path, so instantiating the same PackedScene
@@ -276,6 +258,23 @@ public partial class GameWorld : Node, IService
         return false;
     }
 
+
+    private void OnNodeAdded(Node node)
+    {
+        if (node is not IGameObject gameObject)
+            return;
+        
+        if (gameObject.KableId is not { IsValid: true })
+        {
+            gameObject.KableSetup(DeriveKableId(node));
+        }
+        
+        if(!_gameObjectsQueuedToStartNextTick.Contains(gameObject))
+        {
+            gameObject.SetKableAuthority(Core.Network.GetServerConnectionId());
+            _gameObjectsQueuedToStartNextTick.Add(gameObject);
+        }
+    }
     private void OnNodeRemoved(Node node)
     {
         if (node is not IGameObject gameObject)
@@ -486,7 +485,7 @@ public partial class GameWorld : Node, IService
 
         if (presetKableId != null)
             gameObject.KableSetup(presetKableId);
-
+        
         AddChild(spawned);
         
         return gameObject;

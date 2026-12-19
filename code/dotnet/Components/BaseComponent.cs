@@ -7,6 +7,7 @@ using AvoidClaws.Data.State;
 using AvoidClaws.Glue.Managers;
 using AvoidClaws.Networking.Data;
 using AvoidClaws.Services;
+using AvoidClaws.Stats;
 using Godot;
 
 #endregion
@@ -43,18 +44,14 @@ public abstract partial class BaseComponent : Node3D, IComponent
     {
         KableId = kableId;
     }
-
-    public BaseComponent()
-    {
-        for (int i = 0; i < _stateHistory.Length; i++)
-        {
-            _stateHistory[i] = new ObjectState();
-        }
-    }
     
     public virtual void Spawned(uint spawnedTick)
     {
         SpawnedOnTick = spawnedTick;
+        for (int i = 0; i < _stateHistory.Length; i++)
+        {
+            _stateHistory[i] = new ObjectState();
+        }
     }
     
     public virtual void Start(uint tick)
@@ -113,6 +110,7 @@ public abstract partial class BaseComponent : Node3D, IComponent
     protected virtual void GetCurrentStateCustom(in ObjectState stateBuffer) { }
     protected virtual void SetCurrentStateCustom(in ObjectState objectState) { }
     public virtual void RegisterAttributes(ActorAttributeSet attributes) { }
+    public virtual void RegisterStats(ActorStatSet stats) { }
     public virtual void HandleNetTick(uint tick) { }
     public virtual void ProcessInput(ControllerInputs inputs, uint tickToProcess) { }
     public virtual void Teardown(uint tick) { }

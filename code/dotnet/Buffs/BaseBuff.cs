@@ -5,6 +5,7 @@ using AvoidClaws.Data.State;
 using AvoidClaws.Glue.Managers;
 using AvoidClaws.Networking.Data;
 using AvoidClaws.Services;
+using AvoidClaws.Stats;
 using Godot;
 
 namespace AvoidClaws.Buffs;
@@ -43,6 +44,10 @@ public abstract partial class BaseBuff : Node, IBuff
     public virtual void Spawned(uint spawnedTick)
     {
         SpawnedOnTick = spawnedTick;
+        for (int i = 0; i < _stateHistory.Length; i++)
+        {
+            _stateHistory[i] = new ObjectState();
+        }
     }
 
     public virtual void Start(uint tick)
@@ -120,6 +125,7 @@ public abstract partial class BaseBuff : Node, IBuff
     protected virtual void OnAttachedCustom(uint tick) { }
     protected virtual void OnDetachedCustom(uint tick) { }
     public virtual void RegisterAttributes(ActorAttributeSet attributes) { }
+    public virtual void RegisterStats(ActorStatSet stats) { }
     public virtual void HandleNetTick(uint tick) { }
     public virtual void ProcessInput(ControllerInputs inputs, uint tickToProcess) { }
     public virtual void Teardown(uint tick) { }

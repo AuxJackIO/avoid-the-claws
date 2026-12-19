@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://catgag7lclgfk"]
+
+[ext_resource type="Script" uid="uid://epqo28u1sf8o" path="res://code/dotnet/Components/Core/HungerComponent.cs" id="1_hunger"]
+
+[node name="HungerComponent" type="Node3D" unique_id=323060935]
+script = ExtResource("1_hunger")
