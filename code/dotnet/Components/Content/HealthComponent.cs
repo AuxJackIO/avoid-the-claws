@@ -62,13 +62,13 @@ public partial class HealthComponent : BaseComponent
     /// <summary>Notifies listeners of the new max. Clamping current health is handled by the health stat.</summary>
     private void HandleMaxHealthChanged(float oldMaxHealth, float newMaxHealth)
     {
-        EmitHealthChanged(CurrentHealth, CurrentHealth, true);
+        EmitHealthChanged(CurrentHealth, CurrentHealth);
     }
 
     /// <summary>Forwards every health change as a signal and dies on reaching zero</summary>
     private void HandleHealthStatChanged(float oldHealth, float newHealth)
     {
-        EmitHealthChanged(oldHealth, newHealth, _health?.IsApplyingState ?? false);
+        EmitHealthChanged(oldHealth, newHealth);
 
         if (!IsDead && newHealth <= 0f)
             Die();
@@ -121,7 +121,7 @@ public partial class HealthComponent : BaseComponent
             return;
 
         IsDead = true;
-        EmitHealthChanged(0f, 0f, true);
+        EmitHealthChanged(0f, 0f);
 
         EmitSignalDied();
     }
@@ -132,18 +132,16 @@ public partial class HealthComponent : BaseComponent
         
         _health?.Fill();
 
-        EmitHealthChanged(0f, CurrentHealth, true);
+        EmitHealthChanged(0f, CurrentHealth);
 
         EmitSignalRevived();
     }
 
-    /// <summary>Fills the reusable info and emits <see cref="Core.HealthComponent.HealthChanged" /></summary>
-    private void EmitHealthChanged(float oldHealth, float newHealth, bool suppressSoundEffect)
+    private void EmitHealthChanged(float oldHealth, float newHealth)
     {
         _healthUpdateInfoReusable.OldHealth = oldHealth;
         _healthUpdateInfoReusable.NewHealth = newHealth;
         _healthUpdateInfoReusable.MaxHealth = MaxHealth;
-        _healthUpdateInfoReusable.SuppressSoundEffect = suppressSoundEffect;
         EmitSignalHealthChanged(_healthUpdateInfoReusable);
     }
 
@@ -153,7 +151,6 @@ public partial class HealthComponent : BaseComponent
         public float MaxHealth;
         public float OldHealth;
         public float NewHealth;
-        public bool SuppressSoundEffect;
 
         public float NewHealthPercent => MaxHealth > 0 ? NewHealth / MaxHealth : 0f;
         public float OldHealthPercent => MaxHealth > 0 ? OldHealth / MaxHealth : 0f;

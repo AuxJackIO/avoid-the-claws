@@ -37,15 +37,13 @@ size = Vector3(20, 8, 8)
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=503927254]
 environment = SubResource("Environment_fov0a")
 
-[node name="Simple Red Ball - Rigidbody" parent="." unique_id=1794567988 instance=ExtResource("3_3hcc3")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.479076, 8, 0.8798981)
-gravity_scale = 2.5
+[node name="Simple Physics Ball" parent="." unique_id=1794567988 instance=ExtResource("3_3hcc3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3515592, 0)
 
 [node name="Floor" type="StaticBody3D" parent="." unique_id=1274940754]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=287772770]
 shape = SubResource("WorldBoundaryShape3D_pqav6")
-debug_color = Color(0, 0.6, 0.69803923, 0.79607844)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=1651234809]
 mesh = SubResource("PlaneMesh_dolmw")

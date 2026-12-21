@@ -13,6 +13,12 @@ public partial class InterpolatedAnchorComponent : BaseComponent
     [Export]
     private Marker3D? _anchor;
 
+    [Export(PropertyHint.Range, "0,1,0.1")]
+    private float _interpolationWeight = 0.5f;
+
+    [Export(PropertyHint.Range, "0.1,8")]
+    private float _hardResetDistance = 1f;
+
     public override void Start(uint tick)
     {
         base.Start(tick);
@@ -31,14 +37,32 @@ public partial class InterpolatedAnchorComponent : BaseComponent
         if (_anchor == null)
             return;
 
+        Transform3D anchorTransformInterpolated = _anchor.GetGlobalTransformInterpolated();
+
+        float adjustedHardResetLimit = (_hardResetDistance / (float)Engine.GetFramesPerSecond());
+        
         if (_targetModel != null && !_targetModel.IsPhysicsInterpolatedAndEnabled())
         {
-            _targetModel.GlobalTransform = _anchor.GetGlobalTransformInterpolated();
+            if(_targetModel.GlobalPosition.DistanceSquaredTo(anchorTransformInterpolated.Origin) > Mathf.Pow(adjustedHardResetLimit, 2))
+            {
+                _targetModel.GlobalTransform = anchorTransformInterpolated;
+            }
+            else
+            {
+                _targetModel.GlobalTransform = _targetModel.GlobalTransform.InterpolateWith(_anchor.GetGlobalTransformInterpolated(), _interpolationWeight);
+            }
         }
 
         if (_targetCamera != null && !_targetCamera.IsPhysicsInterpolatedAndEnabled())
         {
-            _targetCamera.GlobalTransform = _anchor.GetGlobalTransformInterpolated();
+            if(_targetCamera.GlobalPosition.DistanceSquaredTo(anchorTransformInterpolated.Origin) > Mathf.Pow(adjustedHardResetLimit, 2))
+            {
+                _targetCamera.GlobalTransform = anchorTransformInterpolated;
+            }
+            else
+            {
+                _targetCamera.GlobalTransform = _targetCamera.GlobalTransform.InterpolateWith(_anchor.GetGlobalTransformInterpolated(), _interpolationWeight);
+            }
         }
 
     }

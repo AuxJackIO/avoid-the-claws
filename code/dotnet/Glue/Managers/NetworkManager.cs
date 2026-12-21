@@ -28,7 +28,7 @@ public partial class NetworkManager : Node, IService
 {
 	public const uint NetworkTicksPerSecond = 60;
 	private const double MaxSlewAdjust = 0.1d;
-	private const int MaxSlewableTickError = 10;
+	private const int MaxSlewableTickCount = 10;
 	public const uint MaxTickSequence = 256;
 	private const int DesiredTicksBuffer = 3;
     private const int MaxNetTicksPerFrame = 7;
@@ -198,23 +198,27 @@ public partial class NetworkManager : Node, IService
 			return;
 
 		bool needsReconciliation = false;
-		foreach (ObjectState objectState in state.ObjectStates)
-		{
-			IGameObject? gameObject = Core.World.GetGameObject(objectState.ObjectId);
-			if (gameObject is not LivingActor livingActor)
-				continue;
-			if (livingActor.CheckNeedsNetReconciliation(objectState))
-			{
-				needsReconciliation = true;
-				break;
-			}
-		}
-		foreach (ObjectState objectState in state.ObjectStates)
-		{
-            IGameObject? tmpKableObject = Core.World.GetGameObject(objectState.ObjectId);
+        if(state.ObjectStates?.Count > 0)
+        {
+            foreach (ObjectState objectState in state.ObjectStates)
+            {
+                IGameObject? gameObject = Core.World.GetGameObject(objectState.ObjectId);
+                if (gameObject is not LivingActor livingActor)
+                    continue;
+                if (livingActor.CheckNeedsNetReconciliation(objectState))
+                {
+                    needsReconciliation = true;
+                    break;
+                }
+            }
 
-			tmpKableObject?.IngestNetworkState(objectState);
-		}
+            foreach (ObjectState objectState in state.ObjectStates)
+            {
+                IGameObject? tmpKableObject = Core.World.GetGameObject(objectState.ObjectId);
+
+                tmpKableObject?.IngestNetworkState(objectState);
+            }
+        }
 
 		// After ingesting, so that rewinding lands on the server's state instead of our own misprediction
 		if (needsReconciliation)
@@ -414,7 +418,7 @@ public partial class NetworkManager : Node, IService
 		_networkTimeScaler = 1.0d - adjustment;
 
 		// First state after connecting always snaps, our clock starts at 0
-		if (!_hasSyncedClock || Math.Abs(offsetError) > MaxSlewableTickError)
+		if (!_hasSyncedClock || Math.Abs(offsetError) > MaxSlewableTickCount)
 		{
 			if (_hasSyncedClock)
 				Log.LogWarning("Clock desync of {OffsetError} ticks detected. Hard resetting clock", offsetError);

@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AvoidClaws.Actors;
 
-public partial class GameActor : Node, IActor
+public partial class GameActor : Node3D, IActor
 {
 	[Signal]
 	public delegate void RespawnTimerChangedEventHandler(float respawnTimerRemaining);
@@ -98,33 +98,43 @@ public partial class GameActor : Node, IActor
     public RigidBody3D? RigidBody { get; private set; }
     
     /// <summary>
-    /// Reference to this actor's PhysicsBody (if any)
+    /// Exported reference to this actor's PhysicsBody (if any)
     /// </summary>
     [Export]
     public PhysicsBody3D? PhysicsBody { get; private set; }
 
-    public Vector3 GlobalPosition
+    public new Vector3 GlobalPosition
     {
-        get => PhysicsBody?.GlobalPosition ?? Vector3.Zero;
-        set => PhysicsBody?.GlobalPosition = value;
+        get => base.GlobalPosition;
+        set
+        {
+            if (PhysicsBody is null)
+                base.GlobalPosition = value;
+            else
+                PhysicsBody.GlobalPosition = value;
+        }
     }
-
-    public Vector3 Position
+    public new Vector3 GlobalRotation
     {
-        get => PhysicsBody?.Position ?? Vector3.Zero;
-        set => PhysicsBody?.Position = value;
+        get => base.GlobalRotation;
+        set
+        {
+            if (PhysicsBody is null)
+                base.GlobalRotation = value;
+            else
+                PhysicsBody.GlobalRotation = value;
+        }
     }
-
-    public Vector3 GlobalRotation
+    public new Transform3D GlobalTransform
     {
-        get => PhysicsBody?.GlobalRotation ?? Vector3.Zero;
-        set => PhysicsBody?.GlobalRotation = value;
-    }
-
-    public Vector3 Rotation
-    {
-        get => PhysicsBody?.Rotation ?? Vector3.Zero;
-        set => PhysicsBody?.Rotation = value;
+        get => base.GlobalTransform;
+        set
+        {
+            if (PhysicsBody is null)
+                base.GlobalTransform = value;
+            else
+                PhysicsBody.GlobalTransform = value;
+        }
     }
 
     public Vector3 Velocity
@@ -143,18 +153,6 @@ public partial class GameActor : Node, IActor
     {
         get => RigidBody?.AngularVelocity ?? Vector3.Zero;
         set => RigidBody?.AngularVelocity = value;
-    }
-
-    public Transform3D Transform
-    {
-        get => PhysicsBody?.Transform ?? Transform3D.Identity;
-        set => PhysicsBody?.Transform = value;
-    }
-
-    public Transform3D GlobalTransform
-    {
-        get => PhysicsBody?.GlobalTransform ?? Transform3D.Identity;
-        set => PhysicsBody?.GlobalTransform = value;
     }
 
     #endregion
@@ -185,6 +183,8 @@ public partial class GameActor : Node, IActor
                 RigidBody = rigidBody3D;
                 break;
         }
+
+        PhysicsBody?.TopLevel = true;
         
 		CoreProcessingEnabled = true;
 		
@@ -324,7 +324,7 @@ public partial class GameActor : Node, IActor
 	{
 		if (Destroyed || !Core.Network.FinishedInitialSync)
 			return;
-		
+        
 		// if(OS.HasFeature("debug"))
 		// 	EditorDescription = GetDebugString();
 		
@@ -354,23 +354,15 @@ public partial class GameActor : Node, IActor
 			EmitSignalRespawnTimerChanged(_respawnTimer);
 		}
 
-		if (!IsDead)
+		if (!IsDead && PhysicsBody is not null)
 		{
 			MoveAndSlideFixed(NetworkManager.TickDeltaTime);
-            if(CharacterBody is not null)
-            {
-                for (int i = 0; i < CharacterBody.GetSlideCollisionCount(); i++)
-                {
-                    KinematicCollision3D collision = CharacterBody.GetSlideCollision(i);
-                    GodotObject collider = collision.GetCollider();
-                    if (collider is RigidBody3D rigidBodyCollider)
-                    {
-                        rigidBodyCollider.ApplyCentralImpulse(-collision.GetNormal() * new Vector3(1f, 0f, 1f) * 3f);
-                    }
-                }
-            }
 		}
 
+        if(PhysicsBody is not null)
+        {
+            base.GlobalTransform = PhysicsBody.GlobalTransform;
+        }
 		RecordState(tick);
 	}
 
@@ -395,6 +387,17 @@ public partial class GameActor : Node, IActor
         CharacterBody.MoveAndSlide();
         Velocity /= scale;
 	}
+
+    /// <summary>
+    /// Aligns the global transform of this node to it's assigned PhysicsBody (if any)
+    /// </summary>
+    public void AlignWithPhysicsBody()
+    {
+        if (PhysicsBody is null)
+            return;
+        
+        GlobalTransform = PhysicsBody.GlobalTransform;
+    }
 
 
     public void ApplyBuff(IBuff buff)
@@ -478,8 +481,8 @@ public partial class GameActor : Node, IActor
 		target.AuthorityConnectionId = AuthorityConnectionId;
 		target.NetworkTick = currentTick;
 
-		target.Put(Position);
-		target.Put(Rotation);
+		target.Put(GlobalPosition);
+		target.Put(GlobalRotation);
 		target.Put(Velocity);
         target.Put(AngularVelocity);
 
@@ -511,8 +514,8 @@ public partial class GameActor : Node, IActor
 		state.ResetReadPositions();
 		AuthorityConnectionId = state.AuthorityConnectionId;
 
-		Position = state.ReadVector3();
-		Rotation = state.ReadVector3();
+        GlobalPosition = state.ReadVector3();
+        GlobalRotation = state.ReadVector3();
         Velocity = state.ReadVector3();
         AngularVelocity = state.ReadVector3();
 

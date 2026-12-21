@@ -25,6 +25,9 @@ public partial class GroundMovementComponent : BaseComponent
     [Export(PropertyHint.Range, "0,100,1")]
     private float _airControlMultiplier = 0.5f;
 
+    [Export(PropertyHint.Range, "0,10,0.5")]
+    private float _moveBumpingForce = 2f;
+
 #endregion
 
     private ActorAttribute _speedAttribute = null!;
@@ -49,8 +52,8 @@ public partial class GroundMovementComponent : BaseComponent
         if (ParentGameActor?.CharacterBody is null)
             return;
 
-        Vector3 vel = ParentGameActor.CharacterBody.Velocity;
-        Vector3 moveDirection = (ParentGameActor.Transform.Basis * new Vector3(inputs.MoveInput.X, 0, inputs.MoveInput.Y)).Normalized();
+        Vector3 vel = ParentGameActor.Velocity;
+        Vector3 moveDirection = inputs.MoveInput.Y * ParentGameActor.CharacterBody.Basis.Z + inputs.MoveInput.X * ParentGameActor.CharacterBody.Basis.X;
         Vector3 moveVelocity;
         
         float controlMultiplier = ParentGameActor.CharacterBody.IsOnFloor() ? 1f : _airControlAttribute.Value;
@@ -80,5 +83,23 @@ public partial class GroundMovementComponent : BaseComponent
         vel.Z = moveVelocity.Z;
 
         ParentGameActor.CharacterBody.Velocity = vel;
+    }
+
+    public override void HandleNetTick(uint tick)
+    {
+        base.HandleNetTick(tick);
+
+        if (ParentGameActor?.CharacterBody is null)
+            return;
+        
+        for (int i = 0; i < ParentGameActor.CharacterBody.GetSlideCollisionCount(); i++)
+        {
+            KinematicCollision3D collision = ParentGameActor.CharacterBody.GetSlideCollision(i);
+            GodotObject collider = collision.GetCollider();
+            if (collider is RigidBody3D rigidBodyCollider)
+            {
+                rigidBodyCollider.ApplyCentralImpulse(-collision.GetNormal() * new Vector3(1f, 0f, 1f) * _moveBumpingForce);
+            }
+        }
     }
 }

@@ -17,7 +17,7 @@ public struct NetworkState : INetSerializable
 
     public bool FinishedInitialSync { get; set; }
 
-    public List<ObjectState> ObjectStates { get; set; }
+    public List<ObjectState>? ObjectStates { get; set; }
 
     public void Serialize(NetDataWriter writer)
     {

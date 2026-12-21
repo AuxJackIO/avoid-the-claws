@@ -71,9 +71,14 @@ public partial class FpvCameraComponent : BaseComponent
     {
         if (ParentGameActor != null)
         {
-            Vector3 actorRot = ParentGameActor.Rotation;
+            Node3D target = ParentGameActor;
+            if (ParentGameActor.PhysicsBody != null)
+            {
+                target = ParentGameActor.PhysicsBody;
+            }
+            Vector3 actorRot = target.Rotation;
             actorRot.Y = look.X;
-            ParentGameActor.Rotation = actorRot;
+            target.Rotation = actorRot;
         }
 
         if (_fpvCameraAnchor != null)

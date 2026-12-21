@@ -397,6 +397,7 @@ public partial class GameWorld : Node, IService
                 {
                     if (actor is Node3D node)
                     {
+                        node.GetGlobalTransformInterpolated();
                         node.ResetPhysicsInterpolation();
                     }
                 }

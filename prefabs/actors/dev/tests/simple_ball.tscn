@@ -28,7 +28,7 @@ albedo_texture = SubResource("NoiseTexture2D_3hcc3")
 [sub_resource type="SphereMesh" id="SphereMesh_8saib"]
 material = SubResource("StandardMaterial3D_pqav6")
 
-[node name="Simple Physics Ball" type="Node" unique_id=555038452 node_paths=PackedStringArray("ComponentContainer", "BuffsContainer", "PhysicsBody")]
+[node name="Simple Physics Ball" type="Node3D" unique_id=1048272693 node_paths=PackedStringArray("ComponentContainer", "BuffsContainer", "PhysicsBody")]
 script = ExtResource("1_nx0pm")
 ComponentContainer = NodePath("Components")
 BuffsContainer = NodePath("Buffs")
