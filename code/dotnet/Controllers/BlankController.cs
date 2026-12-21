@@ -23,6 +23,7 @@ public partial class BlankController : Node, IController
     public CoreGame Core { get; } = null!;
 
     private readonly List<IActor> _attachedActors = new();
+    public IReadOnlyList<IActor> AttachedActors => _attachedActors.AsReadOnly();
     private readonly List<uint> _reusableUIntList = new();
 
     public KableId KableId { get; private set; }
@@ -236,7 +237,7 @@ public partial class BlankController : Node, IController
         _attachedActors.Remove(actor);
     }
 
-    public IReadOnlyList<IActor>? GetAttachments()
+    public IReadOnlyList<IActor> GetAttachments()
     {
         return _attachedActors.AsReadOnly();
     }

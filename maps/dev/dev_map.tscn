@@ -1,29 +1,29 @@
 [gd_scene format=3 uid="uid://dmqhwojnm4w4a"]
 
-[ext_resource type="Shader" uid="uid://oyovjcahjl8m" path="res://assets/shaders/terrain/terrain_displacer.gdshader" id="2_pqav6"]
+[ext_resource type="Material" uid="uid://cughs0qu82vat" path="res://assets/materials/dev/prototyping/grid/black_grid_mat.tres" id="2_3hcc3"]
 [ext_resource type="PackedScene" uid="uid://b265vdanl31ap" path="res://prefabs/actors/dev/tests/simple_ball.tscn" id="3_3hcc3"]
+[ext_resource type="Material" uid="uid://7k3ecspf31g0" path="res://assets/materials/dev/prototyping/grid/yellow_grid_mat.tres" id="3_mtlx8"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_mtlx8"]
+ground_bottom_color = Color(0, 0, 0, 1)
+
+[sub_resource type="Sky" id="Sky_3hcc3"]
+sky_material = SubResource("ProceduralSkyMaterial_mtlx8")
 
 [sub_resource type="Environment" id="Environment_fov0a"]
-ambient_light_source = 2
-ambient_light_color = Color(1, 1, 1, 1)
-ambient_light_energy = 4.0
+background_mode = 2
+sky = SubResource("Sky_3hcc3")
 
 [sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_pqav6"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_3hcc3"]
-render_priority = 0
-shader = ExtResource("2_pqav6")
-shader_parameter/height_scale = 1.5
-shader_parameter/light_color = Color(0, 0.29654726, 0.19871894, 1)
-shader_parameter/dark_color = Color(3.4593978e-07, 0.15597114, 0.09616595, 1)
-
 [sub_resource type="PlaneMesh" id="PlaneMesh_dolmw"]
-material = SubResource("ShaderMaterial_3hcc3")
+material = ExtResource("2_3hcc3")
 size = Vector2(300, 300)
 subdivide_width = 25
 subdivide_depth = 25
 
 [sub_resource type="BoxMesh" id="BoxMesh_pqav6"]
+material = ExtResource("3_mtlx8")
 size = Vector3(20, 8, 8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_rusgg"]

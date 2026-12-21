@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cun53hg0u1yv7"]
+
+[ext_resource type="Texture2D" uid="uid://boto76tbstm5l" path="res://addons/godot-prototype-texture/PNG/grid_512x512/grid_lime_512x512.png" id="1_cssg6"]
+
+[resource]
+albedo_texture = ExtResource("1_cssg6")
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true

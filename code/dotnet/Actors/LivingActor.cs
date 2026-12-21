@@ -66,10 +66,4 @@ public partial class LivingActor : GameActor
         _attackInputsPacked = 0;
         _actionInputsPacked = 0;
     }
-
-
-    public override void SetClientFocused(bool value)
-    {
-        FpvCamera?.SetCurrent(value);
-    }
 }

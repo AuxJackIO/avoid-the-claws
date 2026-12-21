@@ -31,15 +31,6 @@ public partial class PlayerController : BlankController
         _controllerInputsPacketReusable.ControllerKableId = kableId;
     }
 
-    public override void Attach(IActor actor)
-    {
-        base.Attach(actor);
-        if (actor is LivingActor livingActor)
-        {
-            livingActor.SetClientFocused(livingActor.AuthorityConnectionId == Core.Network.MyConnectionId);
-        }
-    }
-
     protected override void HandleNetTickCustom(uint tick)
     {
         base.HandleNetTickCustom(tick);
@@ -47,6 +38,19 @@ public partial class PlayerController : BlankController
         if (!IsLogicAuthority())
         {
             return;
+        }
+
+        foreach (IActor attachedActor in AttachedActors)
+        {
+            if (attachedActor is not LivingActor livingAttachedActor)
+                continue;
+            if (livingAttachedActor.FpvCamera is null)
+                continue;
+            
+            if (livingAttachedActor.FpvCamera.Current != livingAttachedActor.IsLogicAuthority())
+            {
+                livingAttachedActor.SetClientFocused(livingAttachedActor.IsLogicAuthority());
+            }
         }
         
         Inputs.Clear();
@@ -86,5 +90,6 @@ public partial class PlayerController : BlankController
             _controllerInputsPacketReusable.Inputs = Inputs with { NetworkTick = tick };
             Core.Network.SendToAllReliableUnordered(_controllerInputsPacketReusable);
         }
+        
     }
 }

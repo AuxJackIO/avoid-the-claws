@@ -12,6 +12,7 @@ using AvoidClaws.Networking.Data;
 using AvoidClaws.Services;
 using AvoidClaws.Stats;
 using Godot;
+using Godot.Collections;
 using Microsoft.Extensions.Logging;
 
 namespace AvoidClaws.Actors;
@@ -41,7 +42,10 @@ public partial class GameActor : Node3D, IActor
 	private float _respawnTimer;
 
     [Export]
-    protected Camera3D? FpvCamera { get; private set; } = null;
+    public Camera3D? FpvCamera { get; private set; }
+
+    [Export]
+    private Array<MeshInstance3D>? _meshesToHideInFPV = new();
 
 #endregion
 
@@ -61,7 +65,7 @@ public partial class GameActor : Node3D, IActor
 	private readonly ObjectState[] _stateHistory = new ObjectState[NetworkManager.MaxTickSequence];
 	protected ControllerInputs Inputs;
 
-	protected readonly Dictionary<KableId, IComponent> Components = new();
+	protected readonly System.Collections.Generic.Dictionary<KableId, IComponent> Components = new();
 	protected readonly List<IBuff> AppliedBuffs = new();
 
 	public ActorAttributeSet Attributes { get; } = new();
@@ -224,8 +228,6 @@ public partial class GameActor : Node3D, IActor
 		{
 			buff.Start(tick);
 		}
-        
-        FpvCamera?.SetCurrent(AuthorityConnectionId == Core?.Network?.MyConnectionId);
 	}
 
 	public virtual void Stop(uint tick)
@@ -317,7 +319,6 @@ public partial class GameActor : Node3D, IActor
 	public void SetKableAuthority(KableConnectionId connectionId)
 	{
 		AuthorityConnectionId = connectionId;
-        FpvCamera?.SetCurrent(AuthorityConnectionId == Core?.Network?.MyConnectionId);
 	}
 
 	public virtual void HandleNetTick(uint tick)
@@ -574,8 +575,19 @@ public partial class GameActor : Node3D, IActor
 	{
 		HealthComponent?.TakeDamage(HealthComponent.CurrentHealth);
 	}
+
+    public virtual void SetClientFocused(bool value)
+    {
+        FpvCamera?.SetCurrent(value);
     
-    public virtual void SetClientFocused(bool value) { }
+        if (_meshesToHideInFPV is not null && FpvCamera is not null)
+        {
+            foreach (MeshInstance3D mesh in _meshesToHideInFPV)
+            {
+                mesh.Visible = !value;
+            }
+        }
+    }
     protected virtual void HandleDiedEvent()
     {
         if(_respawnTimeSeconds > 0f)
