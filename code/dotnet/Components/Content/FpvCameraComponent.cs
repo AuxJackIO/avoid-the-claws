@@ -26,7 +26,7 @@ public partial class FpvCameraComponent : BaseComponent
     private Vector2 _queuedCameraInputs = Vector2.Zero;
 
     /// <summary>
-    /// Local absolute look (X = yaw, Y = pitch, radians). Only advanced on logic authority; sent as 'ControllerInputs.LookInput'.
+    /// Local absolute look (X = yaw, Y = pitch, values in radians). Only update when logic authority; sent as 'ControllerInputs.LookInput'.
     /// </summary>
     public Vector2 LookAngles { get; private set; } = Vector2.Zero;
 

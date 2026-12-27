@@ -15,7 +15,7 @@ namespace AvoidClaws.Testing;
 ///     --list-tests
 ///     --test=NAME --role=server|client --client-index=I --clients=N --port=P --sync-dir=DIR
 ///     </code>
-///     Usually launched through tools/run_net_tests.sh, which starts the server + all clients for each test.
+///     Usually launched through tools/run_net_tests.py, which starts the server + all clients for each test.
 /// </summary>
 public partial class TestRunner : Node
 {

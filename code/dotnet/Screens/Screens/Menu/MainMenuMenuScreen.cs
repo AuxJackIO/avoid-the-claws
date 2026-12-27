@@ -23,7 +23,7 @@ public partial class MainMenuMenuScreen : BasicMenuScreen
 
     private void HandleOptionsButtonClicked()
     {
-        // TODO: Add options screen
+        Core.Screens.DisplayMainOptionsScreen();
     }
 
     private void HandleQuitButtonClicked()

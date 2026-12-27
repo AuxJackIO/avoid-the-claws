@@ -24,8 +24,7 @@ public abstract partial class BaseComponent : Node3D, IComponent
     public uint SpawnedOnTick { get; private set; }
     public bool IsRuntimeSpawned { get; set; } = false;
     public bool CoreProcessingEnabled { get; private set; }
-    public IActor? ParentActor { get; private set; }
-    protected GameActor? ParentGameActor { get; private set; }
+    public GameActor? ParentGameActor { get; private set; }
     
     public float TickDeltaTimeF => NetworkManager.TickDeltaTimeF;
 
@@ -38,7 +37,7 @@ public abstract partial class BaseComponent : Node3D, IComponent
     
     public bool Destroyed => IsQueuedForDeletion();
 
-    public bool ReconciliationMode => ParentActor?.ReconciliationMode ?? false;
+    public bool ReconciliationMode => ParentGameActor?.ReconciliationMode ?? false;
     public KableConnectionId AuthorityConnectionId { get; private set; } = KableConnectionId.Server;
     public void KableSetup(KableId kableId)
     {
@@ -57,9 +56,7 @@ public abstract partial class BaseComponent : Node3D, IComponent
     public virtual void Start(uint tick)
     {
         CoreProcessingEnabled = true;
-        ParentActor = GetParent()?.GetParentOrNull<IActor>();
-        if (ParentActor is GameActor actor)
-            ParentGameActor = actor;
+        ParentGameActor = FindAncestorActor();
     }
 
     public virtual void Stop(uint tick)
@@ -67,6 +64,19 @@ public abstract partial class BaseComponent : Node3D, IComponent
         CoreProcessingEnabled = false;
     }
 
+    
+
+    /// <summary>
+    /// Nearest actor above, component may be nested deep inside its body
+    /// </summary>
+    private GameActor? FindAncestorActor()
+    {
+        Node? current = GetParent();
+        while (current is not null and not GameActor)
+            current = current.GetParent();
+        return current as GameActor;
+    }
+    
     public ObjectState GetCurrentState(uint currentTick)
     {
         _stateCache.ResetCustoms();

@@ -390,6 +390,11 @@ public partial class GameWorld : Node, IService
                 }
             }
 
+            foreach (GameActor actor in Actors.SpawnedActors.OfType<GameActor>())
+            {
+                actor.HandlePhysicsStepped(tick, false);
+            }
+
             if (_lastNetworkTickWasReconciliationMode)
             {
                 _lastNetworkTickWasReconciliationMode = false;
@@ -405,6 +410,11 @@ public partial class GameWorld : Node, IService
         }
         else
         {
+            foreach (GameActor actor in Actors.SpawnedActors.OfType<GameActor>())
+            {
+                actor.HandlePhysicsStepped(tick, true);
+            }
+
             _lastNetworkTickWasReconciliationMode = true;
         }
     }

@@ -7,6 +7,7 @@ using AvoidClaws.Actors;
 using AvoidClaws.Data.State;
 using AvoidClaws.Glue.Managers;
 using AvoidClaws.Networking.Data;
+using AvoidClaws.Networking.Packets.State;
 using AvoidClaws.Services;
 using Godot;
 
@@ -42,6 +43,7 @@ public partial class BlankController : Node, IController
     private readonly ControllerInputs[] _inputsByTick = new ControllerInputs[NetworkManager.MaxTickSequence];
 
     private uint _latestAppliedRemoteInputTick;
+    internal uint LatestRemoteInputTick => _latestAppliedRemoteInputTick;
     public bool CoreProcessingEnabled { get; private set; }
     public bool ReconciliationMode { get; private set; }
     public float TickDeltaTimeF => NetworkManager.TickDeltaTimeF;
@@ -52,6 +54,8 @@ public partial class BlankController : Node, IController
     private StringBuilder _debugStringBuilder = new(100);
 
     private readonly ObjectState _stateCache = new();
+    
+    protected readonly ControllerInputsPacket ControllerInputsPacketReusable = new();
     
     public void Spawned(uint spawnedTick)
     {
@@ -77,6 +81,7 @@ public partial class BlankController : Node, IController
     public void KableSetup(KableId kableId)
     {
         KableId = kableId;
+        ControllerInputsPacketReusable.ControllerKableId = kableId;
         KableSetupCustom(kableId);
     }
 
@@ -111,7 +116,7 @@ public partial class BlankController : Node, IController
         ApplyState(state, true);
     }
 
-    /// <param name="applyInputs">False keeps the current inputs, for controllers that produce their own</param>
+    /// <param name="applyInputs">False keeps the current inputs; for controllers that produce their own inputs</param>
     private void ApplyState(in ObjectState state, bool applyInputs)
     {
         state.ResetReadPositions();
@@ -154,7 +159,6 @@ public partial class BlankController : Node, IController
             _attachedActors.Clear();
             foreach (uint actorToAttachId in _reusableUIntList)
             {
-                // Not found yet (still queued) leaves the hashes unequal, so the next state retries
                 IActor? foundActor = Core.World.Actors.GetById(actorToAttachId);
                 if (foundActor != null)
                     Attach(foundActor);
@@ -169,11 +173,9 @@ public partial class BlankController : Node, IController
             throw new InvalidOperationException();
 
         _stateHistory[state.NetworkTick % NetworkManager.MaxTickSequence] = state;
-
-        // Authority + attachments must be live right away (they drive which actor this controller moves).
-        // Our own controller keeps its locally produced inputs.
+        
         AuthorityConnectionId = state.AuthorityConnectionId;
-        ApplyState(state, !IsLogicAuthority());
+        ApplyState(state, !IsLogicAuthority() && state.NetworkTick >= _latestAppliedRemoteInputTick);
     }
 
     public ObjectState GetHistoricState(uint targetTick)
@@ -211,12 +213,21 @@ public partial class BlankController : Node, IController
             // Our own inputs: remember them for replaying during reconciliation
             Inputs.NetworkTick = tick;
             _inputsByTick[tick % NetworkManager.MaxTickSequence] = Inputs;
+
+            ControllerInputsPacketReusable.Inputs = Inputs;
+            Core.Network.SendToAllReliableUnordered(ControllerInputsPacketReusable);
         }
-        else if (IsServer && TryGetInputsForTick(tick, out ControllerInputs remoteInputs))
+        else if (IsServer)
         {
-            // Remote client's inputs for exactly this tick. Missing ones repeat the last known inputs.
-            Inputs = remoteInputs;
-            _latestAppliedRemoteInputTick = tick;
+            if(TryGetInputsForTick(tick, out ControllerInputs remoteInputs))
+            {
+                // Remote client's inputs for exactly this tick. Missing ones repeat the last known inputs.
+                Inputs = remoteInputs;
+                _latestAppliedRemoteInputTick = tick;
+            }
+
+            ControllerInputsPacketReusable.Inputs = Inputs with { NetworkTick = tick };
+            Core.Network.SendToAllReliableUnordered(ControllerInputsPacketReusable, AuthorityConnectionId);
         }
 
         _attachedActors.ForEach(x => x.SetInputs(Inputs));
@@ -267,7 +278,7 @@ public partial class BlankController : Node, IController
             return;
 
         // Remote controllers keep the server's latest known inputs, our own replay what we actually pressed back then
-        if (IsLogicAuthority() && TryGetInputsForTick(tick, out ControllerInputs recordedInputs))
+        if (TryGetInputsForTick(tick, out ControllerInputs recordedInputs))
             Inputs = recordedInputs;
 
         _attachedActors.ForEach(x => x.SetInputs(Inputs));

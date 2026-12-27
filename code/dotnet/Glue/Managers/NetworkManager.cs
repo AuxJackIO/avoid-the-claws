@@ -29,9 +29,10 @@ public partial class NetworkManager : Node, IService
 	public const uint NetworkTicksPerSecond = 60;
 	private const double MaxSlewAdjust = 0.1d;
 	private const int MaxSlewableTickCount = 10;
-	public const uint MaxTickSequence = 256;
+	public const uint MaxTickSequence = 512;
 	private const int DesiredTicksBuffer = 3;
     private const int MaxNetTicksPerFrame = 7;
+    private const int TicksBetweenServerNetworkStatePacket = 3;
 
 	public static double TickDeltaTime => 1d / NetworkTicksPerSecond;
 	public static float TickDeltaTimeF => 1f / NetworkTicksPerSecond;
@@ -40,8 +41,10 @@ public partial class NetworkManager : Node, IService
 	private readonly Dictionary<KableConnectionId, KableConnection> _kablePeers = new();
 
 	private readonly List<KableConnectionId> _toSkipPeersCache = new();
+	private readonly Dictionary<GameActor, Transform3D> _transformsBeforeReconciliation = new();
 
 	private NetworkState? _lastReceivedNetworkState;
+	private long _lastStateReceivedTimestamp;
 	private bool _hasSyncedClock;
 
 	private EventBasedNetListener? _listener;
@@ -74,6 +77,7 @@ public partial class NetworkManager : Node, IService
 
 	/// <summary>Client only: how often a server state disagreed with our prediction and forced a re-simulation</summary>
 	public int ReconciliationCount { get; private set; }
+	public int ClockResetCount { get; private set; }
 
 
     private byte _netTickRolloverCounter = 0;
@@ -83,6 +87,7 @@ public partial class NetworkManager : Node, IService
 
     /// <summary>Scaled seconds not yet consumed by net ticks. Carried over between frames so no time is lost.</summary>
     private double _tickTimeAccumulator;
+    private int _broadcastNetworkStateCooldownTicks = 0;
 
 	private readonly NetworkInitPacket _networkInitPacketReusable = new();
 	private readonly NetworkStatePacket _networkStatePacketReusable = new();
@@ -143,7 +148,7 @@ public partial class NetworkManager : Node, IService
 		MyConnectionId = KableConnectionId.Empty;
 	}
 
-	public void DisconnectNetwork(string? reason = "Lost connection to host.")
+	public void DisconnectNetwork(string reason = "Unknown fatal connection error.")
 	{
         Log.LogWarning("Disconnected from network: {Reason}", reason);
         
@@ -153,10 +158,7 @@ public partial class NetworkManager : Node, IService
         Core.World.ResetWorld();
         Core.Screens.DisplayMainMenuScreen();
 
-        if (_netManager is not null && _netManager.IsRunning)
-        {
-            Core.DisplayErrorMessage($"NetworkManager Disconnected: {reason}");
-        }
+        Core.DisplayErrorMessage(reason);
 	}
 
     private NetworkState _networkStateReusable = new();
@@ -168,6 +170,7 @@ public partial class NetworkManager : Node, IService
         
         foreach (IGameObject gameObject in Core.World.GameObjectsIncludingQueued)
         {
+            // ReSharper disable once PossibleNullReferenceException
             _networkStateReusable.ObjectStates.Add(gameObject.GetCurrentState(_networkTick));
         }
 
@@ -197,15 +200,20 @@ public partial class NetworkManager : Node, IService
 		if (_lastReceivedNetworkState.HasValue && state.NetworkTick <= _lastReceivedNetworkState.Value.NetworkTick)
 			return;
 
+        if (_lastReceivedNetworkState is null && Core.Screens.Handles.LoadingScreenHandle.Visible)
+        {
+            Core.Screens.HideAll();
+        }
+
 		bool needsReconciliation = false;
         if(state.ObjectStates?.Count > 0)
         {
             foreach (ObjectState objectState in state.ObjectStates)
             {
                 IGameObject? gameObject = Core.World.GetGameObject(objectState.ObjectId);
-                if (gameObject is not LivingActor livingActor)
+                if (gameObject is not GameActor gameActor)
                     continue;
-                if (livingActor.CheckNeedsNetReconciliation(objectState))
+                if (gameActor.CheckNeedsNetReconciliation(objectState))
                 {
                     needsReconciliation = true;
                     break;
@@ -227,6 +235,7 @@ public partial class NetworkManager : Node, IService
 		}
 
 		_lastReceivedNetworkState = state;
+		_lastStateReceivedTimestamp = Stopwatch.GetTimestamp();
 	}
 
 	private void ProcessNetReconciliation(NetworkState state)
@@ -235,6 +244,13 @@ public partial class NetworkManager : Node, IService
 		uint referenceTick = state.NetworkTick;
 		// States are captured at the end of their tick, so the reference tick itself is already simulated
         uint processingTick = referenceTick + 1;
+
+		_transformsBeforeReconciliation.Clear();
+		foreach (GameActor actor in Core.World.Actors.SpawnedActors.OfType<GameActor>())
+		{
+			if (actor.CharacterBody is not null || actor.RigidBody is not null)
+				_transformsBeforeReconciliation[actor] = actor.GlobalTransform;
+		}
 
 		foreach (IGameObject gameObject in Core.World.GameObjects)
 		{
@@ -247,6 +263,21 @@ public partial class NetworkManager : Node, IService
 
 			processingTick++;
 		}
+
+		foreach ((GameActor actor, Transform3D oldTransform) in _transformsBeforeReconciliation)
+		{
+			if (!IsInstanceValid(actor) || !actor.IsInsideTree())
+				continue;
+
+			Vector3 positionOffset = oldTransform.Origin - actor.GlobalPosition;
+			Quaternion rotationOffset = Quaternion.Identity;
+			if (actor.RigidBody is not null)
+				rotationOffset = oldTransform.Basis.GetRotationQuaternion() * actor.GlobalTransform.Basis.GetRotationQuaternion().Inverse();
+
+			if (!positionOffset.IsZeroApprox() || !rotationOffset.IsEqualApprox(Quaternion.Identity))
+				actor.NotifyTransformCorrected(positionOffset, rotationOffset.Normalized());
+		}
+		_transformsBeforeReconciliation.Clear();
 	}
 
 	protected virtual void SetStateCustom(ref NetworkState state)
@@ -279,16 +310,14 @@ public partial class NetworkManager : Node, IService
 		if (IsServer)
 			return;
 
-		Reset();
-		Core.DisplayErrorMessage($"NetworkManager: Networking error: {socketError}");
+        DisconnectNetwork($"NetworkManager: Fatal System.Net error: {socketError.ToString()}");
 	}
 
 	private void HandlePeerDisconnected(NetPeer peer, DisconnectInfo disconnectInfo)
 	{
 		if (IsClient)
 		{
-			Reset();
-			Core.DisplayErrorMessage($"NetworkManager: lost connection to host.\nReason: {disconnectInfo.Reason}");
+            DisconnectNetwork($"Lost connection to the server.\nDisconnectReason: {disconnectInfo.Reason}");
 			return;
 		}
 
@@ -337,7 +366,8 @@ public partial class NetworkManager : Node, IService
 		CalculateNetTimeScaler();
 
         long now = Stopwatch.GetTimestamp();
-        _tickTimeAccumulator += Stopwatch.GetElapsedTime(_lastFrameSystemTimestamp, now).TotalSeconds * _networkTimeScaler;
+        double addVal = Stopwatch.GetElapsedTime(_lastFrameSystemTimestamp, now).TotalSeconds * _networkTimeScaler;
+        _tickTimeAccumulator += addVal;
         _lastFrameSystemTimestamp = now;
 
         _netTicksThisFrameCounter = 0;
@@ -349,7 +379,17 @@ public partial class NetworkManager : Node, IService
                 _netTickRolloverCounter++;
 			Core.ProcessNetTick(_networkTick);
 			if (IsServer)
-				BroadcastNetworkState();
+            {
+                if(_broadcastNetworkStateCooldownTicks < 1)
+                {
+                    BroadcastNetworkState();
+                    _broadcastNetworkStateCooldownTicks = TicksBetweenServerNetworkStatePacket;
+                }
+                else
+                {
+                    _broadcastNetworkStateCooldownTicks--;
+                }
+            }
             _netTicksThisFrameCounter++;
 		}
 
@@ -357,21 +397,6 @@ public partial class NetworkManager : Node, IService
         // Clients get pulled back in line by the clock sync.
         if (_netTicksThisFrameCounter >= MaxNetTicksPerFrame)
             _tickTimeAccumulator = Math.Min(_tickTimeAccumulator, TickDeltaTime);
-    }
-
-    internal void ProcessNetTick(uint tick)
-    {
-        if (!IsServer)
-        {
-            foreach (KeyValuePair<KableConnectionId, KableConnection> pair in _kablePeers)
-            {
-                if (pair.Value.NetPeer.TimeSinceLastPacket > 5000)
-                {
-                    DisconnectNetwork();
-                    break;
-                }
-            }
-        }
     }
 
 	/// <summary>
@@ -388,9 +413,6 @@ public partial class NetworkManager : Node, IService
 
 		foreach (KableConnection connection in _kablePeers.Values)
 		{
-			if (connection.NetPeer is null)
-				continue;
-
 			// Unreliable packets can't be fragmented, oversized states fall back to reliable delivery
             DeliveryMethod deliveryMethod = _cachedNetWriter.Length <= connection.NetPeer.GetMaxSinglePacketSize(DeliveryMethod.Unreliable)
 				? DeliveryMethod.Unreliable
@@ -408,8 +430,9 @@ public partial class NetworkManager : Node, IService
 		if (!_lastReceivedNetworkState.HasValue)
 			return;
 
-		// Signed, a client behind the server would otherwise wrap around to a huge offset
-		long currentOffset = (long)_networkTick - _lastReceivedNetworkState.Value.NetworkTick;
+		uint estimatedServerTick = EstimateServerTick(_lastReceivedNetworkState.Value.NetworkTick);
+        // Signed, a client behind the server would otherwise wrap around to a huge offset
+		long currentOffset = (long)_networkTick - estimatedServerTick;
 
 		int desiredOffset = GetDesiredTickLead();
 		int offsetError = (int)Math.Clamp(currentOffset - desiredOffset, int.MinValue, int.MaxValue);
@@ -421,12 +444,24 @@ public partial class NetworkManager : Node, IService
 		if (!_hasSyncedClock || Math.Abs(offsetError) > MaxSlewableTickCount)
 		{
 			if (_hasSyncedClock)
+			{
+				ClockResetCount++;
 				Log.LogWarning("Clock desync of {OffsetError} ticks detected. Hard resetting clock", offsetError);
+			}
 			_hasSyncedClock = true;
 			_networkTimeScaler = 1d;
             _netTickRolloverCounter = _lastReceivedNetworkState.Value.TickRolloverCounter;
-			_networkTick = _lastReceivedNetworkState.Value.NetworkTick + (uint)desiredOffset;
+			_networkTick = estimatedServerTick + (uint)desiredOffset;
         }
+	}
+
+	/// <summary>
+	///     Newest received state tick, advanced by time since receipt. States only arrive every few ticks.
+	/// </summary>
+	private uint EstimateServerTick(uint lastStateTick)
+	{
+		double secondsSinceState = Stopwatch.GetElapsedTime(_lastStateReceivedTimestamp).TotalSeconds;
+		return lastStateTick + (uint)(secondsSinceState * NetworkTicksPerSecond);
 	}
 
 	/// <summary>
@@ -473,7 +508,6 @@ public partial class NetworkManager : Node, IService
 
 		Core.World.ChangeMapTo(map ?? Core.Resources.LevelPrefabs.DevEnvMap);
 		MyConnectionId = KableConnectionId.Server;
-		Log.LogInformation("Server KableConnectionId: {ConnectionId}", MyConnectionId);
 
 		Core.Resources.LoadingScreenHandle.Visible = false;
 
@@ -529,11 +563,11 @@ public partial class NetworkManager : Node, IService
 		SendToClient<T>(packet, client, DeliveryMethod.ReliableUnordered);
 	}
 
-	private void SendToAllConnected<T>(T packet, DeliveryMethod deliveryMethod, IReadOnlyList<KableConnectionId>? connectionsToSkip) where T : IGamePacket
+	private void SendToAllConnected<T>(T packet, DeliveryMethod deliveryMethod, params KableConnectionId[]? connectionsToSkip) where T : IGamePacket
 	{
 		_toSkipPeersCache.Clear();
 
-		if (connectionsToSkip?.Count > 0)
+		if (connectionsToSkip?.Length > 0)
 			_toSkipPeersCache.AddRange(connectionsToSkip);
 
 		_cachedNetWriter.Reset();
@@ -545,17 +579,17 @@ public partial class NetworkManager : Node, IService
 			.ForEach(x => x.Value.SendPacket(_cachedNetWriter, deliveryMethod));
 	}
 
-	public void SendToAllUnreliable<T>(T packet, IReadOnlyList<KableConnectionId>? connectionsToSkip = null) where T : IGamePacket
+	public void SendToAllUnreliable<T>(T packet, params KableConnectionId[]? connectionsToSkip) where T : IGamePacket
 	{
 		SendToAllConnected<T>(packet, DeliveryMethod.Unreliable, connectionsToSkip);
 	}
 
-	public void SendToAllReliableOrdered<T>(T packet, IReadOnlyList<KableConnectionId>? connectionsToSkip = null) where T : IGamePacket
+	public void SendToAllReliableOrdered<T>(T packet, params KableConnectionId[]? connectionsToSkip) where T : IGamePacket
 	{
 		SendToAllConnected<T>(packet, DeliveryMethod.ReliableOrdered, connectionsToSkip);
 	}
 
-	public void SendToAllReliableUnordered<T>(T packet, IReadOnlyList<KableConnectionId>? connectionsToSkip = null) where T : IGamePacket
+	public void SendToAllReliableUnordered<T>(T packet, params KableConnectionId[]? connectionsToSkip) where T : IGamePacket
 	{
 		SendToAllConnected<T>(packet, DeliveryMethod.ReliableUnordered, connectionsToSkip);
 	}

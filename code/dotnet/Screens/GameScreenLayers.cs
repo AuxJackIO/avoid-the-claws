@@ -24,5 +24,7 @@ public partial class GameScreenLayers : Node
         ScreensLayer.Hide();
         PauseLayer.Hide();
         HudLayer.Hide();
+        DebugLayer.Show();
+        SystemsLayer.Show();
     }
 }

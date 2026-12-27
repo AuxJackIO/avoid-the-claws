@@ -3,15 +3,12 @@ using AvoidClaws.Actors;
 using AvoidClaws.Components.Content;
 using AvoidClaws.Data.State;
 using AvoidClaws.Extensions;
-using AvoidClaws.Networking.Data;
-using AvoidClaws.Networking.Packets.State;
 using Godot;
 
 namespace AvoidClaws.Controllers.Content;
 
 public partial class PlayerController : BlankController
 {
-    private readonly ControllerInputsPacket _controllerInputsPacketReusable = new();
     
     public override void Start(uint tick)
     {
@@ -25,20 +22,12 @@ public partial class PlayerController : BlankController
         Input.MouseMode = Input.MouseModeEnum.Visible;
     }
 
-    protected override void KableSetupCustom(KableId kableId)
-    {
-        base.KableSetupCustom(kableId);
-        _controllerInputsPacketReusable.ControllerKableId = kableId;
-    }
-
     protected override void HandleNetTickCustom(uint tick)
     {
         base.HandleNetTickCustom(tick);
 
         if (!IsLogicAuthority())
-        {
             return;
-        }
 
         foreach (IActor attachedActor in AttachedActors)
         {
@@ -84,12 +73,5 @@ public partial class PlayerController : BlankController
 
         Inputs.AttackInputsPacked = Inputs.AttackInputsPacked.WithBitSet(0, Input.IsActionPressed(ActionName.AttackPrimary.ToActionString()));
         Inputs.AttackInputsPacked = Inputs.AttackInputsPacked.WithBitSet(1, Input.IsActionPressed(ActionName.AttackSecondary.ToActionString()));
-
-        if (IsClient)
-        {
-            _controllerInputsPacketReusable.Inputs = Inputs with { NetworkTick = tick };
-            Core.Network.SendToAllReliableUnordered(_controllerInputsPacketReusable);
-        }
-        
     }
 }

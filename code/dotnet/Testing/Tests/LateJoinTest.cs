@@ -47,7 +47,7 @@ public class LateJoinTest : NetworkTest
     private async Task Check(TestContext ctx)
     {
         int expected = ctx.ClientCount + 1;
-        await ctx.WaitUntil(() => Core.World.Actors.SpawnedActors.Count == expected, $"{expected} actors");
+        await ctx.WaitUntil(() => RuntimeActorCount() == expected, $"{expected} spawned actors");
 
         var target = await WaitForActorOfClient(ctx, 0);
         await ctx.WaitUntil(() => target.GetBuffs().OfType<SpeedBuff>().Any(), "SpeedBuff present on client0 actor", 3);

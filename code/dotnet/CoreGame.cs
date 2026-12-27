@@ -63,9 +63,9 @@ public partial class CoreGame : Node, IService
 		}
 
 		Screens.DisplayMainMenuScreen();
-	}
+    }
 
-    public void DisplayErrorMessage(string message, float timeoutSeconds = 10f)
+    public void DisplayErrorMessage(string message, float timeoutSeconds = 30f)
 	{
 		DisplayedErrorMessages.Add
 		(
@@ -110,7 +110,6 @@ public partial class CoreGame : Node, IService
             DisplayedErrorMessages.Sort((a, b) => a.SecondsRemaining.CompareTo(b.SecondsRemaining));
         }
 
-        Network.ProcessNetTick(tick);
 		World.ProcessNetTick(tick);
     }
 

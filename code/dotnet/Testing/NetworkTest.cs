@@ -54,6 +54,18 @@ public abstract class NetworkTest
         TestContext.Assert(mine == server, $"Map object ids differ from server.\n  here:   {mine}\n  server: {server}");
     }
 
+    /// <summary>Actors spawned at runtime (e.g. players), excludes map-placed ones</summary>
+    protected int RuntimeActorCount()
+    {
+        return Core.World.Actors.SpawnedActors.Count(x => x.IsRuntimeSpawned);
+    }
+
+    /// <summary>Controllers spawned at runtime, excludes map-placed ones</summary>
+    protected int RuntimeControllerCount()
+    {
+        return Core.World.Controllers.SpawnedControllers.Count(x => x.IsRuntimeSpawned);
+    }
+
     protected IActor? ActorOwnedBy(KableConnectionId connectionId)
     {
         return Core.World.Actors.SpawnedActors.FirstOrDefault(x => x.AuthorityConnectionId == connectionId);

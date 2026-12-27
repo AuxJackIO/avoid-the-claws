@@ -37,8 +37,8 @@ public class ClientDisconnectTest : NetworkTest
         int expected = ctx.ClientCount;
         await ctx.WaitUntil
         (
-            () => Core.World.Actors.SpawnedActors.Count == expected && Core.World.Controllers.SpawnedControllers.Count == expected,
-            $"{expected} actors + controllers left"
+            () => RuntimeActorCount() == expected && RuntimeControllerCount() == expected,
+            $"{expected} spawned actors + controllers left"
         );
     }
 }

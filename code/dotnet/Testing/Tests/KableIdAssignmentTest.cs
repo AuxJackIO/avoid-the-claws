@@ -26,7 +26,7 @@ public class KableIdAssignmentTest : NetworkTest
         await ctx.WaitTicks(3);
 
         // 1. The real map, as loaded by GameWorld.ChangeMapTo() on host/join
-        var mapObjects = FindGameObjects(Core.World.LevelRoot);
+        List<IGameObject> mapObjects = Core.World.MapObjects.Values.ToList();
         ctx.Log($"Map contains {mapObjects.Count} editor-placed IGameObject(s): {string.Join(", ", mapObjects.Select(Describe))}");
         TestContext.Assert(mapObjects.Count > 0, "Loaded map has no IGameObjects, so editor-placed objects aren't covered (add one to the map or update this test)");
         AssertAllAssigned(ctx, "after map load");

@@ -23,8 +23,7 @@ public partial class JoinGameMenuScreen : BasicMenuScreen
         if (_hostAddressInput == null)
             return;
         
-        Core.Screens.HideAll();
-        Core.Screens.Layers.SystemsLayer.Show();
+        Core.Screens.DisplayLoadingScreen();
 
         Core.Network.ConnectToHost(_hostAddressInput!.Text);
     }

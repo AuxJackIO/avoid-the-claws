@@ -18,7 +18,7 @@ public partial class ErrorMessagePopup : Control
 
     public override void _Ready()
     {
-        Input.MouseMode = Input.MouseModeEnum.Visible;
+        
     }
 
 
@@ -38,7 +38,7 @@ public partial class ErrorMessagePopup : Control
         SetErrorMessage(msg?.Message, msg?.SecondsRemaining ?? 0f);
     }
 
-    private void SetErrorMessage(string? errorMessage, float messageTimeout = 10.0f)
+    private void SetErrorMessage(string? errorMessage, float messageTimeout)
     {
         if (string.IsNullOrEmpty(errorMessage) || Mathf.IsZeroApprox(messageTimeout))
         {
@@ -49,6 +49,14 @@ public partial class ErrorMessagePopup : Control
         {
             ErrorMessageLabel?.Text = errorMessage;
             Visible = true;
+        }
+    }
+
+    private void CloseButtonPressed()
+    {
+        if (Core.DisplayedErrorMessages.Count > 0)
+        {
+            Core.DisplayedErrorMessages[0].SecondsRemaining = 0f;
         }
     }
 }

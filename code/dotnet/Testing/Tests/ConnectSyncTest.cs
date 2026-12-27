@@ -31,8 +31,8 @@ public class ConnectSyncTest : NetworkTest
         int expected = ctx.ClientCount + 1;
         await ctx.WaitUntil
         (
-            () => Core.World.Actors.SpawnedActors.Count == expected && Core.World.Controllers.SpawnedControllers.Count == expected,
-            $"{expected} actors + controllers (have {Core.World.Actors.SpawnedActors.Count} + {Core.World.Controllers.SpawnedControllers.Count})"
+            () => RuntimeActorCount() == expected && RuntimeControllerCount() == expected,
+            $"{expected} spawned actors + controllers"
         );
     }
 }

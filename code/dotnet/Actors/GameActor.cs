@@ -7,6 +7,7 @@ using AvoidClaws.Buffs;
 using AvoidClaws.Components;
 using AvoidClaws.Components.Content;
 using AvoidClaws.Data.State;
+using AvoidClaws.Extensions;
 using AvoidClaws.Glue.Managers;
 using AvoidClaws.Networking.Data;
 using AvoidClaws.Services;
@@ -21,6 +22,8 @@ public partial class GameActor : Node3D, IActor
 {
 	[Signal]
 	public delegate void RespawnTimerChangedEventHandler(float respawnTimerRemaining);
+
+	public event Action<Vector3, Quaternion>? TransformCorrected;
 
 	[Inject]
 	public CoreGame Core { get; } = null!;
@@ -69,10 +72,9 @@ public partial class GameActor : Node3D, IActor
 	protected readonly List<IBuff> AppliedBuffs = new();
 
 	public ActorAttributeSet Attributes { get; } = new();
-	public ActorStatSet Stats => _stats ??= new ActorStatSet { AttributeSet = Attributes };
-	private ActorStatSet? _stats;
+	public ActorStatSet Stats => field ??= new ActorStatSet { AttributeSet = Attributes };
 
-	public KableId KableId { get; private set; } = null!;
+    public KableId KableId { get; private set; } = null!;
 
 	public KableConnectionId AuthorityConnectionId { get; protected set; } = null!;
 	public uint SpawnedOnTick { get; private set; }
@@ -168,7 +170,9 @@ public partial class GameActor : Node3D, IActor
         {
             _stateHistory[i] = new ObjectState();
         }
-	}
+
+        SetClientFocused(false);
+    }
 	
 	public void KableSetup(KableId connectionId)
 	{
@@ -368,6 +372,28 @@ public partial class GameActor : Node3D, IActor
 	}
 
 	/// <summary>
+	/// Syncs rigid bodies with physics after its step, re-records tick with the result.
+	/// Replay reads physics directly, flushing would fire area/contact callbacks again.
+	/// </summary>
+	internal void HandlePhysicsStepped(uint tick, bool isReconciliation)
+	{
+		if (RigidBody is null || Destroyed || !Core.Network.FinishedInitialSync)
+			return;
+
+		if (isReconciliation)
+		{
+			Rid body = RigidBody.GetRid();
+			RigidBody.GlobalTransform = PhysicsServer3D.BodyGetState(body, PhysicsServer3D.BodyState.Transform).AsTransform3D();
+			RigidBody.LinearVelocity = PhysicsServer3D.BodyGetState(body, PhysicsServer3D.BodyState.LinearVelocity).AsVector3();
+			RigidBody.AngularVelocity = PhysicsServer3D.BodyGetState(body, PhysicsServer3D.BodyState.AngularVelocity).AsVector3();
+		}
+
+		RigidBody.ForceUpdateTransform();
+		base.GlobalTransform = RigidBody.GlobalTransform;
+		RecordState(tick);
+	}
+
+	/// <summary>
 	///     MoveAndSlide over a fixed delta. Godot uses the render frame delta outside physics frames (net ticks run in _Process),
 	///     so velocity is scaled to cancel it out, then restored.
 	/// </summary>
@@ -519,6 +545,9 @@ public partial class GameActor : Node3D, IActor
         GlobalRotation = state.ReadVector3();
         Velocity = state.ReadVector3();
         AngularVelocity = state.ReadVector3();
+        RigidBody?.ForceUpdateTransform();
+        if (PhysicsBody is not null)
+            base.GlobalTransform = PhysicsBody.GlobalTransform;
 
 		Inputs.MoveInput = state.ReadVector2();
 		Inputs.LookInput = state.ReadVector2();
@@ -559,6 +588,14 @@ public partial class GameActor : Node3D, IActor
 		ObjectState state = GetHistoricState(targetTick);
 		if (state.NetworkTick == targetTick)
 			SetCurrentState(state);
+	}
+
+	/// <summary>
+	/// Reports net reconciliation moved this actor. Offsets lead from corrected transform back to old one.
+	/// </summary>
+	internal void NotifyTransformCorrected(Vector3 positionOffset, Quaternion rotationOffset)
+	{
+		TransformCorrected?.Invoke(positionOffset, rotationOffset);
 	}
 
 	public void TakeDamage(float amount, IKableObject? source)
@@ -605,7 +642,20 @@ public partial class GameActor : Node3D, IActor
 	/// <summary>Max position difference (in meters) between a server state and our prediction before re-simulating</summary>
 	public const float ReconciliationTolerance = 0.1f;
 
-    public virtual bool CheckNeedsNetReconciliation(ObjectState referenceState) => false;
+    /// <summary>
+    /// True if server state disagrees with our prediction. Only rigid bodies by default.
+    /// </summary>
+    public virtual bool CheckNeedsNetReconciliation(ObjectState referenceState)
+    {
+        if (IsServer || RigidBody is null)
+            return false;
+
+        ObjectState? historicState = GetHistoricState(referenceState.NetworkTick);
+        if (historicState?.NetworkTick != referenceState.NetworkTick)
+            return true;
+
+        return !Vector3.IsEqualApprox(referenceState.PeekVector3AtIndex(0), historicState.PeekVector3AtIndex(0), ReconciliationTolerance);
+    }
 
 	/// <summary>Max stat difference between a server state and our prediction before re-simulating</summary>
 	public const float StatReconciliationTolerance = 0.01f;

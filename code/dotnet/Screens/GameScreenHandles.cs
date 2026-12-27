@@ -14,17 +14,21 @@ public partial class GameScreenHandles : Node
     [Export]
     public Control JoinGameScreenHandle { get; private set; } = null!;
 
+    [Export]
+    public Control LoadingScreenHandle { get; private set; } = null!;
+
     public void HideAll()
     {
         MainMenuScreenHandle.Hide();
         OptionsScreenHandle.Hide();
         JoinGameScreenHandle.Hide();
+        LoadingScreenHandle.Hide();
     }
 
-    public override void _Input(InputEvent @event)
+    public override void _UnhandledInput(InputEvent @event)
     {
-        base._UnhandledKeyInput(@event);
-        if (Input.IsActionJustPressedByEvent(ActionName.Pause.ToActionString(), @event))
+        base._UnhandledInput(@event);
+        if (Input.IsActionJustPressedByEvent("pause_game", @event))
         {
             Input.MouseMode = Input.MouseMode == Input.MouseModeEnum.Captured ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
         }

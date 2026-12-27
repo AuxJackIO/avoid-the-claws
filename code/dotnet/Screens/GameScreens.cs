@@ -23,9 +23,16 @@ public partial class GameScreens : Node, IService
         Layers.ScreensLayer.Show();
         Handles.MainMenuScreenHandle.Show();
     }
+
+    public void DisplayMainOptionsScreen()
+    {
+        HideAll();
+        Layers.ScreensLayer.Show();
+        Handles.OptionsScreenHandle.Show();
+    }
     public void DisplayLoadingScreen()
     {
         HideAll();
-        Layers.SystemsLayer.Show();
+        Handles.LoadingScreenHandle.Show();
     }
 }

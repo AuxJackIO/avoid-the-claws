@@ -1,5 +1,8 @@
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
+using AvoidClaws.Actors;
+using AvoidClaws.Controllers;
 using AvoidClaws.Controllers.Content;
 using AvoidClaws.Data.State;
 using Godot;
@@ -12,6 +15,7 @@ public class MovementReplicationTest : NetworkTest
     private const float MinMoveDistance = 0.5f;
     private const float PositionTolerance = 0.25f;
     private const int MaxReconciliationsWhileWalking = 10;
+    private const int MinRemoteInputUpdatesPerSecond = 30;
 
     public override async Task RunServer(TestContext ctx) => await Run(ctx);
 
@@ -26,6 +30,7 @@ public class MovementReplicationTest : NetworkTest
         await ctx.WaitUntilAtRest(() => mover.GlobalPosition, "client0 actor (after spawning)");
         await ctx.Barrier("settled");
         Vector3 start = mover.GlobalPosition;
+        int clockResetsBefore = Core.Network.ClockResetCount;
 
         if (ctx.ClientIndex == 0)
         {
@@ -45,6 +50,12 @@ public class MovementReplicationTest : NetworkTest
             // Server applies our inputs on the ticks we predicted them for, so predictions should rarely be wrong
             TestContext.Assert(reconciliations <= MaxReconciliationsWhileWalking, $"{reconciliations} reconciliations while walking (max {MaxReconciliationsWhileWalking}), client-side prediction keeps disagreeing with the server");
         }
+        else
+        {
+            await AssertRemoteInputsKeepUpdating(ctx, mover);
+        }
+
+        TestContext.AssertEqual(clockResetsBefore, Core.Network.ClockResetCount, "clock hard resets while walking");
 
         await ctx.Barrier("moved");
         await ctx.WaitUntilAtRest(() => mover.GlobalPosition, "client0 actor (after walking)");
@@ -64,5 +75,29 @@ public class MovementReplicationTest : NetworkTest
             Vector3 other = await ctx.WaitForSharedVector3("end", role);
             TestContext.AssertNear(other, end, PositionTolerance, $"client0 actor position here vs on '{role}'");
         }
+    }
+
+    /// <summary>
+    /// Asserts mover's inputs arrive continuously, not just with periodic state broadcasts
+    /// </summary>
+    private async Task AssertRemoteInputsKeepUpdating(TestContext ctx, IActor mover)
+    {
+        BlankController? controller = Core.World.Controllers.SpawnedControllers.OfType<BlankController>().FirstOrDefault(x => x.AuthorityConnectionId == mover.AuthorityConnectionId);
+        TestContext.Assert(controller != null, "no controller for client0");
+
+        int updates = 0;
+        uint lastTick = controller!.LatestRemoteInputTick;
+        Stopwatch elapsed = Stopwatch.StartNew();
+        while (elapsed.Elapsed.TotalSeconds < 1d)
+        {
+            await ctx.NextFrame();
+            if (controller.LatestRemoteInputTick == lastTick)
+                continue;
+            lastTick = controller.LatestRemoteInputTick;
+            updates++;
+        }
+
+        ctx.Log($"Remote input updates in 1s: {updates}");
+        TestContext.Assert(updates >= MinRemoteInputUpdatesPerSecond, $"only {updates} remote input updates in 1s (min {MinRemoteInputUpdatesPerSecond})");
     }
 }
