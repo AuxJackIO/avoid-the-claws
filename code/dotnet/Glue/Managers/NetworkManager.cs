@@ -148,7 +148,7 @@ public partial class NetworkManager : Node, IService
 		MyConnectionId = KableConnectionId.Empty;
 	}
 
-	public void DisconnectNetwork(string reason = "Unknown fatal connection error.")
+	public void DisconnectNetwork(string reason = "Unknown connection fault.")
 	{
         Log.LogWarning("Disconnected from network: {Reason}", reason);
         

@@ -23,7 +23,7 @@ public class ClientDisconnectTest : NetworkTest
 
         if (ctx.ClientIndex == leaverIndex)
         {
-            Core.Network.DisconnectNetwork(null);
+            Core.Network.DisconnectNetwork();
             return;
         }
 

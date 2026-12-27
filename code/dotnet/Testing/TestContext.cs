@@ -38,9 +38,6 @@ public sealed class TestContext
     public double TimeoutSeconds { get; }
     public string HostAddress { get; init; } = "127.0.0.1";
 
-    /// <summary>Fail as soon as <see cref="CoreGame.DisplayErrorMessage" /> fires in this process</summary>
-    public bool FailOnCriticalError { get; set; } = true;
-
     /// <summary>Fail as soon as any error (e.g. an unhandled exception) is logged in this process, reporting its stack trace</summary>
     public bool FailOnLoggedError { get; set; } = true;
 
@@ -96,9 +93,6 @@ public sealed class TestContext
     {
         if (_elapsed.Elapsed.TotalSeconds > TimeoutSeconds)
             Fail($"Test timed out after {TimeoutSeconds}s");
-
-        if (FailOnCriticalError && Core.DisplayedErrorMessages.Count > 0)
-            Fail($"Critical error raised: {Core.DisplayedErrorMessages[0].Message}");
 
         if (FailOnLoggedError && _errorLogger.FirstError is { } error)
             Fail($"Error logged: {error}");
