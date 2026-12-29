@@ -10,7 +10,7 @@ properties, variables or attributes.
 - Do not retroactively remove previously existing & commited inline comments in codeblocks.
 - Do not remove previously existing or commited inline TODO comments(`// TODO:`).
 - Do not add any TODO comments yourself into pre-existing code files.
-- Be extremely concise when writing comments and sacrafice grammer for the sake of concision.
+- Be extremely concise when writing comments and sacrifice grammar for the sake of concision.
 - Always use the most reasonable explicit type when defining a variable; and never use the 'var' keyword.
 
 ## Godot Engine (Godot)

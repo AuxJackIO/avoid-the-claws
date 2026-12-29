@@ -8,6 +8,8 @@ assets/*
 !assets/fonts/
 
 addons/*
+!addons/godot-rapier3d
+!addons/godot-prototype-texture
 
 builds/*
 !builds/.gdignore
