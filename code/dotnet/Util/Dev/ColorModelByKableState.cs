@@ -26,9 +26,9 @@ public partial class ColorModelByKableState : MeshInstance3D
         if (_myRootGameObject is null)
             return;
         
-        if(_myRootGameObject.AuthorityConnectionId == KableConnectionId.Server)
+        if(_myRootGameObject.AuthorityConnection == KableConnection.Server)
             MaterialOverride = _serverMarkerMat;
-        else if(_myRootGameObject.AuthorityConnectionId == Core.Network.MyConnectionId)
+        else if(_myRootGameObject.AuthorityConnection == Core.Network.MyKableConnection)
             MaterialOverride = _clientMarkerMat;
         else
             MaterialOverride = _remoteMarkerMat;

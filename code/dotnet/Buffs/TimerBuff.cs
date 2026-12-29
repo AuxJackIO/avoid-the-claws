@@ -4,7 +4,7 @@ using Godot;
 
 namespace AvoidClaws.Buffs;
 
-public partial class TimerBuff : BaseBuff
+public partial class TimerBuff : Buff
 {
     [Export]
     public float SecondsToLive { get; protected set; } = 5f;

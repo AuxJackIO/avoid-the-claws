@@ -18,7 +18,7 @@ public class SpawnBuffPacketHandler : PacketHandler<SpawnBuffPacket>
         if (IsServer)
             return;
 
-        if (!packet.SpawnedBuffId.IsValid || Core.World.Buffs.CheckExists(packet.SpawnedBuffId))
+        if (!packet.SpawnedBuffId.IsValid || Core.World.BuffManager.CheckExists(packet.SpawnedBuffId))
             return;
 
         IActor? owner = Core.World.FindActorIncludingQueued(packet.OwnerActorId);
@@ -30,7 +30,7 @@ public class SpawnBuffPacketHandler : PacketHandler<SpawnBuffPacket>
         }
 
         IBuff buff = Core.World.SpawnPrefab<IBuff>(prefab, packet.SpawnedBuffId);
-        buff.SetKableAuthority(packet.AuthorityConnectionId);
+        buff.SetAuthorityConnection(packet.AuthorityConnection);
 
         // Before applying, so the buff attaches with the server's values
         buff.SetCurrentState(packet.State);

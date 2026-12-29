@@ -62,7 +62,7 @@ public class RigidBodySmoothingTest : NetworkTest
     private async Task<GameActor> WaitForRigidBody(TestContext ctx)
     {
         GameActor? ball = null;
-        await ctx.WaitUntil(() => (ball = Core.World.Actors.SpawnedActors.OfType<GameActor>().FirstOrDefault(x => x.RigidBody is not null)) != null, "rigid body actor exists");
+        await ctx.WaitUntil(() => (ball = Core.World.ActorManager.SpawnedActors.OfType<GameActor>().FirstOrDefault(x => x.RigidBody is not null)) != null, "rigid body actor exists");
         await ctx.WaitUntilAtRest(() => ball!.GlobalPosition, "ball (after spawning)");
         return ball!;
     }

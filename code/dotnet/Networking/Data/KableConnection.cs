@@ -1,5 +1,7 @@
 #region
 
+using System;
+using AvoidClaws.Glue.Managers;
 using LiteNetLib;
 using LiteNetLib.Utils;
 
@@ -7,30 +9,74 @@ using LiteNetLib.Utils;
 
 namespace AvoidClaws.Networking.Data;
 
-public class KableConnection(NetPeer netPeer, KableId kableId) : IKableObject
+/// <summary>
+///     Represents a network connection to a remote device. Instances with equal ids are equal.
+///     <see cref="NetPeer"/> is null when this machine has no direct link to that connection. This happens for client-side identification of other clients.
+/// </summary>
+public class KableConnection(NetPeer? netPeer, uint connectionId) : IEquatable<KableConnection>
 {
-    public int LastLatency { get; internal set; } = 0;
-    public NetPeer NetPeer { get; } = netPeer;
-    public KableId KableId { get; } = kableId;
-    public KableConnectionId AuthorityConnectionId => ConnectionId;
-    public KableConnectionId ConnectionId { get; private set; } = new(kableId.Id);
+    public static readonly KableConnection Empty = new(null, 0);
+    public static readonly KableConnection Server = new(null, 1);
+    public int? LastLatency { get; internal set; }
+    public NetPeer? NetPeer { get; private set; } = netPeer;
+    public KableConnectionId ConnectionId { get; } = new(connectionId);
+    public bool IsValid => ConnectionId.IsValid;
 
-    public bool ReconciliationMode => false;
-
-    public uint SpawnedOnTick { get; }
-
-    public void SetConnectionId(KableConnectionId connectionId)
+    /// <summary>
+    ///     Returns a connection with the given id. Only allocates if it's neither well-known nor the provided 'current' one.
+    /// </summary>
+    public static KableConnection ResolveReference(uint connectionId, KableConnection current)
     {
-        ConnectionId = connectionId;
+        if (connectionId == Empty.ConnectionId.Id)
+            return Empty;
+        if (connectionId == Server.ConnectionId.Id)
+            return Server;
+
+        return current.ConnectionId.Id == connectionId ? current : new KableConnection(null, connectionId);
     }
 
-    public void KableSetup(KableId kableId)
+    internal void SetNetPeer(NetPeer? peer)
     {
+        NetPeer = peer;
     }
 
-
-    public void SendPacket(NetDataWriter writer, DeliveryMethod deliveryMethod)
+    /// <summary>
+    ///     <para>[!] INTERNAL SYSTEMS USE ONLY [!]</para>
+    ///     Does nothing without a <see cref="NetPeer"/> reference. Always send through <see cref="NetworkManager"/> methods instead,
+    ///     as it always finds the proper reference.
+    /// </summary>
+    internal void SendPacket(NetDataWriter writer, DeliveryMethod deliveryMethod)
     {
         NetPeer?.Send(writer, deliveryMethod);
+    }
+
+    public bool Equals(KableConnection? other)
+    {
+        return other is not null && ConnectionId.Id == other.ConnectionId.Id;
+    }
+
+    public override bool Equals(object? obj)
+    {
+        return Equals(obj as KableConnection);
+    }
+
+    public override int GetHashCode()
+    {
+        return ConnectionId.Id.GetHashCode();
+    }
+
+    public static bool operator ==(KableConnection? left, KableConnection? right)
+    {
+        return left?.Equals(right) ?? right is null;
+    }
+
+    public static bool operator !=(KableConnection? left, KableConnection? right)
+    {
+        return !(left == right);
+    }
+
+    public override string ToString()
+    {
+        return ConnectionId.ToString();
     }
 }

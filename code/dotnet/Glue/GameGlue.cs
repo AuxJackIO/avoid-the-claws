@@ -7,6 +7,9 @@ using Godot;
 
 namespace AvoidClaws.Glue;
 
+/// <summary>
+///     Represents any specific & unique global code that is needed to "glue" the core architecture together for this specific game
+/// </summary>
 public partial class GameGlue : Node
 {
     [Inject]

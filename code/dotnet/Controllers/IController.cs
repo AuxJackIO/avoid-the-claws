@@ -10,9 +10,18 @@ namespace AvoidClaws.Controllers;
 
 public interface IController : IGameObject
 {
+    /// <summary>
+    ///     Attaches this controller to a provided GameActor
+    /// </summary>
     public void Attach(IActor actor);
+    /// <summary>
+    ///     Detaches this controller from the provided GameActor
+    /// </summary>
     public void Detach(IActor actor);
 
+    /// <summary>
+    ///     List of all <see cref="IActor"/> this controller is attached to.
+    /// </summary>
     public IReadOnlyList<IActor>? GetAttachments();
 
     /// <summary>

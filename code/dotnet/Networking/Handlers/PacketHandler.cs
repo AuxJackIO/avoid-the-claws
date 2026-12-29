@@ -1,9 +1,11 @@
 #region
 
 using System;
+using AvoidClaws.Glue.Managers;
 using AvoidClaws.Networking.Data;
 using AvoidClaws.Networking.Packets;
 using AvoidClaws.Services;
+using Godot;
 using LiteNetLib.Utils;
 using Microsoft.Extensions.Logging;
 
@@ -11,6 +13,11 @@ using Microsoft.Extensions.Logging;
 
 namespace AvoidClaws.Networking.Handlers;
 
+/// <summary>
+///     Represents a registered packet handler. Automatically found and registered by <see cref="PacketHandlersManager"/>, and
+///     then the matching packets <see cref="ProcessPacket"/> method is called automatically by the networking system(s) as needed.
+///     The packet is reused: never keep it, its states or its lists after <see cref="Handle"/> returns, copy instead.
+/// </summary>
 public abstract class PacketHandler<TPacketType> : IPacketHandler where TPacketType : IGamePacket, new()
 {
     [Inject]
@@ -24,12 +31,12 @@ public abstract class PacketHandler<TPacketType> : IPacketHandler where TPacketT
 
     public Type PacketType => typeof(TPacketType);
 
+    private readonly TPacketType _reusablePacket = new();
+
     public void ProcessPacket(NetDataReader reader, uint tick, KableConnection source)
     {
-        // Not reused between packets, handlers hand the packet's (mutable) ids over to spawned objects
-        TPacketType packet = new();
-        packet.Deserialize(reader);
-        Handle(packet, tick, source);
+        _reusablePacket.Deserialize(reader);
+        Handle(_reusablePacket, tick, source);
     }
 
     protected virtual void Handle(TPacketType packet, uint tick, KableConnection source)

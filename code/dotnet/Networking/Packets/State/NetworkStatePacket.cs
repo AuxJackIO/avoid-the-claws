@@ -18,6 +18,8 @@ public record NetworkStatePacket : IGamePacket
 
     public void Deserialize(NetDataReader reader)
     {
-        State = reader.Get<NetworkState>();
+        NetworkState state = State;
+        state.Deserialize(reader);
+        State = state;
     }
 }

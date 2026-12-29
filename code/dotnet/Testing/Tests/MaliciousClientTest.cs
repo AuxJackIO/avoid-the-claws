@@ -42,10 +42,10 @@ public class MaliciousClientTest : NetworkTest
     private bool IsAttacker(TestContext ctx) => ctx.ClientIndex == AttackerIndex(ctx);
 
     // Resolved on every role during setup
-    private KableId _victimActor = null!, _victimController = null!;
-    private KableId _hostActor = null!, _hostController = null!;
-    private KableId _npcActor = null!, _npcController = null!;
-    private KableId _attackerActor = null!, _attackerController = null!;
+    private KableId _victimActor, _victimController;
+    private KableId _hostActor, _hostController;
+    private KableId _npcActor, _npcController;
+    private KableId _attackerActor, _attackerController;
 
     private Baseline _baseline = null!;
 
@@ -68,12 +68,12 @@ public class MaliciousClientTest : NetworkTest
             var npcController = Core.World.MapObjects.Values.OfType<IController>().Single();
             npcController.Attach(npcActor);
 
-            ctx.Share("victim_controller", ControllerOf(victimActor).KableId.Id.ToString());
-            ctx.Share("attacker_controller", ControllerOf(attackerActor).KableId.Id.ToString());
-            ctx.Share("host_actor", ActorOwnedBy(Core.Network.MyConnectionId)!.KableId.Id.ToString());
-            ctx.Share("host_controller", Core.World.Controllers.SpawnedControllers.OfType<PlayerController>().Single().KableId.Id.ToString());
-            ctx.Share("npc_actor", npcActor.KableId.Id.ToString());
-            ctx.Share("npc_controller", npcController.KableId.Id.ToString());
+            ctx.Share("victim_controller", ControllerOf(victimActor).KableId.RawId.ToString());
+            ctx.Share("attacker_controller", ControllerOf(attackerActor).KableId.RawId.ToString());
+            ctx.Share("host_actor", ActorOwnedBy(Core.Network.MyKableConnection.ConnectionId)!.KableId.RawId.ToString());
+            ctx.Share("host_controller", Core.World.ControllerManager.SpawnedControllers.OfType<PlayerController>().Single().KableId.RawId.ToString());
+            ctx.Share("npc_actor", npcActor.KableId.RawId.ToString());
+            ctx.Share("npc_controller", npcController.KableId.RawId.ToString());
         }
 
         _victimController = await SharedId(ctx, "victim_controller");
@@ -86,7 +86,7 @@ public class MaliciousClientTest : NetworkTest
         // Modded clients don't run their PlayerController; also keeps real (zero) inputs from racing the crafted ones
         if (ctx.ClientIndex == 0 || IsAttacker(ctx))
         {
-            var local = Core.World.Controllers.SpawnedControllers.OfType<PlayerController>().Single();
+            var local = Core.World.ControllerManager.SpawnedControllers.OfType<PlayerController>().Single();
             Core.World.DestroyObject(local.KableId);
         }
 
@@ -173,7 +173,7 @@ public class MaliciousClientTest : NetworkTest
         (
             new ControllerInputsPacket
             {
-                ControllerKableId = new KableId(controller.Id),
+                ControllerKableId = new KableId(controller.RawId),
                 Inputs = new ControllerInputs { NetworkTick = tick, MoveInput = move }
             }
         );
@@ -182,7 +182,7 @@ public class MaliciousClientTest : NetworkTest
     private void SendSpoofedServerPackets(TestContext ctx)
     {
         foreach (KableId target in new[] { _victimActor, _victimController, _npcActor })
-            Send(new DestroyObjectPacket { TargetObjectId = new KableId(target.Id) });
+            Send(new DestroyObjectPacket { TargetObjectId = new KableId(target.RawId) });
 
         // Overwrite the victim's position with a state built from our own (moved) copy
         if (Core.World.GetGameObject(_victimActor) is IActor victimCopy)
@@ -196,7 +196,6 @@ public class MaliciousClientTest : NetworkTest
                     {
                         NetworkTick = Core.Network.CurrentTick,
                         FinishedInitialSync = true,
-                        ServerKableId = KableConnectionId.Server,
                         ObjectStates = [victimCopy.GetCurrentState(Core.Network.CurrentTick)]
                     }
                 }
@@ -208,8 +207,8 @@ public class MaliciousClientTest : NetworkTest
             new SpawnBuffPacket
             {
                 SpawnedBuffId = Core.GenerateUniqueKableId(),
-                OwnerActorId = new KableId(_victimActor.Id),
-                AuthorityConnectionId = Core.Network.MyConnectionId,
+                OwnerActorId = new KableId(_victimActor.RawId),
+                AuthorityConnection = Core.Network.MyKableConnection,
                 BuffRegistryIndex = Core.Resources.GetBuffIndexFromPackedScene(Core.Resources.BuffPrefabs.SpeedBuffPrefab),
                 // A valid TimerBuff state (expiry tick), as a modded client would craft it
                 State = TimerBuffState(Core.Network.CurrentTick + 10 * NetworkManager.NetworkTicksPerSecond)
@@ -220,7 +219,7 @@ public class MaliciousClientTest : NetworkTest
             new SpawnActorPacket
             {
                 ActorId = Core.GenerateUniqueKableId(),
-                AuthorityConnectionId = Core.Network.MyConnectionId,
+                AuthorityConnection = Core.Network.MyKableConnection,
                 ActorRegistryIndex = Core.Resources.GetActorIndexFromPackedScene(Core.Resources.ActorPrefabs.PlayerActorPrefab),
             }
         );
@@ -229,11 +228,11 @@ public class MaliciousClientTest : NetworkTest
             new SpawnControllerPacket
             {
                 SpawnedObjectId = Core.GenerateUniqueKableId(),
-                AuthorityConnectionId = Core.Network.MyConnectionId,
+                AuthorityConnection = Core.Network.MyKableConnection,
                 ControllerRegistryIndex = Core.Resources.GetControllerIndexFromPackedScene(Core.Resources.ControllerPrefabs.PlayerControllerPrefab),
             }
         );
-        Send(new NetworkInitPacket { AssignedConnectionId = Core.Network.MyConnectionId, ServerConnectionId = Core.Network.MyConnectionId });
+        Send(new NetworkInitPacket { AssignedConnection = Core.Network.MyKableConnection });
         Send(new MapSyncPacket { MapResourcePath = "res://maps/dev/dev_map.tscn", MapObjectsChecksum = 1, AliveMapObjectIds = [] });
 
         ctx.Log("Sent spoofed server-only packets");
@@ -266,8 +265,8 @@ public class MaliciousClientTest : NetworkTest
             TestContext.AssertNear(_baseline.Positions[label], ActorPosition(id, label), UnchangedTolerance, $"{label} position {when}");
         }
 
-        TestContext.AssertEqual(_baseline.Actors, Core.World.Actors.SpawnedActors.Count, $"actor count {when}");
-        TestContext.AssertEqual(_baseline.Controllers, Core.World.Controllers.SpawnedControllers.Count, $"controller count {when}");
+        TestContext.AssertEqual(_baseline.Actors, Core.World.ActorManager.SpawnedActors.Count, $"actor count {when}");
+        TestContext.AssertEqual(_baseline.Controllers, Core.World.ControllerManager.SpawnedControllers.Count, $"controller count {when}");
 
         var victim = (IActor)Core.World.GetGameObject(_victimActor)!;
         TestContext.Assert(!victim.GetBuffs().OfType<SpeedBuff>().Any(), $"victim actor got a SpeedBuff {when}");
@@ -290,8 +289,8 @@ public class MaliciousClientTest : NetworkTest
         return new Baseline
         (
             TargetActors().ToDictionary(x => x.Label, x => ActorPosition(x.Id, x.Label)),
-            Core.World.Actors.SpawnedActors.Count,
-            Core.World.Controllers.SpawnedControllers.Count,
+            Core.World.ActorManager.SpawnedActors.Count,
+            Core.World.ControllerManager.SpawnedControllers.Count,
             TakeAuthorities()
         );
     }
@@ -302,12 +301,12 @@ public class MaliciousClientTest : NetworkTest
         foreach (var (label, id) in TargetActors().Append(("npc controller", _npcController)))
         {
             if (Core.World.GetGameObject(id) is { } gameObject)
-                result[label] = gameObject.AuthorityConnectionId.Id;
+                result[label] = gameObject.AuthorityConnection.ConnectionId.Id;
         }
 
         // The victim's own client destroyed its local copy of its controller
         if (Core.World.GetGameObject(_victimController) is { } victimController)
-            result["victim controller"] = victimController.AuthorityConnectionId.Id;
+            result["victim controller"] = victimController.AuthorityConnection.ConnectionId.Id;
 
         return result;
     }
@@ -323,7 +322,7 @@ public class MaliciousClientTest : NetworkTest
 
     private IController ControllerOf(IActor actor)
     {
-        return Core.World.Controllers.SpawnedControllers.Single(x => x.GetAttachments()?.Contains(actor) == true);
+        return Core.World.ControllerManager.SpawnedControllers.Single(x => x.GetAttachments()?.Contains(actor) == true);
     }
 
     private static async Task<KableId> SharedId(TestContext ctx, string key)

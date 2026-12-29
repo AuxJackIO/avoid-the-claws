@@ -1,6 +1,7 @@
 #region
 
 using AvoidClaws.Data.State;
+using AvoidClaws.Extensions;
 using AvoidClaws.Networking.Data;
 using LiteNetLib.Utils;
 
@@ -10,7 +11,7 @@ namespace AvoidClaws.Networking.Packets.State;
 
 public record ControllerInputsPacket : IGamePacket
 {
-    public KableId ControllerKableId { get; set; } = new(0);
+    public KableId ControllerKableId { get; set; }
     public ControllerInputs Inputs { get; set; } = new();
 
     public void Serialize(NetDataWriter writer)
@@ -20,7 +21,7 @@ public record ControllerInputsPacket : IGamePacket
     }
     public void Deserialize(NetDataReader reader)
     {
-        ControllerKableId.SetKableId(reader.GetUInt());
+        ControllerKableId = new KableId(reader.GetUInt());
         Inputs = reader.Get<ControllerInputs>();
     }
 }

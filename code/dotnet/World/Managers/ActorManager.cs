@@ -23,7 +23,8 @@ public partial class ActorManager : Node, IService
     private Node _actorsRoot = null!;
 
     private readonly Dictionary<KableId, IActor> _spawnedActors = new();
-    public ReadOnlyCollection<IActor> SpawnedActors => _spawnedActors.Values.ToList().AsReadOnly();
+    private ReadOnlyCollection<IActor>? _spawnedActorsSnapshot;
+    public ReadOnlyCollection<IActor> SpawnedActors => _spawnedActorsSnapshot ??= _spawnedActors.Values.ToList().AsReadOnly();
 
     private readonly ActorSpawnedEvent _actorSpawnedEventReusable = new();
 
@@ -34,6 +35,7 @@ public partial class ActorManager : Node, IService
         
         nodeObject.Reparent(_actorsRoot);
         _spawnedActors.TryAdd(actor.KableId, actor);
+        _spawnedActorsSnapshot = null;
         _actorSpawnedEventReusable.Actor = actor;
         Core.EventBus.Publish(_actorSpawnedEventReusable);
     }
@@ -41,24 +43,25 @@ public partial class ActorManager : Node, IService
     internal void HandleOutgoingActor(IActor actor, uint tick)
     {
         _spawnedActors.Remove(actor.KableId);
+        _spawnedActorsSnapshot = null;
     }
 
     public IActor? GetById(KableId kableId)
     {
-        return (IActor?)_spawnedActors.FirstOrDefault(x => x.Key == kableId).Value;
+        return _spawnedActors.GetValueOrDefault(kableId);
     }
     public IActor? GetById(uint rawKableId)
     {
-        return (IActor?)_spawnedActors.FirstOrDefault(x => x.Key.Id == rawKableId).Value;
+        return GetById(new KableId(rawKableId));
     }
 
     public bool CheckExists(KableId kableId)
     {
-        return CheckExists(kableId.Id);
+        return _spawnedActors.ContainsKey(kableId);
     }
 
     public bool CheckExists(uint rawKableId)
     {
-        return _spawnedActors.Any(x => x.Key.Id == rawKableId);
+        return CheckExists(new KableId(rawKableId));
     }
 }

@@ -16,7 +16,8 @@ using Godot;
 namespace AvoidClaws.Controllers;
 
 /// <summary>
-/// Controller base class with always zero'd inputs
+///     Serves as an API for inputs(either player inputs or NPC/AI inputs) that are forwarded onto any actors
+///     that controller is attached to. 
 /// </summary>
 public partial class BlankController : Node, IController
 {
@@ -28,12 +29,12 @@ public partial class BlankController : Node, IController
     private readonly List<uint> _reusableUIntList = new();
 
     public KableId KableId { get; private set; }
-    public KableConnectionId AuthorityConnectionId { get; private set; }
+    public KableConnection AuthorityConnection { get; private set; } = KableConnection.Empty;
     public uint SpawnedOnTick { get; private set; }
     public bool IsRuntimeSpawned { get; set; } = false;
     private byte _attackInputsPacked;
     private byte _actionInputsPacked;
-    protected ObjectState[] _stateHistory = new ObjectState[NetworkManager.MaxTickSequence];
+    protected ObjectState?[] _stateHistory = new ObjectState?[NetworkManager.MaxTickSequence];
     protected ControllerInputs Inputs;
 
     /// <summary>
@@ -60,10 +61,6 @@ public partial class BlankController : Node, IController
     public void Spawned(uint spawnedTick)
     {
         SpawnedOnTick = spawnedTick;
-        for (int i = 0; i < _stateHistory.Length; i++)
-        {
-            _stateHistory[i] = new ObjectState();
-        }
     }
 
     public virtual void Start(uint tick)
@@ -78,16 +75,16 @@ public partial class BlankController : Node, IController
     
 
 
-    public void KableSetup(KableId kableId)
+    public void SetKableId(KableId kableId)
     {
         KableId = kableId;
         ControllerInputsPacketReusable.ControllerKableId = kableId;
         KableSetupCustom(kableId);
     }
 
-    public void SetKableAuthority(KableConnectionId connectionId)
+    public void SetAuthorityConnection(KableConnection connectionId)
     {
-        AuthorityConnectionId = connectionId;
+        AuthorityConnection = connectionId;
     }
 
     public ObjectState GetCurrentState(uint currentTick)
@@ -95,7 +92,7 @@ public partial class BlankController : Node, IController
         _stateCache.ResetCustoms();
         _stateCache.NetworkTick = currentTick;
         _stateCache.ObjectId = KableId;
-        _stateCache.AuthorityConnectionId = AuthorityConnectionId;
+        _stateCache.AuthorityConnection = AuthorityConnection;
 
         _stateCache.Put(Inputs.MoveInput);
         _stateCache.Put(Inputs.LookInput);
@@ -105,7 +102,7 @@ public partial class BlankController : Node, IController
         _stateCache.Put((uint)_attachedActors.Count);
         foreach (IActor actor in _attachedActors)
         {
-            _stateCache.Put(actor.KableId.Id);
+            _stateCache.Put(actor.KableId.RawId);
         }
 
         return _stateCache;
@@ -120,7 +117,7 @@ public partial class BlankController : Node, IController
     private void ApplyState(in ObjectState state, bool applyInputs)
     {
         state.ResetReadPositions();
-        AuthorityConnectionId = state.AuthorityConnectionId;
+        AuthorityConnection = state.AuthorityConnection;
 
         Vector2 moveInput = state.ReadVector2();
         Vector2 lookInput = state.ReadVector2();
@@ -151,7 +148,7 @@ public partial class BlankController : Node, IController
 
         foreach (IActor attachedActor in _attachedActors)
         {
-            currentHash.Add(attachedActor.KableId.Id);
+            currentHash.Add(attachedActor.KableId.RawId);
         }
 
         if (stateHash.ToHashCode() != currentHash.ToHashCode())
@@ -159,7 +156,7 @@ public partial class BlankController : Node, IController
             _attachedActors.Clear();
             foreach (uint actorToAttachId in _reusableUIntList)
             {
-                IActor? foundActor = Core.World.Actors.GetById(actorToAttachId);
+                IActor? foundActor = Core.World.ActorManager.GetById(actorToAttachId);
                 if (foundActor != null)
                     Attach(foundActor);
             }
@@ -172,13 +169,13 @@ public partial class BlankController : Node, IController
         if (IsServer)
             throw new InvalidOperationException();
 
-        _stateHistory[state.NetworkTick % NetworkManager.MaxTickSequence] = state;
+        (_stateHistory[state.NetworkTick % NetworkManager.MaxTickSequence] ??= new ObjectState()).CopyFrom(state);
         
-        AuthorityConnectionId = state.AuthorityConnectionId;
+        AuthorityConnection = state.AuthorityConnection;
         ApplyState(state, !IsLogicAuthority() && state.NetworkTick >= _latestAppliedRemoteInputTick);
     }
 
-    public ObjectState GetHistoricState(uint targetTick)
+    public ObjectState? GetHistoricState(uint targetTick)
     {
         return _stateHistory[targetTick % NetworkManager.MaxTickSequence];
     }
@@ -203,8 +200,6 @@ public partial class BlankController : Node, IController
     {
         if (Destroyed || !Core.Network.FinishedInitialSync)
             return;
-        if(OS.HasFeature("debug"))
-            EditorDescription = GetDebugString();
 
         HandleNetTickCustom(tick);
 
@@ -227,14 +222,14 @@ public partial class BlankController : Node, IController
             }
 
             ControllerInputsPacketReusable.Inputs = Inputs with { NetworkTick = tick };
-            Core.Network.SendToAllReliableUnordered(ControllerInputsPacketReusable, AuthorityConnectionId);
+            Core.Network.SendToAllReliableUnordered(ControllerInputsPacketReusable, AuthorityConnection);
         }
 
-        _attachedActors.ForEach(x => x.SetInputs(Inputs));
+        _attachedActors.ForEach(x => x.ApplyControllerInputs(Inputs));
 
         if (IsServer)
         {
-            _stateHistory[tick % NetworkManager.MaxTickSequence] = GetCurrentState(tick);
+            (_stateHistory[tick % NetworkManager.MaxTickSequence] ??= new ObjectState()).CopyFrom(GetCurrentState(tick));
         }
     }
 
@@ -277,11 +272,11 @@ public partial class BlankController : Node, IController
         if (Destroyed || !Core.Network.FinishedInitialSync)
             return;
 
-        // Remote controllers keep the server's latest known inputs, our own replay what we actually pressed back then
+        // Remotely owned controllers keep the server's latest known inputs, controllers we own replay what we actually pressed historically.
         if (TryGetInputsForTick(tick, out ControllerInputs recordedInputs))
             Inputs = recordedInputs;
 
-        _attachedActors.ForEach(x => x.SetInputs(Inputs));
+        _attachedActors.ForEach(x => x.ApplyControllerInputs(Inputs));
     }
 
     private bool TryGetInputsForTick(uint tick, out ControllerInputs inputs)
@@ -302,15 +297,15 @@ public partial class BlankController : Node, IController
     
     public bool IsLogicAuthority()
     {
-        return AuthorityConnectionId == Core.Network.MyConnectionId;
+        return AuthorityConnection == Core.Network.MyKableConnection;
     }
 
     public string GetDebugString()
     {
         _debugStringBuilder.Clear();
         _debugStringBuilder.Append("[DEBUG]\n");
-        _debugStringBuilder.Append($"KableId={KableId.Id}\n");
-        _debugStringBuilder.Append($"AuthorityConnId={AuthorityConnectionId.Id}\n");
+        _debugStringBuilder.Append($"KableId={KableId.RawId}\n");
+        _debugStringBuilder.Append($"AuthorityConnId={AuthorityConnection}\n");
         _debugStringBuilder.Append("---\n");
 
         _debugStringBuilder.Append($"LookInput={Inputs.LookInput.ToString()}\n");

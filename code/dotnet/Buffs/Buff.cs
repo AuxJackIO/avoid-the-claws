@@ -10,7 +10,10 @@ using Godot;
 
 namespace AvoidClaws.Buffs;
 
-public abstract partial class BaseBuff : Node, IBuff
+/// <summary>
+///     Buffs are for any changes you want to make to an actors stats/abilities during gameplay events(speed buff, power-up, etc.)
+/// </summary>
+public abstract partial class Buff : Node, IBuff
 {
     [Inject]
     public CoreGame Core { get; } = null!;
@@ -28,15 +31,13 @@ public abstract partial class BaseBuff : Node, IBuff
     protected bool IsClient => Core.Network.IsClient;
     protected bool IsServer => Core.Network.IsServer;
 
-    protected bool ReconciliationMode => ParentActor?.ReconciliationMode ?? false;
-
     private readonly ObjectState _stateCache = new();
     
-    private readonly ObjectState[] _stateHistory = new ObjectState[NetworkManager.MaxTickSequence];
-    public KableConnectionId AuthorityConnectionId { get; private set; } = KableConnectionId.Server;
+    private readonly ObjectState?[] _stateHistory = new ObjectState?[NetworkManager.MaxTickSequence];
+    public KableConnection AuthorityConnection { get; private set; } = KableConnection.Server;
 
     
-    public void KableSetup(KableId kableId)
+    public void SetKableId(KableId kableId)
     {
         KableId = kableId;
     }
@@ -44,10 +45,6 @@ public abstract partial class BaseBuff : Node, IBuff
     public virtual void Spawned(uint spawnedTick)
     {
         SpawnedOnTick = spawnedTick;
-        for (int i = 0; i < _stateHistory.Length; i++)
-        {
-            _stateHistory[i] = new ObjectState();
-        }
     }
 
     public virtual void Start(uint tick)
@@ -76,7 +73,7 @@ public abstract partial class BaseBuff : Node, IBuff
     {
         target.ResetCustoms();
         target.ObjectId = KableId;
-        target.AuthorityConnectionId = AuthorityConnectionId;
+        target.AuthorityConnection = AuthorityConnection;
         target.NetworkTick = currentTick;
 
         GetCurrentStateCustom(target);
@@ -91,7 +88,7 @@ public abstract partial class BaseBuff : Node, IBuff
     public void SetCurrentState(in ObjectState state)
     {
         state.ResetReadPositions();
-        AuthorityConnectionId = state.AuthorityConnectionId;
+        AuthorityConnection = state.AuthorityConnection;
         
         SetCurrentStateCustom(state);
     }
@@ -100,22 +97,24 @@ public abstract partial class BaseBuff : Node, IBuff
         if (IsServer)
             throw new InvalidOperationException();
 
-        _stateHistory[state.NetworkTick % NetworkManager.MaxTickSequence] = state;
+        (_stateHistory[state.NetworkTick % NetworkManager.MaxTickSequence] ??= new ObjectState()).CopyFrom(state);
     }
 
-    public ObjectState GetHistoricState(uint targetTick)
+    public ObjectState? GetHistoricState(uint targetTick)
     {
         return _stateHistory[targetTick % NetworkManager.MaxTickSequence];
     }
 
     public void RewindToTick(uint targetTick)
     {
-        SetCurrentState(GetHistoricState(targetTick));
+        ObjectState? state = GetHistoricState(targetTick);
+        if (state?.NetworkTick == targetTick)
+            SetCurrentState(state);
     }
 
-    public void SetKableAuthority(KableConnectionId connectionId)
+    public void SetAuthorityConnection(KableConnection connectionId)
     {
-        AuthorityConnectionId = connectionId;
+        AuthorityConnection = connectionId;
     }
 
 #region OVERRIDABLE EMPTY METHODS

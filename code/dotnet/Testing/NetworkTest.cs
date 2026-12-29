@@ -57,18 +57,18 @@ public abstract class NetworkTest
     /// <summary>Actors spawned at runtime (e.g. players), excludes map-placed ones</summary>
     protected int RuntimeActorCount()
     {
-        return Core.World.Actors.SpawnedActors.Count(x => x.IsRuntimeSpawned);
+        return Core.World.ActorManager.SpawnedActors.Count(x => x.IsRuntimeSpawned);
     }
 
     /// <summary>Controllers spawned at runtime, excludes map-placed ones</summary>
     protected int RuntimeControllerCount()
     {
-        return Core.World.Controllers.SpawnedControllers.Count(x => x.IsRuntimeSpawned);
+        return Core.World.ControllerManager.SpawnedControllers.Count(x => x.IsRuntimeSpawned);
     }
 
     protected IActor? ActorOwnedBy(KableConnectionId connectionId)
     {
-        return Core.World.Actors.SpawnedActors.FirstOrDefault(x => x.AuthorityConnectionId == connectionId);
+        return Core.World.ActorManager.SpawnedActors.FirstOrDefault(x => x.AuthorityConnection.ConnectionId == connectionId);
     }
 
     /// <summary>
@@ -84,12 +84,12 @@ public abstract class NetworkTest
         {
             var connectionId = await ctx.GetClientConnectionId(clientIndex);
             await ctx.WaitUntil(() => (actor = ActorOwnedBy(connectionId)) != null, $"actor of client{clientIndex} exists");
-            ctx.Share(key, actor!.KableId.Id.ToString());
+            ctx.Share(key, actor!.KableId.RawId.ToString());
             return actor!;
         }
 
         uint actorId = uint.Parse(await ctx.WaitForShared(key, TestContext.ServerRole));
-        await ctx.WaitUntil(() => (actor = Core.World.Actors.GetById(actorId)) != null, $"actor of client{clientIndex} ({actorId}) exists");
+        await ctx.WaitUntil(() => (actor = Core.World.ActorManager.GetById(actorId)) != null, $"actor of client{clientIndex} ({actorId}) exists");
         return actor!;
     }
 }

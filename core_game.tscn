@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://i7bt4vfpsm24" path="res://code/dotnet/Resources/GameResources.cs" id="3_rbuer"]
 [ext_resource type="Script" uid="uid://c1efde0qafwj2" path="res://code/dotnet/Resources/ActorPrefabs.cs" id="4_1gj63"]
 [ext_resource type="Script" uid="uid://po2u80j3mltg" path="res://code/dotnet/Resources/BuffPrefabs.cs" id="5_1ah55"]
+[ext_resource type="PackedScene" uid="uid://4a733h1p0xam" path="res://prefabs/actors/player_actor.tscn" id="5_ya581"]
 [ext_resource type="PackedScene" uid="uid://yfhwwvawvidv" path="res://prefabs/buffs/speed_buff.tscn" id="6_7julw"]
 [ext_resource type="Script" uid="uid://dq7yw3i5sscb3" path="res://code/dotnet/Resources/ControllerPrefabs.cs" id="7_1hf7v"]
 [ext_resource type="PackedScene" uid="uid://do40jpwxcjvix" path="res://prefabs/controllers/blank_controller.tscn" id="8_ai2h4"]
@@ -31,12 +32,12 @@
 script = ExtResource("1_nvje2")
 _fpsCounterLabel = NodePath("GameResources/GameScreenLayers/DebugLayer/fps_counter_label")
 
-[node name="GameWorld" type="Node3D" parent="." unique_id=1967963570 node_paths=PackedStringArray("DefaultSpectatorCamera", "Actors", "Controllers", "Buffs", "LevelRoot")]
+[node name="GameWorld" type="Node3D" parent="." unique_id=1967963570 node_paths=PackedStringArray("DefaultSpectatorCamera", "ActorManager", "ControllerManager", "BuffManager", "LevelRoot")]
 script = ExtResource("2_ya581")
 DefaultSpectatorCamera = NodePath("DefaultSpectatorCamera")
-Actors = NodePath("../Glue/ActorsManager")
-Controllers = NodePath("../Glue/ControllersManager")
-Buffs = NodePath("../Glue/BuffsManager")
+ActorManager = NodePath("../Managers/ActorsManager")
+ControllerManager = NodePath("../Managers/ControllersManager")
+BuffManager = NodePath("../Managers/BuffsManager")
 LevelRoot = NodePath("LevelRoot")
 
 [node name="LevelRoot" type="Node3D" parent="GameWorld" unique_id=1107823365]
@@ -61,6 +62,7 @@ LevelPrefabs = NodePath("MapPrefabs")
 
 [node name="ActorPrefabs" type="Node" parent="GameResources" unique_id=1337292915]
 script = ExtResource("4_1gj63")
+PlayerActorPrefab = ExtResource("5_ya581")
 
 [node name="BuffPrefabs" type="Node" parent="GameResources" unique_id=902073005]
 script = ExtResource("5_1ah55")
@@ -136,32 +138,32 @@ LoadingScreenHandle = NodePath("../GameScreenLayers/SystemsLayer/loading_screen"
 
 [node name="Glue" type="Node" parent="." unique_id=981979410]
 
-[node name="GameScreens" type="Node" parent="Glue" unique_id=1297334989 node_paths=PackedStringArray("Layers", "Handles")]
+[node name="PlayerJoinedNetGlue" type="Node" parent="Glue" unique_id=205000796]
+script = ExtResource("20_u5kng")
+
+[node name="Managers" type="Node" parent="." unique_id=2096449239]
+
+[node name="GameScreensManager" type="Node" parent="Managers" unique_id=1297334989 node_paths=PackedStringArray("Layers", "Handles")]
 script = ExtResource("19_ubye0")
 Layers = NodePath("../../GameResources/GameScreenLayers")
 Handles = NodePath("../../GameResources/GameScreenHandles")
 
-[node name="EventBasedGlues" type="Node" parent="Glue" unique_id=1247861628]
-
-[node name="PlayerJoinedNetGlue" type="Node" parent="Glue/EventBasedGlues" unique_id=205000796]
-script = ExtResource("20_u5kng")
-
-[node name="ActorsManager" type="Node" parent="Glue" unique_id=369700765 node_paths=PackedStringArray("_actorsRoot")]
+[node name="ActorsManager" type="Node" parent="Managers" unique_id=369700765 node_paths=PackedStringArray("_actorsRoot")]
 script = ExtResource("21_nl1cw")
 _actorsRoot = NodePath("../../GameWorld/ActorRoot")
 
-[node name="BuffsManager" type="Node" parent="Glue" unique_id=1818611623]
+[node name="BuffsManager" type="Node" parent="Managers" unique_id=1818611623]
 script = ExtResource("22_0kcty")
 
-[node name="ControllersManager" type="Node" parent="Glue" unique_id=1378892 node_paths=PackedStringArray("_controllersRoot")]
+[node name="ControllersManager" type="Node" parent="Managers" unique_id=1378892 node_paths=PackedStringArray("_controllersRoot")]
 script = ExtResource("23_pw7fm")
 _controllersRoot = NodePath("../../GameWorld/ControllerRoot")
 
-[node name="DependencyManager" type="Node" parent="Glue" unique_id=600624924]
+[node name="DependencyManager" type="Node" parent="Managers" unique_id=600624924]
 script = ExtResource("24_86xrc")
 
-[node name="NetworkManager" type="Node" parent="Glue" unique_id=123524486]
+[node name="NetworkManager" type="Node" parent="Managers" unique_id=123524486]
 script = ExtResource("25_v7ywq")
 
-[node name="EventBus" type="Node" parent="Glue" unique_id=527616011]
+[node name="EventBusManager" type="Node" parent="Managers" unique_id=527616011]
 script = ExtResource("26_xul28")

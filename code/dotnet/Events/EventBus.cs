@@ -34,6 +34,8 @@ public partial class EventBus : Node, IService
 
     public void Publish<T>(T @event) where T : GameEvent
     {
+        @event.ResetCancelled();
+
         ulong hash = HashHelper.FastHash<T>();
         if (!_handlers.TryGetValue(hash, out var actionsList))
             return;

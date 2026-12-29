@@ -75,7 +75,7 @@ public class KableIdAssignmentTest : NetworkTest
         var missing = all.Where(x => !HasValidKableId(x)).ToList();
         TestContext.Assert(missing.Count == 0, $"{missing.Count} IGameObject(s) without a KableId {when}: {string.Join(", ", missing.Select(Describe))}");
 
-        var duplicates = all.GroupBy(x => x.KableId.Id).Where(g => g.Count() > 1).ToList();
+        var duplicates = all.GroupBy(x => x.KableId.RawId).Where(g => g.Count() > 1).ToList();
         TestContext.Assert
         (
             duplicates.Count == 0,
@@ -134,8 +134,7 @@ public class KableIdAssignmentTest : NetworkTest
         }
     }
 
-    // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
-    private static bool HasValidKableId(IGameObject gameObject) => gameObject.KableId?.IsValid == true;
+    private static bool HasValidKableId(IGameObject gameObject) => gameObject.KableId.IsValid;
 
     private static string Describe(IGameObject gameObject)
     {

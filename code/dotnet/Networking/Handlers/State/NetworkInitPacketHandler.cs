@@ -14,8 +14,7 @@ public class NetworkInitPacketHandler : PacketHandler<NetworkInitPacket>
         if (IsServer)
             return;
 
-        Core.Network.MyConnectionId = packet.AssignedConnectionId;
-        source.SetConnectionId(packet.ServerConnectionId);
+        Core.Network.MyKableConnection = packet.AssignedConnection;
         Core.Network.RegisterKableConnection(source);
     }
 }

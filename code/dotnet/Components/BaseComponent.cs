@@ -30,7 +30,7 @@ public abstract partial class BaseComponent : Node3D, IComponent
 
     private readonly ObjectState _stateCache = new();
     
-    private readonly ObjectState[] _stateHistory = new ObjectState[NetworkManager.MaxTickSequence];
+    private readonly ObjectState?[] _stateHistory = new ObjectState?[NetworkManager.MaxTickSequence];
     
     protected bool IsClient => Core.Network.IsClient;
     protected bool IsServer => Core.Network.IsServer;
@@ -38,8 +38,8 @@ public abstract partial class BaseComponent : Node3D, IComponent
     public bool Destroyed => IsQueuedForDeletion();
 
     public bool ReconciliationMode => ParentGameActor?.ReconciliationMode ?? false;
-    public KableConnectionId AuthorityConnectionId { get; private set; } = KableConnectionId.Server;
-    public void KableSetup(KableId kableId)
+    public KableConnection AuthorityConnection { get; private set; } = KableConnection.Server;
+    public void SetKableId(KableId kableId)
     {
         KableId = kableId;
     }
@@ -47,10 +47,6 @@ public abstract partial class BaseComponent : Node3D, IComponent
     public virtual void Spawned(uint spawnedTick)
     {
         SpawnedOnTick = spawnedTick;
-        for (int i = 0; i < _stateHistory.Length; i++)
-        {
-            _stateHistory[i] = new ObjectState();
-        }
     }
     
     public virtual void Start(uint tick)
@@ -97,22 +93,24 @@ public abstract partial class BaseComponent : Node3D, IComponent
         if (IsServer)
             throw new InvalidOperationException();
 
-        _stateHistory[state.NetworkTick % NetworkManager.MaxTickSequence] = state;
+        (_stateHistory[state.NetworkTick % NetworkManager.MaxTickSequence] ??= new ObjectState()).CopyFrom(state);
     }
 
-    public ObjectState GetHistoricState(uint targetTick)
+    public ObjectState? GetHistoricState(uint targetTick)
     {
         return _stateHistory[targetTick % NetworkManager.MaxTickSequence];
     }
 
     public void RewindToTick(uint targetTick)
     {
-        SetCurrentState(GetHistoricState(targetTick));
+        ObjectState? state = GetHistoricState(targetTick);
+        if (state?.NetworkTick == targetTick)
+            SetCurrentState(state);
     }
 
-    public void SetKableAuthority(KableConnectionId connectionId)
+    public void SetAuthorityConnection(KableConnection connectionId)
     {
-        AuthorityConnectionId = connectionId;
+        AuthorityConnection = connectionId;
     }
 
     #region OVERRIDABLE EMPTY METHODS

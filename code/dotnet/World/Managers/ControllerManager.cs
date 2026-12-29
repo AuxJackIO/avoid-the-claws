@@ -23,7 +23,8 @@ public partial class ControllerManager : Node, IService
     private Node _controllersRoot = null!;
 
     private readonly Dictionary<KableId, IController> _spawnedControllers = new();
-    public ReadOnlyCollection<IController> SpawnedControllers => _spawnedControllers.Values.ToList().AsReadOnly();
+    private ReadOnlyCollection<IController>? _spawnedControllersSnapshot;
+    public ReadOnlyCollection<IController> SpawnedControllers => _spawnedControllersSnapshot ??= _spawnedControllers.Values.ToList().AsReadOnly();
 
     private readonly ControllerSpawnedEvent _controllerSpawnedEventReusable = new();
 
@@ -34,6 +35,7 @@ public partial class ControllerManager : Node, IService
 
         nodeObject.Reparent(_controllersRoot);
         _spawnedControllers.TryAdd(controller.KableId, controller);
+        _spawnedControllersSnapshot = null;
         _controllerSpawnedEventReusable.Controller = controller;
         Core.EventBus.Publish (_controllerSpawnedEventReusable);
     }
@@ -41,20 +43,21 @@ public partial class ControllerManager : Node, IService
     internal void HandleOutgoingController(IController controller, uint tick)
     {
         _spawnedControllers.Remove(controller.KableId);
+        _spawnedControllersSnapshot = null;
     }
 
     public IController? GetById(KableId kableId)
     {
-        return (IController?)_spawnedControllers.FirstOrDefault(x => x.Key == kableId).Value;
+        return _spawnedControllers.GetValueOrDefault(kableId);
     }
 
     public bool CheckExists(KableId kableId)
     {
-        return CheckExists(kableId.Id);
+        return _spawnedControllers.ContainsKey(kableId);
     }
 
     public bool CheckExists(uint rawKableId)
     {
-        return _spawnedControllers.Any(x => x.Key.Id == rawKableId);
+        return CheckExists(new KableId(rawKableId));
     }
 }

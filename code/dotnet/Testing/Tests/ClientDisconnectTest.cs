@@ -32,7 +32,7 @@ public class ClientDisconnectTest : NetworkTest
 
     private async Task ExpectLeaverGone(TestContext ctx, KableId leaverActorId)
     {
-        await ctx.WaitUntil(() => Core.World.Actors.GetById(leaverActorId) == null, "leaver's actor removed");
+        await ctx.WaitUntil(() => Core.World.ActorManager.GetById(leaverActorId) == null, "leaver's actor removed");
 
         int expected = ctx.ClientCount;
         await ctx.WaitUntil

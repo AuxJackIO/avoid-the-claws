@@ -1,5 +1,6 @@
 #region
 
+using AvoidClaws.Extensions;
 using AvoidClaws.Networking.Data;
 using LiteNetLib.Utils;
 
@@ -9,7 +10,7 @@ namespace AvoidClaws.Networking.Packets.Objects;
 
 public record DestroyObjectPacket : IGamePacket
 {
-    public KableId TargetObjectId { get; set; } = new(0);
+    public KableId TargetObjectId { get; set; }
 
     public void Serialize(NetDataWriter writer)
     {
@@ -18,6 +19,6 @@ public record DestroyObjectPacket : IGamePacket
 
     public void Deserialize(NetDataReader reader)
     {
-        TargetObjectId.SetKableId(reader.GetUInt());
+        TargetObjectId = new KableId(reader.GetUInt());
     }
 }

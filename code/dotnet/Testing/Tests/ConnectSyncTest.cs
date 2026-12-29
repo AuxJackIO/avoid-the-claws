@@ -20,9 +20,9 @@ public class ConnectSyncTest : NetworkTest
         await WaitForWorldPopulated(ctx);
 
         var ownActor = await WaitForActorOfClient(ctx, ctx.ClientIndex);
-        TestContext.AssertEqual(Core.Network.MyConnectionId, ownActor.AuthorityConnectionId, "own actor AuthorityConnectionId");
+        TestContext.AssertEqual(Core.Network.MyKableConnection, ownActor.AuthorityConnection, "own actor AuthorityConnectionId");
 
-        int localControllers = Core.World.Controllers.SpawnedControllers.Count(x => x is PlayerController);
+        int localControllers = Core.World.ControllerManager.SpawnedControllers.Count(x => x is PlayerController);
         TestContext.AssertEqual(1, localControllers, "local PlayerController count");
     }
 

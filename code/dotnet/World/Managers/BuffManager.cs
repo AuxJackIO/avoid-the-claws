@@ -79,7 +79,7 @@ public partial class BuffManager : Node, IService
 
         _spawnBuffPacketReusable.SpawnedBuffId = buff.KableId;
         _spawnBuffPacketReusable.OwnerActorId = buff.ParentActor.KableId;
-        _spawnBuffPacketReusable.AuthorityConnectionId = buff.ParentActor.AuthorityConnectionId;
+        _spawnBuffPacketReusable.AuthorityConnection = buff.ParentActor.AuthorityConnection;
         _spawnBuffPacketReusable.BuffRegistryIndex = Core.Resources.GetBuffIndexByPath(buffNode.SceneFilePath);
         _spawnBuffPacketReusable.State = buff.GetCurrentState(tick);
         return true;
@@ -87,16 +87,16 @@ public partial class BuffManager : Node, IService
 
     public IBuff? GetById(KableId kableId)
     {
-        return (IBuff?)_spawnedBuffs.FirstOrDefault(x => x.Key == kableId).Value;
+        return _spawnedBuffs.GetValueOrDefault(kableId);
     }
 
     public bool CheckExists(KableId kableId)
     {
-        return CheckExists(kableId.Id);
+        return _spawnedBuffs.ContainsKey(kableId);
     }
 
     public bool CheckExists(uint rawKableId)
     {
-        return _spawnedBuffs.Any(x => x.Key.Id == rawKableId);
+        return CheckExists(new KableId(rawKableId));
     }
 }

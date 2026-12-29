@@ -241,10 +241,10 @@ public sealed class TestContext
         await WaitUntil(() => File.Exists(SyncPath("__server_ready")), "server to start hosting", 20);
 
         Core.Network.ConnectToHost(HostAddress);
-        await WaitUntil(() => Core.Network.MyConnectionId.IsValid && Core.Network.FinishedInitialSync, "connection + initial sync", 20);
+        await WaitUntil(() => Core.Network.MyKableConnection.IsValid && Core.Network.FinishedInitialSync, "connection + initial sync", 20);
 
-        Share("__connid", Core.Network.MyConnectionId.Id.ToString());
-        Log($"Joined as connection {Core.Network.MyConnectionId}");
+        Share("__connid", Core.Network.MyKableConnection.ConnectionId.Id.ToString());
+        Log($"Joined as connection {Core.Network.MyKableConnection}");
     }
 
 #endregion

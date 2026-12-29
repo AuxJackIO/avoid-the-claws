@@ -1,5 +1,6 @@
 #region
 
+using AvoidClaws.Actors;
 using AvoidClaws.Data.State;
 using AvoidClaws.Glue.interfaces;
 using AvoidClaws.Networking.Data;
@@ -14,10 +15,13 @@ namespace AvoidClaws.Glue;
 public interface IGameObject : IKableObject, IStateObject, ILifecycleObject
 {
     /// <summary>
-    /// The KableConnectionId that has authority over this object on the network
+    ///     The KableConnectionId 'officially' is the only one permitted to provide inputs to this object. See <see cref="GameActor.IsLogicAuthority"/>
     /// </summary>
-    KableConnectionId AuthorityConnectionId { get; }
+    KableConnection AuthorityConnection { get; }
 
+    /// <summary>
+    ///     True if spawned during runtime. False if this object is a 'MapObject' I.E. pre-placed in the map prefab file itself.
+    /// </summary>
     bool IsRuntimeSpawned { get; set; }
 
     /// <summary>
@@ -25,5 +29,8 @@ public interface IGameObject : IKableObject, IStateObject, ILifecycleObject
     /// </summary>
     void HandleNetTick(uint tick);
 
-    internal void SetKableAuthority(KableConnectionId connectionId);
+    /// <summary>
+    ///     Sets the <see cref="AuthorityConnection"/> of this object.
+    /// </summary>
+    internal void SetAuthorityConnection(KableConnection connectionId);
 }

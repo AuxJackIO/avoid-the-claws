@@ -20,22 +20,7 @@ public static class NetworkExtensions
     extension(byte b)
     {
         /// <summary>
-        ///     Returns
-        ///     a
-        ///     copy
-        ///     of
-        ///     given
-        ///     byte
-        ///     with
-        ///     a
-        ///     specific
-        ///     bit
-        ///     set
-        ///     based
-        ///     on
-        ///     a
-        ///     boolean
-        ///     value.
+        ///     Returns a copy of the byte with the given bit set
         /// </summary>
         public byte WithBitSet(int bitIndex, bool value)
         {
@@ -51,17 +36,7 @@ public static class NetworkExtensions
         }
 
         /// <summary>
-        ///     Retrieves
-        ///     a
-        ///     boolean
-        ///     value
-        ///     from
-        ///     a
-        ///     specific
-        ///     bit
-        ///     of
-        ///     a
-        ///     byte.
+        ///     Retrieves a bool value from a specific bit in the byte
         /// </summary>
         public bool GetBit(int bitIndex)
         {
@@ -78,7 +53,7 @@ public static class NetworkExtensions
     {
         public void Put(KableId kableId)
         {
-            writer.Put(kableId.Id);
+            writer.Put(kableId.RawId);
         }
 
         public void Put(KableConnectionId connectionId)
@@ -115,14 +90,16 @@ public static class NetworkExtensions
             writer.PutSpan(CollectionsMarshal.AsSpan(_yValuesBuffer));
         }
 
-        public void PutArray(Vector3[]? values)
+        /// <summary>
+        ///     Writes the list's contents, readable with ReadVector3ArrayInto
+        /// </summary>
+        public void PutVector3List(List<Vector3> values)
         {
-            values ??= [];
 
             _xValuesBuffer.Clear();
             _yValuesBuffer.Clear();
             _zValuesBuffer.Clear();
-            for (var i = 0; i < values.Length; i++)
+            for (int i = 0; i < values.Count; i++)
             {
                 _xValuesBuffer.Add(values[i].X);
                 _yValuesBuffer.Add(values[i].Y);
@@ -145,7 +122,7 @@ public static class NetworkExtensions
         }
 
         /// <summary>
-        /// Reads an array of Vector2 into the given List 'v'
+        ///     Reads an array of Vector2 into the given List 'v'
         /// </summary>
         public void ReadVector2ArrayInto(List<Vector2> v)
         {
@@ -168,14 +145,47 @@ public static class NetworkExtensions
 
         public void ReadVector3ArrayInto(List<Vector3> v)
         {
-            var xValues = reader.GetFloatArray();
-            var yValues = reader.GetFloatArray();
-            var zValues = reader.GetFloatArray();
+            _xValuesBuffer.Clear();
+            _yValuesBuffer.Clear();
+            _zValuesBuffer.Clear();
+            reader.ReadFloatArrayInto(_xValuesBuffer);
+            reader.ReadFloatArrayInto(_yValuesBuffer);
+            reader.ReadFloatArrayInto(_zValuesBuffer);
 
-            for (var i = 0; i < xValues.Length; i++)
+            for (int i = 0; i < _xValuesBuffer.Count; i++)
             {
-                v.Add(new Vector3(xValues[i], yValues[i], zValues[i]));
+                v.Add(new Vector3(_xValuesBuffer[i], _yValuesBuffer[i], _zValuesBuffer[i]));
             }
+        }
+
+        /// <summary>
+        ///     Appends a length prefixed byte array to the given list
+        /// </summary>
+        public void ReadByteArrayInto(List<byte> values)
+        {
+            ushort count = reader.GetUShort();
+            for (int i = 0; i < count; i++)
+                values.Add(reader.GetByte());
+        }
+
+        /// <summary>
+        ///     Appends a length prefixed uint array to the given list
+        /// </summary>
+        public void ReadUIntArrayInto(List<uint> values)
+        {
+            ushort count = reader.GetUShort();
+            for (int i = 0; i < count; i++)
+                values.Add(reader.GetUInt());
+        }
+
+        /// <summary>
+        ///     Appends a length prefixed float array to the given list
+        /// </summary>
+        public void ReadFloatArrayInto(List<float> values)
+        {
+            ushort count = reader.GetUShort();
+            for (int i = 0; i < count; i++)
+                values.Add(reader.GetFloat());
         }
     }
 

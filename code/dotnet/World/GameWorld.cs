@@ -2,9 +2,11 @@
 
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.Linq;
 using AvoidClaws.Actors;
 using AvoidClaws.Buffs;
+using AvoidClaws.Components;
 using AvoidClaws.Controllers;
 using AvoidClaws.Events.Lifecycle;
 using AvoidClaws.Extensions;
@@ -23,19 +25,22 @@ using Microsoft.Extensions.Logging;
 
 namespace AvoidClaws.World;
 
+/// <summary>
+///     Represents and manages the current 3D game world as a whole
+/// </summary>
 public partial class GameWorld : Node, IService
 {
     [Export]
     public Camera3D? DefaultSpectatorCamera { get; private set; }
 
     [Export]
-    public ActorManager Actors { get; private set; } = null!;
+    public ActorManager ActorManager { get; private set; } = null!;
 
     [Export]
-    public ControllerManager Controllers { get; private set; } = null!;
+    public ControllerManager ControllerManager { get; private set; } = null!;
 
     [Export]
-    public BuffManager Buffs { get; private set; } = null!;
+    public BuffManager BuffManager { get; private set; } = null!;
 
     [Export]
     public Node3D LevelRoot { get; private set; } = null!;
@@ -48,42 +53,61 @@ public partial class GameWorld : Node, IService
     
     private uint _latestNetworkTick = 0;
     private bool _lastNetworkTickWasReconciliationMode = false;
+    
+    
+    private readonly Dictionary<KableId, IGameObject> _gameObjectsByKableId = new();
+    public IEnumerable<IGameObject> GameObjects => _gameObjectsByKableId.Values;
+    public IEnumerable<IGameObject> ActivatedGameObjects => ActivatedActors.Concat<IGameObject>(ActivatedControllers).Concat(MapObjects.Values).Distinct();
+    public IEnumerable<IActor> ActivatedActors => ActorManager.SpawnedActors;
+    public IEnumerable<IController> ActivatedControllers => ControllerManager.SpawnedControllers;
+    
+    private readonly OrderedDictionary<KableId, IGameObject> _gameObjectsQueuedToStartNextTick = new();
 
-    public IEnumerable<IGameObject> GameObjects => Actors.SpawnedActors.Concat<IGameObject>(Controllers.SpawnedControllers).Concat(MapObjects.Values).Distinct();
-    public IEnumerable<IGameObject> GameObjectsIncludingQueued => Actors.SpawnedActors.Concat<IGameObject>(Controllers.SpawnedControllers).Concat(MapObjects.Values).Concat(_gameObjectsQueuedToStartNextTick).Distinct();
-    public IEnumerable<IActor> ActorsIncludingQueued => Actors.SpawnedActors.Concat(_gameObjectsQueuedToStartNextTick.OfType<IActor>()).Distinct();
-    public IEnumerable<IController> ControllersIncludingQueued => Controllers.SpawnedControllers.Concat(_gameObjectsQueuedToStartNextTick.OfType<IController>()).Distinct();
-
+    
     private readonly DestroyObjectPacket _destroyObjectPacketReusable = new();
-    private readonly List<IGameObject> _gameObjectsQueuedToStartNextTick = new();
+    private readonly GameObjectDespawnedEvent _gameObjectDespawnedEventReusable = new();
 
 #region MAP OBJECTS
-
-    /// <summary>The map currently loaded through <see cref="ChangeMapTo" /></summary>
+    /// <summary>
+    ///     The map currently loaded through <see cref="ChangeMapTo" />
+    /// </summary>
     public PackedScene? CurrentMap { get; private set; }
 
     private Node? _currentMapRoot;
+    /// <summary>
+    ///     <para>A hash of the currently loaded map's 'ResourcePath' string (its prefab files path in the Godot Editor).</para>
+    ///     <para>The value is calculated and set in <see cref="ChangeMapTo"/>.</para>
+    /// </summary>
     private ulong _mapSeed;
 
     /// <summary>
-    ///     IGameObjects that came with the map (placed in the editor), indexed by their KableId.
+    ///     <para>IGameObjects that came with the map (placed in the editor), indexed by their KableId.</para>
+    /// <para>
     ///     Each object's KableId is calculated from the map prefab via it's ResourcePath and scene tree location,
     ///     so the map object KableId's are identical on every server and client running the same map.
+    /// </para>
     /// </summary>
-    private readonly Dictionary<uint, IGameObject> _mapObjects = new();
+    private readonly Dictionary<KableId, IGameObject> _mapObjects = new();
 
-    public IReadOnlyDictionary<uint, IGameObject> MapObjects => _mapObjects;
+    public IReadOnlyDictionary<KableId, IGameObject> MapObjects => _mapObjects;
 
-    /// <summary>Hash of the map + every map object id it contained when loaded. Equal on peers with the same map.</summary>
+    /// <summary>
+    ///     Hash of the map + every map object id it contained when loaded. Equal on all clients with the same map.
+    /// </summary>
     public ulong MapObjectsChecksum { get; private set; }
 
-    /// <summary>Map objects that still exist in-world (not destroyed since the map was loaded)</summary>
-    public IEnumerable<uint> AliveMapObjectIds => _mapObjects
+    /// <summary>
+    ///     Map objects that still exist in-world (not destroyed since the map was loaded)
+    /// </summary>
+    public IEnumerable<KableId> AliveMapObjectIds => _mapObjects
         .Where(x => x.Value is not Node node || (IsInstanceValid(node) && !IsBeingDeleted(node)))
         .Select(x => x.Key);
 
 #endregion
 
+    /// <summary>
+    ///     <para>[!] INTERNAL SYSTEMS USE ONLY [!]</para>
+    /// </summary>
     public override void _EnterTree()
     {
         base._EnterTree();
@@ -92,37 +116,53 @@ public partial class GameWorld : Node, IService
         GetTree().NodeRemoved += OnNodeRemoved;
     }
 
+    /// <summary>
+    ///     <para>[!] INTERNAL SYSTEMS USE ONLY [!]</para>
+    /// </summary>
     public override void _ExitTree()
     {
         GetTree().NodeAdded -= OnNodeAdded;
         GetTree().NodeRemoved -= OnNodeRemoved;
     }
-
+    
+    /// <summary>
+    ///     Properly removes all <see cref="IGameObject"/> in the world, then destroys the map.
+    /// </summary>
     public void ResetWorld()
     {
         List<IGameObject> objectsToDestroy = new();
-        objectsToDestroy.AddRange(Actors.SpawnedActors);
-        objectsToDestroy.AddRange(Controllers.SpawnedControllers);
-        // Applied buffs are freed together with their actor
-        objectsToDestroy.AddRange(Buffs.SpawnedBuffs.Where(x => x.ParentActor == null));
-        objectsToDestroy.ForEach(x => DestroyObject(x.KableId));
-        
-        foreach (var child in LevelRoot.GetChildren())
-            child.QueueFree();
+        objectsToDestroy.AddRange(GameObjects.Where(x => x is not IComponent and not IBuff { ParentActor: not null }));
 
+        foreach (IGameObject gameObject in objectsToDestroy)
+        {
+            gameObject.Stop(Core.Network.CurrentTick);
+            gameObject.Teardown(Core.Network.CurrentTick);
+            if (gameObject is Node node)
+            {
+                node.QueueFree();
+            }
+        }
+        
+        foreach (Node childNode in LevelRoot.GetChildren())
+            childNode.QueueFree();
+
+        _gameObjectsQueuedToStartNextTick.Clear();
         CurrentMap = null;
         _currentMapRoot = null;
         _mapObjects.Clear();
         MapObjectsChecksum = 0;
     }
 
+    /// <summary>
+    ///     Destroys the object with the given KableId
+    /// </summary>
     public void DestroyObject(KableId kableId)
     {
         IGameObject? target = FindGameObjectIncludingQueued(kableId);
         if (target == null)
             return;
 
-        _gameObjectsQueuedToStartNextTick.Remove(target);
+        _gameObjectsQueuedToStartNextTick.Remove(kableId);
 
         DestroyObject(target);
     }
@@ -134,10 +174,13 @@ public partial class GameWorld : Node, IService
     public IGameObject? FindGameObjectIncludingQueued(KableId kableId)
     {
         return GetGameObject(kableId)
-               ?? _gameObjectsQueuedToStartNextTick.FirstOrDefault(x => x.KableId == kableId)
-               ?? _mapObjects.GetValueOrDefault(kableId.Id);
+               ?? _gameObjectsQueuedToStartNextTick.GetValueOrDefault(kableId)
+               ?? _mapObjects.GetValueOrDefault(kableId);
     }
 
+    /// <summary>
+    ///     Safely tears down and then destroys/frees the given game object.
+    /// </summary>
     public void DestroyObject(IGameObject target)
     {
         if (target is IBuff { ParentActor: not null } buff)
@@ -163,9 +206,9 @@ public partial class GameWorld : Node, IService
     {
         var found = default(T);
 
-        found ??= (T?)Actors.GetById(kableId);
-        found ??= (T?)Controllers.GetById(kableId);
-        found ??= (T?)Buffs.GetById(kableId);
+        found ??= (T?)ActorManager.GetById(kableId);
+        found ??= (T?)ControllerManager.GetById(kableId);
+        found ??= (T?)BuffManager.GetById(kableId);
 
         return found;
     }
@@ -180,27 +223,27 @@ public partial class GameWorld : Node, IService
     /// </summary>
     public IActor? FindActorIncludingQueued(KableId kableId)
     {
-        return Actors.GetById(kableId)
-               ?? _gameObjectsQueuedToStartNextTick.OfType<IActor>().FirstOrDefault(x => x.KableId == kableId);
+        return ActorManager.GetById(kableId)
+               ?? _gameObjectsQueuedToStartNextTick.GetValueOrDefault(kableId) as IActor;
     }
 
     public bool DoesKableIdExist(KableId kableId)
     {
-        return DoesKableIdExist(kableId.Id);
+        return _gameObjectsByKableId.ContainsKey(kableId);
     }
     public bool DoesKableIdExist(uint rawKableId)
     {
-        return Actors.CheckExists(rawKableId) || Controllers.CheckExists(rawKableId) || Buffs.CheckExists(rawKableId);
+        return DoesKableIdExist(new KableId(rawKableId));
     }
 
 
 
 
     /// <summary>
-    ///     Ids for objects that enter the tree without one. Derived from the nearest ancestor that has an id
-    ///     (an IGameObject, or the map root) plus the relative node path, so instantiating the same PackedScene
-    ///     yields the same ids on the server and every client. Covers map-placed objects and children of spawned prefabs.
-    ///     Objects without such an ancestor (runtime roots on the server) get a random id, which spawn packets replicate.
+    ///     Calculates KableId that is derived from the nearest ancestor that has an id
+    ///     (an IGameObject, or the map root) plus the relative node path, so instantiating the same map prefab
+    ///     calculates the same KableId on the server and every client for that specific object pre-placed
+    ///     onto the map prefab file
     /// </summary>
     private KableId DeriveKableId(Node node)
     {
@@ -221,7 +264,7 @@ public partial class GameWorld : Node, IService
             if (anchor == null || anchor == this)
                 return Core.GenerateUniqueKableId();
 
-            seed = anchor == _currentMapRoot ? _mapSeed : ((IGameObject)anchor).KableId.Id;
+            seed = anchor == _currentMapRoot ? _mapSeed : ((IGameObject)anchor).KableId.RawId;
         }
 
         string key = $"{seed}/{anchor.GetPathTo(node)}";
@@ -266,14 +309,16 @@ public partial class GameWorld : Node, IService
         
         if (gameObject.KableId is not { IsValid: true })
         {
-            gameObject.KableSetup(DeriveKableId(node));
+            gameObject.SetKableId(DeriveKableId(node));
         }
         
-        if(!_gameObjectsQueuedToStartNextTick.Contains(gameObject))
+        if (_gameObjectsQueuedToStartNextTick.GetValueOrDefault(gameObject.KableId) != gameObject)
         {
-            gameObject.SetKableAuthority(Core.Network.GetServerConnectionId());
-            _gameObjectsQueuedToStartNextTick.Add(gameObject);
+            gameObject.SetAuthorityConnection(Core.Network.GetServerConnection());
+            _gameObjectsQueuedToStartNextTick[gameObject.KableId] = gameObject;
         }
+
+        _gameObjectsByKableId[gameObject.KableId] = gameObject;
     }
     private void OnNodeRemoved(Node node)
     {
@@ -281,8 +326,8 @@ public partial class GameWorld : Node, IService
             return;
 
         // Reparenting also removes from the tree, only drop map objects that are really going away
-        if (IsBeingDeleted(node) && _mapObjects.GetValueOrDefault(gameObject.KableId?.Id ?? 0) == gameObject)
-            _mapObjects.Remove(gameObject.KableId!.Id);
+        if (IsBeingDeleted(node) && _mapObjects.GetValueOrDefault(gameObject.KableId) == gameObject)
+            _mapObjects.Remove(gameObject.KableId);
 
         if (!gameObject.KableId.IsValid)
             return;
@@ -293,30 +338,28 @@ public partial class GameWorld : Node, IService
         {
             case IActor actor:
             {
-                Actors.HandleOutgoingActor(actor, _latestNetworkTick);
+                ActorManager.HandleOutgoingActor(actor, _latestNetworkTick);
                 break;
             }
             case IController controller:
             {
-                Controllers.HandleOutgoingController(controller, _latestNetworkTick);
+                ControllerManager.HandleOutgoingController(controller, _latestNetworkTick);
                 break;
             }
             case IBuff buff:
             {
-                Buffs.HandleOutgoingBuff(buff, _latestNetworkTick);
+                BuffManager.HandleOutgoingBuff(buff, _latestNetworkTick);
                 break;
             }
         }
         
-        Core.EventBus.Publish
-        (
-            new GameObjectDespawnedEvent
-            {
-                GameObject = gameObject
-            }
-        );
+        _gameObjectDespawnedEventReusable.GameObject = gameObject;
+        Core.EventBus.Publish(_gameObjectDespawnedEventReusable);
 
         gameObject.Teardown(_latestNetworkTick);
+        
+        if (_gameObjectsByKableId.GetValueOrDefault(gameObject.KableId) == gameObject)
+            _gameObjectsByKableId.Remove(gameObject.KableId);
     }
 
 
@@ -327,7 +370,7 @@ public partial class GameWorld : Node, IService
         // Indexed because starting an object can spawn (and so queue) more objects
         for (int i = 0; i < _gameObjectsQueuedToStartNextTick.Count; i++)
         {
-            IGameObject gameObject = _gameObjectsQueuedToStartNextTick[i];
+            IGameObject gameObject = _gameObjectsQueuedToStartNextTick.GetAt(i).Value;
 
             if (gameObject is Node queuedNode && (!IsInstanceValid(queuedNode) || !queuedNode.IsInsideTree() || queuedNode.IsQueuedForDeletion()))
                 continue;
@@ -335,7 +378,7 @@ public partial class GameWorld : Node, IService
             if (!gameObject.IsRuntimeSpawned && gameObject is Node queuedMapNode)
             {
                 if (_currentMapRoot != null && (queuedMapNode == _currentMapRoot || _currentMapRoot.IsAncestorOf(queuedMapNode)))
-                    _mapObjects[gameObject.KableId.Id] = gameObject;
+                    _mapObjects[gameObject.KableId] = gameObject;
             }
 
             gameObject.Spawned(_latestNetworkTick);
@@ -344,17 +387,17 @@ public partial class GameWorld : Node, IService
             {
                 case IActor actor:
                 {
-                    Actors.HandleIncomingActor(actor);
+                    ActorManager.HandleIncomingActor(actor);
                     break;
                 }
                 case IController controller:
                 {
-                    Controllers.HandleIncomingController(controller);
+                    ControllerManager.HandleIncomingController(controller);
                     break;
                 }
                 case IBuff buff:
                 {
-                    Buffs.HandleIncomingBuff(buff);
+                    BuffManager.HandleIncomingBuff(buff);
                     break;
                 }
             }
@@ -364,7 +407,7 @@ public partial class GameWorld : Node, IService
         
         _gameObjectsQueuedToStartNextTick.Clear();
         
-        foreach (IController controller in Controllers.SpawnedControllers)
+        foreach (IController controller in ControllerManager.SpawnedControllers)
         {
             if (isReconciliation)
                 controller.HandleReconciliationTick(tick);
@@ -372,7 +415,7 @@ public partial class GameWorld : Node, IService
                 controller.HandleNetTick(tick);
         }
 
-        foreach (IActor actor in Actors.SpawnedActors)
+        foreach (IActor actor in ActorManager.SpawnedActors)
         {
             actor.HandleNetTick(tick);
         }
@@ -382,7 +425,7 @@ public partial class GameWorld : Node, IService
         if (!isReconciliation)
         {
             Core.FlushPhysics3D();
-            foreach (IActor actor in Actors.SpawnedActors)
+            foreach (IActor actor in ActorManager.SpawnedActors)
             {
                 if (actor is PhysicsBody3D physicsActor3D)
                 {
@@ -390,7 +433,7 @@ public partial class GameWorld : Node, IService
                 }
             }
 
-            foreach (GameActor actor in Actors.SpawnedActors.OfType<GameActor>())
+            foreach (GameActor actor in ActorManager.SpawnedActors.OfType<GameActor>())
             {
                 actor.HandlePhysicsStepped(tick, false);
             }
@@ -398,7 +441,7 @@ public partial class GameWorld : Node, IService
             if (_lastNetworkTickWasReconciliationMode)
             {
                 _lastNetworkTickWasReconciliationMode = false;
-                foreach (IActor actor in Actors.SpawnedActors)
+                foreach (IActor actor in ActorManager.SpawnedActors)
                 {
                     if (actor is Node3D node)
                     {
@@ -410,7 +453,7 @@ public partial class GameWorld : Node, IService
         }
         else
         {
-            foreach (GameActor actor in Actors.SpawnedActors.OfType<GameActor>())
+            foreach (GameActor actor in ActorManager.SpawnedActors.OfType<GameActor>())
             {
                 actor.HandlePhysicsStepped(tick, true);
             }
@@ -440,12 +483,12 @@ public partial class GameWorld : Node, IService
         foreach (Node node in GetAllDescendantsOf(mapNode))
         {
             if (node is IGameObject { IsRuntimeSpawned: false, KableId.IsValid: true } gameObject && !HasGameObjectAncestorBelow(node, mapNode))
-                _mapObjects[gameObject.KableId.Id] = gameObject;
+                _mapObjects[gameObject.KableId] = gameObject;
         }
 
         List<byte> checksumInput = new(System.Text.Encoding.UTF8.GetBytes(map.ResourcePath));
-        foreach (uint id in _mapObjects.Keys.Order())
-            checksumInput.AddRange(BitConverter.GetBytes(id));
+        foreach (KableId id in _mapObjects.Keys.Order())
+            checksumInput.AddRange(BitConverter.GetBytes(id.RawId));
         MapObjectsChecksum = HashHelper.FastHash(checksumInput.ToArray());
     }
 
@@ -471,9 +514,9 @@ public partial class GameWorld : Node, IService
         return currentList;
     }
 
-    public IEnumerable<IGameObject> GetAllOwnedBy(KableConnection owner)
+    public IEnumerable<IGameObject> GetAllOwnedBy(KableConnection kableConnection)
     {
-        return GameObjectsIncludingQueued.Where(x => x.AuthorityConnectionId == owner.ConnectionId).ToList().AsReadOnly();
+        return GameObjects.Where(x => x.AuthorityConnection == kableConnection).ToList().AsReadOnly();
     }
     
     
@@ -482,7 +525,7 @@ public partial class GameWorld : Node, IService
         if (prefab == null || !(prefab.CanInstantiate()))
             throw new InvalidPrefabException();
         
-        if (presetKableId?.Id < 1)
+        if (presetKableId?.RawId < 1)
             presetKableId = null;
 
         if (!typeof(IGameObject).IsAssignableFrom(prefab.GetRootNodeType()))
@@ -495,7 +538,7 @@ public partial class GameWorld : Node, IService
         gameObject.IsRuntimeSpawned = true;
 
         if (presetKableId != null)
-            gameObject.KableSetup(presetKableId);
+            gameObject.SetKableId(presetKableId.Value);
         
         AddChild(spawned);
         

@@ -24,7 +24,7 @@ public partial class BuffPickupComponent : BaseComponent
         if (targetGameActor is null)
             return;
         
-        BaseBuff? spawned = Core.World.SpawnPrefab<BaseBuff?>(BuffToApply);
+        Buff? spawned = Core.World.SpawnPrefab<Buff?>(BuffToApply);
         if (spawned is null)
             throw new InvalidPrefabException();
         

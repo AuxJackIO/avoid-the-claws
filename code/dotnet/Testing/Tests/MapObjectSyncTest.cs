@@ -30,7 +30,7 @@ public class MapObjectSyncTest : NetworkTest
 
         // Spawn packets for it must not create a second copy
         int expectedActors = ctx.ClientCount + 1 + 1;
-        await ctx.WaitUntil(() => Core.World.Actors.SpawnedActors.Count == expectedActors, $"{expectedActors} actors (players + map actor)");
+        await ctx.WaitUntil(() => Core.World.ActorManager.SpawnedActors.Count == expectedActors, $"{expectedActors} actors (players + map actor)");
         TestContext.Assert(Core.World.GetGameObject(mapActor.KableId) == mapActor, "Map actor isn't registered under its KableId");
 
         // Its state syncs like any spawned actor's: same resting position everywhere

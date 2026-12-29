@@ -1,7 +1,7 @@
 namespace AvoidClaws.Attributes;
 
 /// <summary>
-///     Attribute ids shared between the core components and buffs
+///     Attributes that are 'common' in the CoreGame components and buffs
 /// </summary>
 public static class CoreAttributes
 {

@@ -15,13 +15,13 @@ public class SpawnActorPacketHandler : PacketHandler<SpawnActorPacket>
         if (IsServer)
             return;
 
-        if (packet.ActorId.Id == 0)
+        if (packet.ActorId.RawId == 0)
             return;
 
         // Already here, e.g. placed in the map (possibly not started yet)
         if (Core.World.FindGameObjectIncludingQueued(packet.ActorId) is { } existing)
         {
-            existing.SetKableAuthority(packet.AuthorityConnectionId);
+            existing.SetAuthorityConnection(packet.AuthorityConnection);
             return;
         }
 
@@ -29,6 +29,6 @@ public class SpawnActorPacketHandler : PacketHandler<SpawnActorPacket>
 
         var actor = Core.World.SpawnPrefab(targetPrefab, packet.ActorId);
         // After SpawnPrefab, which defaults authority to the server
-        actor.SetKableAuthority(packet.AuthorityConnectionId);
+        actor.SetAuthorityConnection(packet.AuthorityConnection);
     }
 }

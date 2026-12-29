@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using AvoidClaws.Extensions;
 using AvoidClaws.Networking.Data;
 using Godot;
@@ -13,8 +14,8 @@ namespace AvoidClaws.Data.State;
 
 public record ObjectState : INetSerializable
 {
-    public KableId ObjectId { get; set; } = new(0);
-    public KableConnectionId AuthorityConnectionId { get; set; } = new(0);
+    public KableId ObjectId { get; set; }
+    public KableConnection AuthorityConnection { get; set; } = KableConnection.Empty;
     public uint NetworkTick { get; set; }
     public static readonly ObjectState BlankStateRef = new();
 
@@ -31,27 +32,47 @@ public record ObjectState : INetSerializable
     public void Serialize(NetDataWriter writer)
     {
         writer.Put(ObjectId);
-        writer.Put(AuthorityConnectionId);
+        writer.Put(AuthorityConnection.ConnectionId);
         writer.Put(NetworkTick);
 
-        writer.PutBytesWithLength(_customBytes.ToArray());
-        writer.PutArray(_customUInts.ToArray());
-        writer.PutArray(_customFloats.ToArray());
-        writer.PutArray(_customVectors.ToArray());
+        writer.PutSpan(CollectionsMarshal.AsSpan(_customBytes));
+        writer.PutSpan(CollectionsMarshal.AsSpan(_customUInts));
+        writer.PutSpan(CollectionsMarshal.AsSpan(_customFloats));
+        writer.PutVector3List(_customVectors);
     }
 
     public void Deserialize(NetDataReader reader)
     {
-        ObjectId.SetKableId(reader.GetUInt());
-        AuthorityConnectionId.SetKableConnectionId(reader.GetUInt());
+        ObjectId = new KableId(reader.GetUInt());
+        AuthorityConnection = KableConnection.ResolveReference(reader.GetUInt(), AuthorityConnection);
         NetworkTick = reader.GetUInt();
 
         ResetCustoms();
 
-        _customBytes.AddRange(reader.GetBytesWithLength());
-        _customUInts.AddRange(reader.GetUIntArray());
-        _customFloats.AddRange(reader.GetFloatArray());
+        reader.ReadByteArrayInto(_customBytes);
+        reader.ReadUIntArrayInto(_customUInts);
+        reader.ReadFloatArrayInto(_customFloats);
         reader.ReadVector3ArrayInto(_customVectors);
+    }
+
+    /// <summary>
+    ///     Overwrites this state with the other's values, sharing nothing with it
+    /// </summary>
+    public void CopyFrom(ObjectState other)
+    {
+        if (ReferenceEquals(this, other))
+            return;
+
+        ObjectId = other.ObjectId;
+        AuthorityConnection = other.AuthorityConnection;
+        NetworkTick = other.NetworkTick;
+
+        ResetCustoms();
+
+        _customBytes.AddRange(other._customBytes);
+        _customUInts.AddRange(other._customUInts);
+        _customFloats.AddRange(other._customFloats);
+        _customVectors.AddRange(other._customVectors);
     }
 
     public void ResetCustoms()

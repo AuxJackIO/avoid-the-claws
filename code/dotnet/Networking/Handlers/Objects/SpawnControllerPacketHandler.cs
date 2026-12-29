@@ -15,13 +15,13 @@ public class SpawnControllerPacketHandler : PacketHandler<SpawnControllerPacket>
         if (IsServer)
             return;
 
-        if (packet.SpawnedObjectId.Id == 0)
+        if (packet.SpawnedObjectId.RawId == 0)
             return;
 
         // Already here, e.g. placed in the map (possibly not started yet)
         if (Core.World.FindGameObjectIncludingQueued(packet.SpawnedObjectId) is { } existing)
         {
-            existing.SetKableAuthority(packet.AuthorityConnectionId);
+            existing.SetAuthorityConnection(packet.AuthorityConnection);
             return;
         }
 
@@ -29,6 +29,6 @@ public class SpawnControllerPacketHandler : PacketHandler<SpawnControllerPacket>
 
         var controller = Core.World.SpawnPrefab(targetPrefab, packet.SpawnedObjectId);
         // After SpawnPrefab, which defaults authority to the server
-        controller.SetKableAuthority(packet.AuthorityConnectionId);
+        controller.SetAuthorityConnection(packet.AuthorityConnection);
     }
 }

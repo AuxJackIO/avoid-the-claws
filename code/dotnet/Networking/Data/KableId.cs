@@ -1,34 +1,28 @@
 #region
 
-using LiteNetLib.Utils;
+using System;
 
 #endregion
 
 namespace AvoidClaws.Networking.Data;
 
-public record KableId(uint Id) : INetSerializable
+/// <summary>
+///     Immutable network id of a <see cref="IKableObject"/>. Default value is <see cref="Empty"/>.
+/// </summary>
+public readonly record struct KableId(uint RawId) : IComparable<KableId>
 {
-    public uint Id { get; private set; } = Id;
     public static readonly KableId Empty = new(0);
 
-    public bool IsValid => Id != 0;
+    public bool IsValid => RawId != 0;
 
 
     public override string ToString()
     {
-        return Id.ToString();
-    }
-    public void Serialize(NetDataWriter writer)
-    {
-        writer.Put(Id);
-    }
-    public void Deserialize(NetDataReader reader)
-    {
-        Id = reader.GetUInt();
+        return RawId.ToString();
     }
 
-    public void SetKableId(uint id)
+    public int CompareTo(KableId other)
     {
-        Id = id;
+        return RawId.CompareTo(other.RawId);
     }
 }

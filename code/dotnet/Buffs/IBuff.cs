@@ -10,13 +10,13 @@ using AvoidClaws.Stats;
 namespace AvoidClaws.Buffs;
 
 /// <summary>
-/// A 'IBuff' is essentially an 'IComponent' that can be added/removed during gameplay
+///     Essentially an 'IComponent' that can be added/removed during gameplay as needed onto *any* desired GameActor
 /// </summary>
 public interface IBuff : IGameObject, IAttributeSource, IStatSource
 {
     public IActor? ParentActor { get; }
     /// <summary>
-    /// If a buff has already been previously attached to an IActor and then removed, mark buff as dirty
+    ///     If a buff has already been previously attached to an IActor and then removed, mark buff as dirty
     /// </summary>
     bool IsDirty { get; }
 

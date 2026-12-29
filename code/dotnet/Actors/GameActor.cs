@@ -61,7 +61,7 @@ public partial class GameActor : Node3D, IActor
 	public float TickDeltaTimeF => NetworkManager.TickDeltaTimeF;
 	public bool Destroyed => IsQueuedForDeletion();
 
-	private readonly ObjectState[] _stateHistory = new ObjectState[NetworkManager.MaxTickSequence];
+	private readonly ObjectState?[] _stateHistory = new ObjectState?[NetworkManager.MaxTickSequence];
     private ControllerInputs _inputs;
 
     private readonly System.Collections.Generic.Dictionary<KableId, IComponent> _componentsByKableId = new();
@@ -71,9 +71,9 @@ public partial class GameActor : Node3D, IActor
 	public ActorAttributeSet Attributes { get; } = new();
 	public ActorStatSet Stats => field ??= new ActorStatSet { AttributeSet = Attributes };
 
-    public KableId KableId { get; private set; } = null!;
+    public KableId KableId { get; private set; }
 
-	public KableConnectionId AuthorityConnectionId { get; protected set; } = null!;
+	public KableConnection AuthorityConnection { get; protected set; } = null!;
 	public uint SpawnedOnTick { get; private set; }
     public bool IsRuntimeSpawned { get; set; } = false;
 	public bool ReconciliationMode { get; private set; }
@@ -163,15 +163,10 @@ public partial class GameActor : Node3D, IActor
 	public void Spawned(uint spawnedTick)
 	{
 		SpawnedOnTick = spawnedTick;
-        for (int i = 0; i < _stateHistory.Length; i++)
-        {
-            _stateHistory[i] = new ObjectState();
-        }
-
         SetClientFocused(false);
     }
 	
-	public void KableSetup(KableId connectionId)
+	public void SetKableId(KableId connectionId)
 	{
 		KableId = connectionId;
 	}
@@ -267,6 +262,9 @@ public partial class GameActor : Node3D, IActor
 		}
 	}
 
+    /// <summary>
+    ///     Called every time this actor refreshes its list of applied <see cref="IComponent"/>
+    /// </summary>
 	protected virtual void CacheComponentReferences()
 	{
         HealthComponent = GetComponent<HealthComponent>();
@@ -287,7 +285,7 @@ public partial class GameActor : Node3D, IActor
 	}
 
 
-	public void SetInputs(in ControllerInputs inputs)
+	public void ApplyControllerInputs(in ControllerInputs inputs)
 	{
 		_inputs = inputs;
 	}
@@ -300,20 +298,9 @@ public partial class GameActor : Node3D, IActor
 
         return default;
     }
-    public bool TryGetComponent<T>(out T component) where T : IComponent
-    {
-        if (_componentsByType.ContainsKey(typeof(T)))
-        {
-            component = (T)_componentsByType[typeof(T)];
-            return true;
-        }
-
-        component = default;
-        return false;
-    }
     
 
-	public virtual void ProcessInput(uint processingTick)
+	private void ProcessInput(uint processingTick)
 	{
 		foreach (IComponent component in _componentsByKableId.Values)
 		{
@@ -323,9 +310,9 @@ public partial class GameActor : Node3D, IActor
 		ProcessInputCustom(processingTick);
 	}
 
-	public void SetKableAuthority(KableConnectionId connectionId)
+	public void SetAuthorityConnection(KableConnection connectionId)
 	{
-		AuthorityConnectionId = connectionId;
+		AuthorityConnection = connectionId;
 	}
 
 	public virtual void HandleNetTick(uint tick)
@@ -453,7 +440,7 @@ public partial class GameActor : Node3D, IActor
 		Attributes.Attach(buff);
 		Stats.Attach(buff);
 		buff.Start(tick);
-		Core.World.Buffs.HandleBuffApplied(buff, tick);
+		Core.World.BuffManager.HandleBuffApplied(buff, tick);
 	}
 
 	public void RemoveBuff(IBuff buff, uint tick)
@@ -465,7 +452,7 @@ public partial class GameActor : Node3D, IActor
 		Attributes.Detach(buff);
 		buff.OnDetachedHandler(tick);
 		buff.Stop(tick);
-		Core.World.Buffs.HandleBuffRemoved(buff);
+		Core.World.BuffManager.HandleBuffRemoved(buff);
 
 		if (buff is Node node)
 		{
@@ -499,7 +486,7 @@ public partial class GameActor : Node3D, IActor
 	{
 		target.ResetCustoms();
 		target.ObjectId = KableId;
-		target.AuthorityConnectionId = AuthorityConnectionId;
+		target.AuthorityConnection = AuthorityConnection;
 		target.NetworkTick = currentTick;
 
 		target.Put(GlobalPosition);
@@ -533,7 +520,7 @@ public partial class GameActor : Node3D, IActor
 	public void SetCurrentState(in ObjectState state)
 	{
 		state.ResetReadPositions();
-		AuthorityConnectionId = state.AuthorityConnectionId;
+		AuthorityConnection = state.AuthorityConnection;
 
         GlobalPosition = state.ReadVector3();
         GlobalRotation = state.ReadVector3();
@@ -569,18 +556,18 @@ public partial class GameActor : Node3D, IActor
 		if (IsServer)
 			throw new InvalidOperationException();
 
-		_stateHistory[state.NetworkTick % NetworkManager.MaxTickSequence] = state;
+		(_stateHistory[state.NetworkTick % NetworkManager.MaxTickSequence] ??= new ObjectState()).CopyFrom(state);
 	}
 
-	public ObjectState GetHistoricState(uint targetTick)
+	public ObjectState? GetHistoricState(uint targetTick)
 	{
 		return _stateHistory[targetTick % NetworkManager.MaxTickSequence];
 	}
 
 	public void RewindToTick(uint targetTick)
 	{
-		ObjectState state = GetHistoricState(targetTick);
-		if (state.NetworkTick == targetTick)
+		ObjectState? state = GetHistoricState(targetTick);
+		if (state?.NetworkTick == targetTick)
 			SetCurrentState(state);
 	}
 
@@ -692,18 +679,18 @@ public partial class GameActor : Node3D, IActor
 
 	public void PlaySound(AudioStream? soundEffect, float pitch = 1.0f, bool interrupt = false)
 	{
-		if (ReconciliationMode)
-			return;
-
 		if (soundEffect is null)
 			return;
 
 		GetComponent<AudioPlayerComponent>()?.Play(soundEffect, pitch, interrupt);
 	}
 
+    /// <summary>
+    ///     Checks if our client's <see cref="KableConnectionId"/> is this objets <see cref="AuthorityConnection"/>
+    /// </summary>
 	public bool IsLogicAuthority()
 	{
-		return AuthorityConnectionId == Core.Network.MyConnectionId;
+		return AuthorityConnection == Core.Network.MyKableConnection;
 	}
     
 
@@ -721,8 +708,8 @@ public partial class GameActor : Node3D, IActor
 	{
 		_debugStringBuilder.Clear();
 		_debugStringBuilder.Append("[DEBUG]\n");
-		_debugStringBuilder.Append($"KableId={KableId.Id}\n");
-		_debugStringBuilder.Append($"AuthorityConnId={AuthorityConnectionId.Id}\n");
+		_debugStringBuilder.Append($"KableId={KableId.RawId}\n");
+		_debugStringBuilder.Append($"AuthorityConnId={AuthorityConnection}\n");
 		_debugStringBuilder.Append("---\n");
 		_debugStringBuilder.Append($"LookInput={_inputs.LookInput.ToString()}\n");
 		_debugStringBuilder.Append($"MoveInput={_inputs.MoveInput.ToString()}\n");

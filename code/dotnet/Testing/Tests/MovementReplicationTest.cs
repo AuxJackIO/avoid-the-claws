@@ -34,9 +34,9 @@ public class MovementReplicationTest : NetworkTest
 
         if (ctx.ClientIndex == 0)
         {
-            var controller = Core.World.Controllers.SpawnedControllers.OfType<PlayerController>().FirstOrDefault();
+            var controller = Core.World.ControllerManager.SpawnedControllers.OfType<PlayerController>().FirstOrDefault();
             TestContext.Assert(controller != null, "no local PlayerController");
-            TestContext.Assert(controller!.IsLogicAuthority(), $"local PlayerController isn't logic authority (authority {controller.AuthorityConnectionId}, me {Core.Network.MyConnectionId})");
+            TestContext.Assert(controller!.IsLogicAuthority(), $"local PlayerController isn't logic authority (authority {controller.AuthorityConnection}, me {Core.Network.MyKableConnection})");
             TestContext.Assert(controller.GetAttachments()?.Contains(mover) == true, "local PlayerController isn't attached to own actor");
 
             string action = ActionName.MoveForward.ToActionString();
@@ -82,7 +82,7 @@ public class MovementReplicationTest : NetworkTest
     /// </summary>
     private async Task AssertRemoteInputsKeepUpdating(TestContext ctx, IActor mover)
     {
-        BlankController? controller = Core.World.Controllers.SpawnedControllers.OfType<BlankController>().FirstOrDefault(x => x.AuthorityConnectionId == mover.AuthorityConnectionId);
+        BlankController? controller = Core.World.ControllerManager.SpawnedControllers.OfType<BlankController>().FirstOrDefault(x => x.AuthorityConnection == mover.AuthorityConnection);
         TestContext.Assert(controller != null, "no controller for client0");
 
         int updates = 0;

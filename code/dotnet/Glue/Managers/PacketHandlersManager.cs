@@ -17,6 +17,10 @@ using Microsoft.Extensions.Logging;
 
 namespace AvoidClaws.Glue.Managers;
 
+/// <summary>
+///     Manages all PacketHandlers. At startup, it automatically finds and registers all
+///     classes that implement <see cref="IPacketHandler"/>
+/// </summary>
 public class PacketHandlersManager
 {
     [Inject]
@@ -47,8 +51,8 @@ public class PacketHandlersManager
 
     internal void ProcessRawPacket(NetPacketReader reader, uint tick, KableConnection source)
     {
-        var hash = reader.GetULong();
-        if (!_registeredHandlers.TryGetValue(hash, out var handler))
+        ulong hash = reader.GetULong();
+        if (!_registeredHandlers.TryGetValue(hash, out IPacketHandler handler))
         {
             Log.LogWarning("Dropped incoming packet with an unknown packet type hash: {Hash}", hash);
             return;
@@ -59,7 +63,7 @@ public class PacketHandlersManager
 
     internal void SerializePacket(NetDataWriter writer, IGamePacket packet)
     {
-        var hash = HashHelper.FastHash(packet.GetType());
+        ulong hash = HashHelper.FastHash(packet.GetType());
         writer.Put(hash);
         packet.Serialize(writer);
     }

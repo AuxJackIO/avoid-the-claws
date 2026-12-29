@@ -10,8 +10,6 @@ namespace AvoidClaws.Networking.Data;
 
 public struct NetworkState : INetSerializable
 {
-    public KableConnectionId ServerKableId { get; set; }
-    
     public uint NetworkTick { get; set; }
     public byte TickRolloverCounter { get; set; }
 
@@ -19,29 +17,45 @@ public struct NetworkState : INetSerializable
 
     public List<ObjectState>? ObjectStates { get; set; }
 
+    private List<ObjectState>? _deserializedStatesPool;
+
     public void Serialize(NetDataWriter writer)
     {
-        writer.Put(ServerKableId.Id);
         writer.Put(NetworkTick);
         writer.Put(FinishedInitialSync);
 
-        writer.PutArray(ObjectStates?.ToArray() ?? []);
+        writer.Put((ushort)(ObjectStates?.Count ?? 0));
+        if (ObjectStates == null)
+            return;
+
+        foreach (ObjectState objectState in ObjectStates)
+            objectState.Serialize(writer);
     }
 
     public void Deserialize(NetDataReader reader)
     {
         Reset();
         
-        ServerKableId = new KableConnectionId(reader.GetUInt());
         NetworkTick = reader.GetUInt();
         FinishedInitialSync = reader.GetBool();
 
         ObjectStates ??= new();
-        ObjectStates.AddRange(reader.GetArray<ObjectState>());
+        _deserializedStatesPool ??= new();
+
+        ushort count = reader.GetUShort();
+        for (int i = 0; i < count; i++)
+        {
+            if (i == _deserializedStatesPool.Count)
+                _deserializedStatesPool.Add(new ObjectState());
+
+            ObjectState objectState = _deserializedStatesPool[i];
+            objectState.Deserialize(reader);
+            ObjectStates.Add(objectState);
+        }
     }
 
     /// <summary>
-    /// Resets the packets data so this struct ref can be recycled
+    ///     Resets the packets list & array data so this struct ref can be recycled
     /// </summary>
     public void Reset()
     {

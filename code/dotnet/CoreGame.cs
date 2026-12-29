@@ -14,6 +14,9 @@ using Microsoft.Extensions.Logging;
 
 namespace AvoidClaws;
 
+/// <summary>
+///     Represents the entire 'custom' game framework as a whole, and provides direct references to many core game APIs
+/// </summary>
 public partial class CoreGame : Node, IService
 {
 
@@ -76,7 +79,10 @@ public partial class CoreGame : Node, IService
 			}
 		);
 	}
-
+    
+    /// <summary>
+    ///     Generate a random KableId that isn't currently already in use.
+    /// </summary>
 	public KableId GenerateUniqueKableId()
     {
         uint tmp = GenerateRawKableId();
@@ -88,10 +94,15 @@ public partial class CoreGame : Node, IService
         return new KableId(tmp);
     }
 
-	public uint GenerateRawKableId()
+    /// <summary>
+    ///     Generate a random uint representing a kableId.
+    ///     0 is reserved for 'unknown'
+    ///     1 is reserved for 'server'
+    /// </summary>
+	private uint GenerateRawKableId()
 	{
 		uint result = 0;
-		while (result == 0)
+		while (result < 2)
 			result = (uint)Random.Next() + (uint)Random.Next();
 		return result;
 	}

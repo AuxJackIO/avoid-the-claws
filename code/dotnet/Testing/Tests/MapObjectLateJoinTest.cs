@@ -41,8 +41,8 @@ public class MapObjectLateJoinTest : NetworkTest
 
             var mapController = Core.World.MapObjects.Values.OfType<IController>().Single();
             var mapActor = Core.World.MapObjects.Values.OfType<IActor>().Single();
-            ctx.Share("map_controller", mapController.KableId.Id.ToString());
-            ctx.Share("map_actor", mapActor.KableId.Id.ToString());
+            ctx.Share("map_controller", mapController.KableId.RawId.ToString());
+            ctx.Share("map_actor", mapActor.KableId.RawId.ToString());
 
             Core.World.DestroyObject(mapController.KableId);
             mapActor.TeleportTo(TeleportTarget);
@@ -75,7 +75,7 @@ public class MapObjectLateJoinTest : NetworkTest
         await ctx.WaitUntil(() => mapActor!.GetBuffs().OfType<SpeedBuff>().Any(), "SpeedBuff on map actor", 3);
 
         // Must be the instance that came with the map, not a copy re-spawned from its prefab by a spawn packet
-        TestContext.Assert(Core.World.MapObjects.GetValueOrDefault(actorId.Id) == mapActor, "Map actor isn't the map's pre-placed instance");
+        TestContext.Assert(Core.World.MapObjects.GetValueOrDefault(actorId) == mapActor, "Map actor isn't the map's pre-placed instance");
 
         await ctx.WaitUntilAtRest(() => mapActor!.GlobalPosition, "map actor");
         await ctx.Barrier("settled");

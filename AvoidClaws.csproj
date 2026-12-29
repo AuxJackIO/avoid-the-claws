@@ -1,6 +1,6 @@
 <Project Sdk="Godot.NET.Sdk/4.7.2">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <TargetFramework Condition=" '$(GodotTargetPlatform)' == 'android' ">net9.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <Nullable>annotations</Nullable>
@@ -15,6 +15,8 @@
     <ProjectReference Include="tools/Analyzers/AvoidClaws.Analyzers/AvoidClaws.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="code\dotnet\Actors\Content\" />
+    <Content Include="DEVGUIDE.md" />
+    <Content Include="LICENSE.md" />
+    <Content Include="README.md" />
   </ItemGroup>
 </Project>
