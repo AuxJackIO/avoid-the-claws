@@ -10,6 +10,9 @@ using Godot;
 
 namespace AvoidClaws.Actors;
 
+/// <summary>
+/// A GameActor that a player or NPC/AI can control the physical movements & interactions of via inputs.
+/// </summary>
 public partial class LivingActor : GameActor
 {
     private Vector2 _moveInput = Vector2.Zero;
@@ -32,12 +35,6 @@ public partial class LivingActor : GameActor
         return !Vector3.IsEqualApprox(referenceState.PeekVector3AtIndex(0), historicState.PeekVector3AtIndex(0), ReconciliationTolerance)
                || StatsDiffer(referenceState, historicState, StatReconciliationTolerance);
     }
-    protected override void HandleDiedEvent()
-    {
-        if (IsServer)
-            TeleportTo(new Vector3(0f, -100f, 0f));
-    }
-    
 
     public void SetMovementInput(Vector2 input)
     {

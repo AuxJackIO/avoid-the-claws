@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dhx6ksdxxa2wq"]
+
+[ext_resource type="Script" uid="uid://bosd2f30ak8jl" path="res://code/dotnet/Components/Content/HealthComponent.cs" id="1_5qc87"]
+
+[node name="HealthComponent" type="Node3D" unique_id=462324158]
+script = ExtResource("1_5qc87")

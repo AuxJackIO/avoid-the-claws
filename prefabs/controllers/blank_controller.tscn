@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://do40jpwxcjvix"]
+
+[ext_resource type="Script" uid="uid://cj0htx884nk54" path="res://code/dotnet/Controllers/BlankController.cs" id="1_5hffh"]
+
+[node name="BlankController" type="Node" unique_id=1926169119]
+script = ExtResource("1_5hffh")

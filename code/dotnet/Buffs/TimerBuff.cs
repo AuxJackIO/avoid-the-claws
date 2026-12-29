@@ -18,7 +18,7 @@ public partial class TimerBuff : BaseBuff
     {
         base.OnAttachedCustom(tick);
 
-        // Already set on clients, from the server's state
+        // Already calculated/set on clients from the server's state
         ExpiresOnTick ??= tick + (uint)Mathf.CeilToInt(Mathf.Max(SecondsToLive, 0f) * NetworkManager.NetworkTicksPerSecond);
     }
 

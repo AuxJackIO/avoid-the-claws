@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cl2nyy5c0awu8"]
+
+[ext_resource type="Script" uid="uid://b6578e2tf5gr2" path="res://code/dotnet/Controllers/Content/PlayerController.cs" id="1_pwfiv"]
+
+[node name="PlayerController" type="Node" unique_id=2121812701]
+script = ExtResource("1_pwfiv")

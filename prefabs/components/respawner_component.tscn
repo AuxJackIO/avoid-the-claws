@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dnjn7b40du26t"]
+
+[ext_resource type="Script" uid="uid://bmf34ctkwsyqw" path="res://code/dotnet/Components/Content/RespawnerComponent.cs" id="1_kxg8c"]
+
+[node name="RespawnerComponent" type="Node3D" unique_id=1436870678]
+script = ExtResource("1_kxg8c")

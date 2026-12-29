@@ -1,0 +1,167 @@
+[gd_scene format=3 uid="uid://cmtw480tfuyex"]
+
+[ext_resource type="Script" uid="uid://cvwlwl8rs2dp5" path="res://code/dotnet/CoreGame.cs" id="1_nvje2"]
+[ext_resource type="Script" uid="uid://ce1ageue6bcoc" path="res://code/dotnet/World/GameWorld.cs" id="2_ya581"]
+[ext_resource type="Script" uid="uid://i7bt4vfpsm24" path="res://code/dotnet/Resources/GameResources.cs" id="3_rbuer"]
+[ext_resource type="Script" uid="uid://c1efde0qafwj2" path="res://code/dotnet/Resources/ActorPrefabs.cs" id="4_1gj63"]
+[ext_resource type="Script" uid="uid://po2u80j3mltg" path="res://code/dotnet/Resources/BuffPrefabs.cs" id="5_1ah55"]
+[ext_resource type="PackedScene" uid="uid://yfhwwvawvidv" path="res://prefabs/buffs/speed_buff.tscn" id="6_7julw"]
+[ext_resource type="Script" uid="uid://dq7yw3i5sscb3" path="res://code/dotnet/Resources/ControllerPrefabs.cs" id="7_1hf7v"]
+[ext_resource type="PackedScene" uid="uid://do40jpwxcjvix" path="res://prefabs/controllers/blank_controller.tscn" id="8_ai2h4"]
+[ext_resource type="PackedScene" uid="uid://cl2nyy5c0awu8" path="res://prefabs/controllers/player_controller.tscn" id="9_mdn2w"]
+[ext_resource type="Script" uid="uid://dktse63jsjwab" path="res://code/dotnet/Resources/LevelPrefabs.cs" id="10_wh0fn"]
+[ext_resource type="PackedScene" uid="uid://dmqhwojnm4w4a" path="res://maps/dev/dev_map.tscn" id="11_eeqsf"]
+[ext_resource type="Script" uid="uid://dex7q57ejyrkn" path="res://code/dotnet/Screens/GameScreenLayers.cs" id="12_y765q"]
+[ext_resource type="PackedScene" uid="uid://drqgkmhdj5tbx" path="res://prefabs/screens/main_menu/main_menu_screen.tscn" id="13_0ejmx"]
+[ext_resource type="PackedScene" uid="uid://dgnmr5jsvl4m" path="res://prefabs/screens/main_menu/options_screen.tscn" id="14_sh3ra"]
+[ext_resource type="PackedScene" uid="uid://ch4msh01himtq" path="res://prefabs/screens/main_menu/join_game_screen.tscn" id="15_0dh50"]
+[ext_resource type="PackedScene" uid="uid://bphlhoc1lcy0e" path="res://prefabs/screens/systems/loading_screen.tscn" id="16_djyhw"]
+[ext_resource type="PackedScene" uid="uid://baynlldu3lb7n" path="res://prefabs/screens/systems/errors_popup_overlay.tscn" id="17_f6kfj"]
+[ext_resource type="Script" uid="uid://cvokwchvammr0" path="res://code/dotnet/Screens/GameScreenHandles.cs" id="18_ngnhi"]
+[ext_resource type="Script" uid="uid://cgqf0e0jf5670" path="res://code/dotnet/Screens/GameScreens.cs" id="19_ubye0"]
+[ext_resource type="Script" uid="uid://mt57s3qchf4u" path="res://code/dotnet/Glue/Core/NetworkWorld/PlayerJoinedGlue.cs" id="20_u5kng"]
+[ext_resource type="Script" uid="uid://c30p0wb8mve7d" path="res://code/dotnet/World/Managers/ActorManager.cs" id="21_nl1cw"]
+[ext_resource type="Script" uid="uid://dsvsj3tp4yuei" path="res://code/dotnet/World/Managers/BuffManager.cs" id="22_0kcty"]
+[ext_resource type="Script" uid="uid://ct1wk2ya1akfg" path="res://code/dotnet/World/Managers/ControllerManager.cs" id="23_pw7fm"]
+[ext_resource type="Script" uid="uid://bo8h4r8efhktv" path="res://code/dotnet/Services/DependencyManager.cs" id="24_86xrc"]
+[ext_resource type="Script" uid="uid://bcfchyq3ry4u0" path="res://code/dotnet/Glue/Managers/NetworkManager.cs" id="25_v7ywq"]
+[ext_resource type="Script" uid="uid://mb3ax5hwm4tr" path="res://code/dotnet/Events/EventBus.cs" id="26_xul28"]
+
+[node name="CoreGame" type="Node3D" unique_id=1046191696 node_paths=PackedStringArray("_fpsCounterLabel")]
+script = ExtResource("1_nvje2")
+_fpsCounterLabel = NodePath("GameResources/GameScreenLayers/DebugLayer/fps_counter_label")
+
+[node name="GameWorld" type="Node3D" parent="." unique_id=1967963570 node_paths=PackedStringArray("DefaultSpectatorCamera", "Actors", "Controllers", "Buffs", "LevelRoot")]
+script = ExtResource("2_ya581")
+DefaultSpectatorCamera = NodePath("DefaultSpectatorCamera")
+Actors = NodePath("../Glue/ActorsManager")
+Controllers = NodePath("../Glue/ControllersManager")
+Buffs = NodePath("../Glue/BuffsManager")
+LevelRoot = NodePath("LevelRoot")
+
+[node name="LevelRoot" type="Node3D" parent="GameWorld" unique_id=1107823365]
+
+[node name="ActorRoot" type="Node3D" parent="GameWorld" unique_id=1415101081]
+
+[node name="ControllerRoot" type="Node3D" parent="GameWorld" unique_id=99727530]
+
+[node name="DefaultSpectatorCamera" type="Camera3D" parent="GameWorld" unique_id=374771059]
+transform = Transform3D(0.99999994, 0, 0, 0, -4.371139e-08, 0.99999994, 0, -1, -4.3711385e-08, 0, 50, 0)
+projection = 1
+current = true
+size = 100.0
+
+[node name="GameResources" type="Node" parent="." unique_id=378477253 node_paths=PackedStringArray("LoadingScreenHandle", "ActorPrefabs", "BuffPrefabs", "ControllerPrefabs", "LevelPrefabs")]
+script = ExtResource("3_rbuer")
+LoadingScreenHandle = NodePath("GameScreenLayers/SystemsLayer/loading_screen")
+ActorPrefabs = NodePath("ActorPrefabs")
+BuffPrefabs = NodePath("BuffPrefabs")
+ControllerPrefabs = NodePath("ControllerPrefabs")
+LevelPrefabs = NodePath("MapPrefabs")
+
+[node name="ActorPrefabs" type="Node" parent="GameResources" unique_id=1337292915]
+script = ExtResource("4_1gj63")
+
+[node name="BuffPrefabs" type="Node" parent="GameResources" unique_id=902073005]
+script = ExtResource("5_1ah55")
+SpeedBuffPrefab = ExtResource("6_7julw")
+
+[node name="ControllerPrefabs" type="Node" parent="GameResources" unique_id=2058181225]
+script = ExtResource("7_1hf7v")
+DummyControllerPrefab = ExtResource("8_ai2h4")
+PlayerControllerPrefab = ExtResource("9_mdn2w")
+
+[node name="MapPrefabs" type="Node" parent="GameResources" unique_id=1146602414]
+script = ExtResource("10_wh0fn")
+DevEnvMap = ExtResource("11_eeqsf")
+
+[node name="GameScreenLayers" type="Node" parent="GameResources" unique_id=3511848 node_paths=PackedStringArray("ScreensLayer", "PauseLayer", "SystemsLayer", "HudLayer", "DebugLayer")]
+script = ExtResource("12_y765q")
+ScreensLayer = NodePath("ScreenLayer")
+PauseLayer = NodePath("PauseLayer")
+SystemsLayer = NodePath("SystemsLayer")
+HudLayer = NodePath("HudLayer")
+DebugLayer = NodePath("DebugLayer")
+
+[node name="ScreenLayer" type="CanvasLayer" parent="GameResources/GameScreenLayers" unique_id=1263611691]
+
+[node name="main_menu_screen" parent="GameResources/GameScreenLayers/ScreenLayer" unique_id=526852355 instance=ExtResource("13_0ejmx")]
+
+[node name="options_screen" parent="GameResources/GameScreenLayers/ScreenLayer" unique_id=2466025 instance=ExtResource("14_sh3ra")]
+visible = false
+
+[node name="join_game_screen" parent="GameResources/GameScreenLayers/ScreenLayer" unique_id=208013523 instance=ExtResource("15_0dh50")]
+visible = false
+
+[node name="PauseLayer" type="CanvasLayer" parent="GameResources/GameScreenLayers" unique_id=1781866917]
+visible = false
+
+[node name="SystemsLayer" type="CanvasLayer" parent="GameResources/GameScreenLayers" unique_id=1104436773]
+layer = 10
+visible = false
+
+[node name="loading_screen" parent="GameResources/GameScreenLayers/SystemsLayer" unique_id=122443142 instance=ExtResource("16_djyhw")]
+visible = false
+mouse_filter = 2
+
+[node name="errors_popup_overlay" parent="GameResources/GameScreenLayers/SystemsLayer" unique_id=895169159 instance=ExtResource("17_f6kfj")]
+visible = false
+
+[node name="HudLayer" type="CanvasLayer" parent="GameResources/GameScreenLayers" unique_id=1272310049]
+visible = false
+
+[node name="DebugLayer" type="CanvasLayer" parent="GameResources/GameScreenLayers" unique_id=753180329]
+layer = 5
+visible = false
+
+[node name="fps_counter_label" type="Label" parent="GameResources/GameScreenLayers/DebugLayer" unique_id=1110569346]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -40.0
+offset_bottom = 23.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 32
+text = "FPS: 0"
+
+[node name="GameScreenHandles" type="Node" parent="GameResources" unique_id=1485358218 node_paths=PackedStringArray("MainMenuScreenHandle", "OptionsScreenHandle", "JoinGameScreenHandle", "LoadingScreenHandle")]
+script = ExtResource("18_ngnhi")
+MainMenuScreenHandle = NodePath("../GameScreenLayers/ScreenLayer/main_menu_screen")
+OptionsScreenHandle = NodePath("../GameScreenLayers/ScreenLayer/options_screen")
+JoinGameScreenHandle = NodePath("../GameScreenLayers/ScreenLayer/join_game_screen")
+LoadingScreenHandle = NodePath("../GameScreenLayers/SystemsLayer/loading_screen")
+
+[node name="Glue" type="Node" parent="." unique_id=981979410]
+
+[node name="GameScreens" type="Node" parent="Glue" unique_id=1297334989 node_paths=PackedStringArray("Layers", "Handles")]
+script = ExtResource("19_ubye0")
+Layers = NodePath("../../GameResources/GameScreenLayers")
+Handles = NodePath("../../GameResources/GameScreenHandles")
+
+[node name="EventBasedGlues" type="Node" parent="Glue" unique_id=1247861628]
+
+[node name="PlayerJoinedNetGlue" type="Node" parent="Glue/EventBasedGlues" unique_id=205000796]
+script = ExtResource("20_u5kng")
+
+[node name="ActorsManager" type="Node" parent="Glue" unique_id=369700765 node_paths=PackedStringArray("_actorsRoot")]
+script = ExtResource("21_nl1cw")
+_actorsRoot = NodePath("../../GameWorld/ActorRoot")
+
+[node name="BuffsManager" type="Node" parent="Glue" unique_id=1818611623]
+script = ExtResource("22_0kcty")
+
+[node name="ControllersManager" type="Node" parent="Glue" unique_id=1378892 node_paths=PackedStringArray("_controllersRoot")]
+script = ExtResource("23_pw7fm")
+_controllersRoot = NodePath("../../GameWorld/ControllerRoot")
+
+[node name="DependencyManager" type="Node" parent="Glue" unique_id=600624924]
+script = ExtResource("24_86xrc")
+
+[node name="NetworkManager" type="Node" parent="Glue" unique_id=123524486]
+script = ExtResource("25_v7ywq")
+
+[node name="EventBus" type="Node" parent="Glue" unique_id=527616011]
+script = ExtResource("26_xul28")

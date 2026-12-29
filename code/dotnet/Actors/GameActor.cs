@@ -20,8 +20,6 @@ namespace AvoidClaws.Actors;
 
 public partial class GameActor : Node3D, IActor
 {
-	[Signal]
-	public delegate void RespawnTimerChangedEventHandler(float respawnTimerRemaining);
 
 	public event Action<Vector3, Quaternion>? TransformCorrected;
 
@@ -39,16 +37,14 @@ public partial class GameActor : Node3D, IActor
 	[Export]
 	protected Node3D BuffsContainer { get; private set; } = null!;
 
-	[Export]
-	private float _respawnTimeSeconds = 5f;
-
-	private float _respawnTimer;
-
     [Export]
     public Camera3D? FpvCamera { get; private set; }
 
     [Export]
-    private Array<MeshInstance3D>? _meshesToHideInFPV = new();
+    private Array<MeshInstance3D>? _meshesToHideInFPV;
+
+    [Export]
+    private Node3D? _meshRootToHideWhileDead;
 
 #endregion
 
@@ -66,10 +62,11 @@ public partial class GameActor : Node3D, IActor
 	public bool Destroyed => IsQueuedForDeletion();
 
 	private readonly ObjectState[] _stateHistory = new ObjectState[NetworkManager.MaxTickSequence];
-	protected ControllerInputs Inputs;
+    private ControllerInputs _inputs;
 
-	protected readonly System.Collections.Generic.Dictionary<KableId, IComponent> Components = new();
-	protected readonly List<IBuff> AppliedBuffs = new();
+    private readonly System.Collections.Generic.Dictionary<KableId, IComponent> _componentsByKableId = new();
+	private readonly System.Collections.Generic.Dictionary<Type, IComponent> _componentsByType = new();
+    private readonly List<IBuff> _appliedBuffs = new();
 
 	public ActorAttributeSet Attributes { get; } = new();
 	public ActorStatSet Stats => field ??= new ActorStatSet { AttributeSet = Attributes };
@@ -201,62 +198,70 @@ public partial class GameActor : Node3D, IActor
             throw new InvalidOperationException("ComponentContainer is null");
         }
 		
-		Components.Clear();
+		_componentsByKableId.Clear();
+        _componentsByType.Clear();
 		foreach (var child in ComponentContainer.GetChildren())
 		{
 			if (child is IComponent component)
 			{
-				Components.Add(component.KableId, component);
+				_componentsByKableId.Add(component.KableId, component);
+                _componentsByType.Add(component.GetType(), component);
 			}
 		}
 
 		CacheComponentReferences();
 
 		// Must all be attached before any component starts, so 'Start' sees final attribute values
-		foreach (IComponent component in Components.Values)
+		foreach (IComponent component in _componentsByKableId.Values)
 		{
 			Attributes.Attach(component);
 		}
 
-		foreach (IComponent component in Components.Values)
+		foreach (IComponent component in _componentsByKableId.Values)
 		{
 			Stats.Attach(component);
 		}
 
-		foreach (IComponent component in Components.Values)
+		foreach (IComponent component in _componentsByKableId.Values)
 		{
 			component.Start(tick);
 		}
 
-		foreach (IBuff buff in AppliedBuffs)
+		foreach (IBuff buff in _appliedBuffs)
 		{
 			buff.Start(tick);
 		}
-	}
 
-	public virtual void Stop(uint tick)
+        HealthComponent?.Died += HandleDiedEvent;
+        HealthComponent?.Revived += HandleRevivedEvent;
+    }
+
+    public virtual void Stop(uint tick)
 	{
 		CoreProcessingEnabled = false;
 		
-		foreach (IComponent component in Components.Values)
+		foreach (IComponent component in _componentsByKableId.Values)
 		{
 			component.Stop(tick);
 		}
 
-		foreach (IBuff buff in AppliedBuffs)
+		foreach (IBuff buff in _appliedBuffs)
 		{
 			buff.Stop(tick);
 		}
+        
+        HealthComponent?.Died -= HandleDiedEvent;
+        HealthComponent?.Revived -= HandleRevivedEvent;
 	}
 
 	public virtual void Teardown(uint tick)
 	{
-		foreach (IComponent component in Components.Values)
+		foreach (IComponent component in _componentsByKableId.Values)
 		{
 			component.Teardown(tick);
 		}
 
-		foreach (IBuff buff in AppliedBuffs)
+		foreach (IBuff buff in _appliedBuffs)
 		{
 			buff.Teardown(tick);
 		}
@@ -264,31 +269,11 @@ public partial class GameActor : Node3D, IActor
 
 	protected virtual void CacheComponentReferences()
 	{
-		if (HealthComponent is not null)
-		{
-			HealthComponent.Died -= HandleDiedEvent;
-			HealthComponent.HealthChanged -= HandleHealthChanged;
-		}
-
-		foreach (var component in Components.Values)
-			switch (component)
-			{
-				case HealthComponent healthComponent:
-					HealthComponent = healthComponent;
-					break;
-			}
-
-		if (HealthComponent is not null)
-		{
-			HealthComponent.Died += HandleDiedEvent;
-			HealthComponent.HealthChanged += HandleHealthChanged;
-		}
+        HealthComponent = GetComponent<HealthComponent>();
 	}
 
-	public virtual void Respawn()
+    public virtual void Respawn()
 	{
-		_respawnTimer = -1f;
-
 		Stats.FillAll();
 		HealthComponent?.Revive();
         Velocity = Vector3.Zero;
@@ -296,6 +281,7 @@ public partial class GameActor : Node3D, IActor
 		if (IsClient)
 			return;
 
+        // TODO: Add real respawn position calculation system; this is just a quick placeholder for now.
 		Vector3 spawnPos = new(-20f + Core.Random.NextSingle() * 40, 10f, -20f + Core.Random.NextSingle() * 40f);
 		TeleportTo(spawnPos);
 	}
@@ -303,18 +289,35 @@ public partial class GameActor : Node3D, IActor
 
 	public void SetInputs(in ControllerInputs inputs)
 	{
-		Inputs = inputs;
+		_inputs = inputs;
 	}
 	public T? GetComponent<T>() where T : IComponent
 	{
-		return (T?)Components.Values.FirstOrDefault(x => x is T);
-	}
+        if (_componentsByType.TryGetValue(typeof(T), out IComponent component))
+        {
+            return (T)component;
+        }
+
+        return default;
+    }
+    public bool TryGetComponent<T>(out T component) where T : IComponent
+    {
+        if (_componentsByType.ContainsKey(typeof(T)))
+        {
+            component = (T)_componentsByType[typeof(T)];
+            return true;
+        }
+
+        component = default;
+        return false;
+    }
+    
 
 	public virtual void ProcessInput(uint processingTick)
 	{
-		foreach (IComponent component in Components.Values)
+		foreach (IComponent component in _componentsByKableId.Values)
 		{
-			component.ProcessInput(Inputs, processingTick);
+			component.ProcessInput(_inputs, processingTick);
 		}
 		
 		ProcessInputCustom(processingTick);
@@ -334,13 +337,13 @@ public partial class GameActor : Node3D, IActor
 		// 	EditorDescription = GetDebugString();
 		
 		// Backwards because buffs can remove themselves while ticking
-		for (int i = AppliedBuffs.Count - 1; i >= 0; i--)
+		for (int i = _appliedBuffs.Count - 1; i >= 0; i--)
 		{
-			if (i < AppliedBuffs.Count)
-				AppliedBuffs[i].HandleNetTick(tick);
+			if (i < _appliedBuffs.Count)
+				_appliedBuffs[i].HandleNetTick(tick);
 		}
 
-		foreach (IComponent component in Components.Values)
+		foreach (IComponent component in _componentsByKableId.Values)
 		{
 			component.HandleNetTick(tick);
 		}
@@ -349,15 +352,6 @@ public partial class GameActor : Node3D, IActor
 			Stats.Tick(TickDeltaTimeF);
         
 		ProcessInput(tick);
-
-		if (_respawnTimer > 0d && IsDead)
-		{
-			_respawnTimer -= TickDeltaTimeF;
-			if (_respawnTimer <= 0f)
-				Respawn();
-
-			EmitSignalRespawnTimerChanged(_respawnTimer);
-		}
 
 		if (!IsDead && PhysicsBody is not null)
 		{
@@ -433,7 +427,7 @@ public partial class GameActor : Node3D, IActor
     }
 	public void ApplyBuff(IBuff buff, uint tick)
 	{
-		if (AppliedBuffs.Contains(buff))
+		if (_appliedBuffs.Contains(buff))
 		{
 			Log.LogDebug("Attempted to apply same buff({BuffId}) more than once to ActorId: {ActorId}", buff.KableId, KableId);
 			return;
@@ -454,7 +448,7 @@ public partial class GameActor : Node3D, IActor
 		else
 			node.Reparent(BuffsContainer, false);
 
-		AppliedBuffs.Add(buff);
+		_appliedBuffs.Add(buff);
 		buff.OnAttachedHandler(this, tick);
 		Attributes.Attach(buff);
 		Stats.Attach(buff);
@@ -464,7 +458,7 @@ public partial class GameActor : Node3D, IActor
 
 	public void RemoveBuff(IBuff buff, uint tick)
 	{
-		if (!AppliedBuffs.Remove(buff))
+		if (!_appliedBuffs.Remove(buff))
 			return;
 
 		Stats.Detach(buff);
@@ -482,7 +476,7 @@ public partial class GameActor : Node3D, IActor
 
 	public IEnumerable<IBuff> GetBuffs()
 	{
-		return AppliedBuffs.AsEnumerable();
+		return _appliedBuffs.AsEnumerable();
 	}
 
 	/// <summary>
@@ -513,10 +507,10 @@ public partial class GameActor : Node3D, IActor
 		target.Put(Velocity);
         target.Put(AngularVelocity);
 
-		target.Put(Inputs.MoveInput);
-		target.Put(Inputs.LookInput);
-		target.Put(Inputs.AttackInputsPacked);
-		target.Put(Inputs.ActionInputsPacked);
+		target.Put(_inputs.MoveInput);
+		target.Put(_inputs.LookInput);
+		target.Put(_inputs.AttackInputsPacked);
+		target.Put(_inputs.ActionInputsPacked);
 
 		_statsUIntIndex = target.UIntCount;
 		_statsFloatIndex = target.FloatCount;
@@ -528,7 +522,7 @@ public partial class GameActor : Node3D, IActor
 	public IReadOnlyCollection<ObjectState> GetComponentStates(uint currentTick)
 	{
 		_reusableComponentStatesList.Clear();
-		foreach (IComponent c in Components.Values)
+		foreach (IComponent c in _componentsByKableId.Values)
 		{
 			_reusableComponentStatesList.Add(c.GetCurrentState(currentTick));
 		}
@@ -549,10 +543,10 @@ public partial class GameActor : Node3D, IActor
         if (PhysicsBody is not null)
             base.GlobalTransform = PhysicsBody.GlobalTransform;
 
-		Inputs.MoveInput = state.ReadVector2();
-		Inputs.LookInput = state.ReadVector2();
-		Inputs.AttackInputsPacked = state.ReadByte();
-		Inputs.ActionInputsPacked = state.ReadByte();
+		_inputs.MoveInput = state.ReadVector2();
+		_inputs.LookInput = state.ReadVector2();
+		_inputs.AttackInputsPacked = state.ReadByte();
+		_inputs.ActionInputsPacked = state.ReadByte();
 
 		Stats.ReadState(state);
 
@@ -563,7 +557,7 @@ public partial class GameActor : Node3D, IActor
 	{
 		foreach (ObjectState componentState in states)
 		{
-			if (!Components.TryGetValue(componentState.ObjectId, out IComponent targetComponent))
+			if (!_componentsByKableId.TryGetValue(componentState.ObjectId, out IComponent targetComponent))
 				continue;
 			
 			targetComponent.SetCurrentState(componentState);
@@ -624,11 +618,6 @@ public partial class GameActor : Node3D, IActor
                 mesh.Visible = !value;
             }
         }
-    }
-    protected virtual void HandleDiedEvent()
-    {
-        if(_respawnTimeSeconds > 0f)
-            _respawnTimer = _respawnTimeSeconds;
     }
 
 	public void Destroy()
@@ -701,7 +690,7 @@ public partial class GameActor : Node3D, IActor
 	}
 
 
-	public void TryPlaySound(AudioStream? soundEffect, float pitch = 1.0f, bool interrupt = false)
+	public void PlaySound(AudioStream? soundEffect, float pitch = 1.0f, bool interrupt = false)
 	{
 		if (ReconciliationMode)
 			return;
@@ -716,6 +705,17 @@ public partial class GameActor : Node3D, IActor
 	{
 		return AuthorityConnectionId == Core.Network.MyConnectionId;
 	}
+    
+
+    private void HandleRevivedEvent()
+    {
+        _meshRootToHideWhileDead?.Visible = true;
+    }
+
+    private void HandleDiedEvent()
+    {
+        _meshRootToHideWhileDead?.Visible = false;
+    }
 
     public string GetDebugString()
 	{
@@ -724,8 +724,8 @@ public partial class GameActor : Node3D, IActor
 		_debugStringBuilder.Append($"KableId={KableId.Id}\n");
 		_debugStringBuilder.Append($"AuthorityConnId={AuthorityConnectionId.Id}\n");
 		_debugStringBuilder.Append("---\n");
-		_debugStringBuilder.Append($"LookInput={Inputs.LookInput.ToString()}\n");
-		_debugStringBuilder.Append($"MoveInput={Inputs.MoveInput.ToString()}\n");
+		_debugStringBuilder.Append($"LookInput={_inputs.LookInput.ToString()}\n");
+		_debugStringBuilder.Append($"MoveInput={_inputs.MoveInput.ToString()}\n");
 		foreach (ActorAttribute attribute in Attributes.All)
 			_debugStringBuilder.Append($"{attribute.Id}={attribute.Value} (base {attribute.BaseValue})\n");
 		foreach (ActorStat stat in Stats.All)
@@ -740,7 +740,6 @@ public partial class GameActor : Node3D, IActor
 
 	protected virtual void GetDebugStringCustom(ref StringBuilder stringBuilder) { }
 
-	protected virtual void HandleHealthChanged(HealthComponent.HealthUpdateInfo healthUpdateInfo) { }
 	protected virtual void GetCurrentStateCustom(in ObjectState stateBuffer) { }
 	protected virtual void SetCurrentStateCustom(in ObjectState objectState) { }
 	protected virtual void ProcessInputCustom(uint processingTick) { }

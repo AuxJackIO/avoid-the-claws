@@ -1,0 +1,116 @@
+[gd_scene format=3 uid="uid://ch4msh01himtq"]
+
+[ext_resource type="Theme" uid="uid://sy2dula7sqab" path="res://prefabs/ui_themes/screens/main_menu_theme.theme" id="1_np0jm"]
+[ext_resource type="Script" uid="uid://rk4y4v0otnp4" path="res://code/dotnet/Screens/Screens/Menu/JoinGameMenuScreen.cs" id="2_jmkyy"]
+[ext_resource type="FontFile" uid="uid://be32peekpdd4f" path="res://assets/fonts/PasseroOne-Regular.ttf" id="3_5k71k"]
+
+[sub_resource type="Gradient" id="Gradient_5phxg"]
+colors = PackedColorArray(0, 0, 0, 1, 0.47201455, 0.79501915, 0.99999994, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_hyaq0"]
+noise_type = 2
+frequency = 0.0003
+offset = Vector3(111.11, 0, 0)
+cellular_distance_function = 2
+cellular_jitter = 0.86
+cellular_return_type = 0
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_fbfsq"]
+generate_mipmaps = false
+noise = SubResource("FastNoiseLite_hyaq0")
+color_ramp = SubResource("Gradient_5phxg")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_dhuqu"]
+texture = SubResource("NoiseTexture2D_fbfsq")
+
+[node name="join_game_screen" type="Control" unique_id=526852355 node_paths=PackedStringArray("_hostAddressInput")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_np0jm")
+script = ExtResource("2_jmkyy")
+_hostAddressInput = NodePath("VBoxContainer/AddressInput")
+
+[node name="Panel" type="Panel" parent="." unique_id=1494086339]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_dhuqu")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=964449381]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -211.875
+offset_top = -41.0
+offset_right = 211.875
+offset_bottom = 186.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="AddressInput" type="LineEdit" parent="VBoxContainer" unique_id=338892659]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+theme = ExtResource("1_np0jm")
+text = "127.0.0.1"
+placeholder_text = "127.0.0.1"
+alignment = 1
+emoji_menu_enabled = false
+caret_blink = true
+
+[node name="JoinButton" type="Button" parent="VBoxContainer" unique_id=426148615]
+layout_mode = 2
+size_flags_vertical = 3
+text = "Join"
+
+[node name="BackButton" type="Button" parent="VBoxContainer" unique_id=729705467]
+layout_mode = 2
+size_flags_vertical = 3
+text = "Back"
+
+[node name="GameTitleLabel" type="Label" parent="." unique_id=2027559867]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -407.0
+offset_right = 407.0
+offset_bottom = 153.0
+grow_horizontal = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_y = 10
+theme_override_fonts/font = ExtResource("3_5k71k")
+theme_override_font_sizes/font_size = 128
+text = "Avoid The Claws"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ScreenTitleLabel" type="Label" parent="." unique_id=967817342]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -144.0
+offset_top = 161.0
+offset_right = 144.0
+offset_bottom = 247.0
+grow_horizontal = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_y = 10
+theme_override_fonts/font = ExtResource("3_5k71k")
+theme_override_font_sizes/font_size = 72
+text = "Join Game"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[connection signal="pressed" from="VBoxContainer/JoinButton" to="." method="HandleJoinButtonClicked"]
+[connection signal="pressed" from="VBoxContainer/BackButton" to="." method="HandleBackButtonClicked"]

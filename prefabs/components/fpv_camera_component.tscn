@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bvkc3haqcxkqn"]
+
+[ext_resource type="Script" uid="uid://by743blrvttqg" path="res://code/dotnet/Components/Content/FpvCameraComponent.cs" id="1_miphm"]
+
+[node name="FPVCameraComponent" type="Node3D" unique_id=1566190218]
+script = ExtResource("1_miphm")

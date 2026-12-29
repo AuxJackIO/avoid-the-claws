@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://bphlhoc1lcy0e"]
+
+[ext_resource type="FontFile" uid="uid://be32peekpdd4f" path="res://assets/fonts/PasseroOne-Regular.ttf" id="1_ke8tv"]
+
+[sub_resource type="Gradient" id="Gradient_u8sri"]
+colors = PackedColorArray(0, 0, 0, 1, 0.47201455, 0.79501915, 0.99999994, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_2jv2b"]
+noise_type = 2
+frequency = 0.0003
+offset = Vector3(111.11, 0, 0)
+cellular_distance_function = 2
+cellular_jitter = 0.86
+cellular_return_type = 0
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_fbfsq"]
+generate_mipmaps = false
+noise = SubResource("FastNoiseLite_2jv2b")
+color_ramp = SubResource("Gradient_u8sri")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_86466"]
+texture = SubResource("NoiseTexture2D_fbfsq")
+
+[node name="loading_screen" type="Control" unique_id=122443142]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="Panel" parent="." unique_id=1020789856]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_86466")
+
+[node name="Label" type="Label" parent="Panel" unique_id=1237081623]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -407.0
+offset_top = -76.5
+offset_right = 407.0
+offset_bottom = 76.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_y = 10
+theme_override_fonts/font = ExtResource("1_ke8tv")
+theme_override_font_sizes/font_size = 128
+text = "Loading..."
+horizontal_alignment = 1
+vertical_alignment = 1

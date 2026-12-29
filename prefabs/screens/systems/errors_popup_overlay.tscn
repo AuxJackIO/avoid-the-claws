@@ -1,0 +1,125 @@
+[gd_scene format=3 uid="uid://baynlldu3lb7n"]
+
+[ext_resource type="Script" uid="uid://d0jo025bnd5kd" path="res://code/dotnet/Screens/ErrorMessagePopup.cs" id="1_ki087"]
+[ext_resource type="StyleBox" uid="uid://d0pkq6psg3qq0" path="res://prefabs/ui_themes/styles/panels/popup_panel_styleboxflat.tres" id="2_n02ka"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_45a6x"]
+bg_color = Color(0.23137255, 0.23137255, 0.23137255, 1)
+
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_70hx4"]
+color = Color(0.89411765, 0.80784315, 0.2784314, 1)
+thickness = 2
+vertical = true
+
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_ns8n2"]
+content_margin_top = 9.0
+color = Color(0.89411765, 0.80784315, 0.2784314, 1)
+thickness = 3
+
+[node name="errors_popup_overlay" type="Control" unique_id=122443142 node_paths=PackedStringArray("ErrorMessageLabel")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_behavior_recursive = 1
+script = ExtResource("1_ki087")
+ErrorMessageLabel = NodePath("PanelContainer/VBoxContainer/MarginContainer/ErrorMessageText")
+
+[node name="PanelContainer" type="PanelContainer" parent="." unique_id=1021161527]
+top_level = true
+clip_contents = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.96400005
+anchor_top = 0.044000003
+anchor_right = 0.96400005
+anchor_bottom = 0.044000003
+offset_left = -317.80005
+offset_right = 0.19995117
+offset_bottom = 325.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_vertical = 3
+theme_override_styles/panel = ExtResource("2_n02ka")
+metadata/_edit_group_ = true
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer" unique_id=1502273993]
+layout_mode = 2
+
+[node name="Titlebar" type="PanelContainer" parent="PanelContainer/VBoxContainer" unique_id=1200828032]
+z_index = 1
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_45a6x")
+
+[node name="MarginContainer" type="MarginContainer" parent="PanelContainer/VBoxContainer/Titlebar" unique_id=215483283]
+layout_mode = 2
+theme_override_constants/margin_left = 5
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 5
+theme_override_constants/margin_bottom = 2
+
+[node name="HBoxContainer" type="HBoxContainer" parent="PanelContainer/VBoxContainer/Titlebar/MarginContainer" unique_id=1630489299]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="PanelContainer/VBoxContainer/Titlebar/MarginContainer/HBoxContainer" unique_id=1947717530]
+z_index = 1
+layout_mode = 2
+size_flags_horizontal = 6
+size_flags_vertical = 1
+offset_transform_visual_only = false
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.56078434)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 20
+text = "Game Error Message"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="VSeparator" type="VSeparator" parent="PanelContainer/VBoxContainer/Titlebar/MarginContainer/HBoxContainer" unique_id=337457909]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 0
+theme_override_styles/separator = SubResource("StyleBoxLine_70hx4")
+
+[node name="Button" type="Button" parent="PanelContainer/VBoxContainer/Titlebar/MarginContainer/HBoxContainer" unique_id=1074941288]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_behavior_recursive = 2
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 20
+text = "X"
+flat = true
+
+[node name="HSeparator" type="HSeparator" parent="PanelContainer/VBoxContainer" unique_id=28667466]
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_constants/separation = 1
+theme_override_styles/separator = SubResource("StyleBoxLine_ns8n2")
+
+[node name="MarginContainer" type="MarginContainer" parent="PanelContainer/VBoxContainer" unique_id=155563992]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 5
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 5
+theme_override_constants/margin_bottom = 20
+
+[node name="ErrorMessageText" type="Label" parent="PanelContainer/VBoxContainer/MarginContainer" unique_id=50323556]
+custom_minimum_size = Vector2(230, 0)
+custom_maximum_size = Vector2(-1, 500)
+layout_mode = 2
+size_flags_vertical = 3
+offset_transform_enabled = true
+offset_transform_position_ratio = Vector2(0, 0.03)
+offset_transform_scale = Vector2(0.95, 1)
+text = "This is the default error message text. If you are able to see this, then something has broken internally and the \"real\" error message failed to show itself. Please reach out to the developer for futher assitance if this issue continues to occur."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[connection signal="pressed" from="PanelContainer/VBoxContainer/Titlebar/MarginContainer/HBoxContainer/Button" to="." method="CloseButtonPressed"]

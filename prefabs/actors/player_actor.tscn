@@ -1,0 +1,88 @@
+[gd_scene format=3 uid="uid://4a733h1p0xam"]
+
+[ext_resource type="Script" uid="uid://c2ghpwwjv5ns4" path="res://code/dotnet/Actors/LivingActor.cs" id="1_obxb2"]
+[ext_resource type="PackedScene" uid="uid://bvkc3haqcxkqn" path="res://prefabs/components/fpv_camera_component.tscn" id="2_77tbm"]
+[ext_resource type="PackedScene" uid="uid://c4xf0fv0lda0e" path="res://prefabs/components/ground_movement_component.tscn" id="3_vwsbi"]
+[ext_resource type="PackedScene" uid="uid://dhx6ksdxxa2wq" path="res://prefabs/components/health_component.tscn" id="4_8p65t"]
+[ext_resource type="PackedScene" uid="uid://catgag7lclgfk" path="res://prefabs/components/hunger_component.tscn" id="5_cffju"]
+[ext_resource type="PackedScene" uid="uid://4xvsmicmutqb" path="res://prefabs/components/stamina_component.tscn" id="6_5a00v"]
+[ext_resource type="PackedScene" uid="uid://k6455iyxwlsw" path="res://prefabs/components/interpolated_anchor_component.tscn" id="7_m7lvk"]
+[ext_resource type="Material" uid="uid://cughs0qu82vat" path="res://assets/materials/dev/prototyping/grid/black_grid_mat.tres" id="8_4wfon"]
+[ext_resource type="Script" uid="uid://do0nwql7w1qb7" path="res://code/dotnet/Util/Dev/ColorModelByKableState.cs" id="9_2b4vg"]
+[ext_resource type="Material" uid="uid://cun53hg0u1yv7" path="res://assets/materials/dev/prototyping/grid/green_grid_mat.tres" id="10_csv1m"]
+[ext_resource type="Material" uid="uid://dt1sb45abl8x3" path="res://assets/materials/dev/prototyping/grid/red_grid_mat.tres" id="11_1mhgj"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_tuel4"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_8saib"]
+material = ExtResource("8_4wfon")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d27x7"]
+albedo_color = Color(0.5463056, 4.115179e-05, 0.44432217, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_8saib"]
+material = SubResource("StandardMaterial3D_d27x7")
+size = Vector3(0.75, 0.5, 0.25)
+
+[node name="PlayerActor" type="Node3D" unique_id=576761298 node_paths=PackedStringArray("ComponentContainer", "BuffsContainer", "FpvCamera", "_meshesToHideInFPV", "_meshRootToHideWhileDead", "PhysicsBody")]
+script = ExtResource("1_obxb2")
+ComponentContainer = NodePath("Components")
+BuffsContainer = NodePath("BuffsContainer")
+FpvCamera = NodePath("CharacterBody3D/FPVCameraContainer/FPVCamera")
+_meshesToHideInFPV = [NodePath("CharacterBody3D/ModelRoot/BodyRoot/MeshInstance3D/MeshInstance3D2")]
+_meshRootToHideWhileDead = NodePath("CharacterBody3D/ModelRoot")
+PhysicsBody = NodePath("CharacterBody3D")
+
+[node name="Components" type="Node3D" parent="." unique_id=651544770]
+
+[node name="FPVCameraComponent" parent="Components" unique_id=1566190218 node_paths=PackedStringArray("_fpvCameraAnchor") instance=ExtResource("2_77tbm")]
+_fpvCameraAnchor = NodePath("../../CharacterBody3D/FPVCameraContainer/FPVCameraAnchor")
+
+[node name="GroundMovementComponent" parent="Components" unique_id=1745665740 instance=ExtResource("3_vwsbi")]
+
+[node name="HealthComponent" parent="Components" unique_id=462324158 instance=ExtResource("4_8p65t")]
+
+[node name="HungerComponent" parent="Components" unique_id=323060935 instance=ExtResource("5_cffju")]
+
+[node name="StaminaComponent" parent="Components" unique_id=657025448 instance=ExtResource("6_5a00v")]
+
+[node name="BuffsContainer" type="Node3D" parent="." unique_id=2130078982]
+
+[node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=1538598163]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D" unique_id=273222690]
+shape = SubResource("CylinderShape3D_tuel4")
+
+[node name="FPVCameraContainer" type="Node3D" parent="CharacterBody3D" unique_id=1916609164]
+
+[node name="FPVCameraAnchor" type="Marker3D" parent="CharacterBody3D/FPVCameraContainer" unique_id=179853007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+
+[node name="FPVCamera" type="Camera3D" parent="CharacterBody3D/FPVCameraContainer" unique_id=1269626946]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+
+[node name="InterpolatedAnchorComponent" parent="CharacterBody3D/FPVCameraContainer" unique_id=1183321530 node_paths=PackedStringArray("_targetCamera", "_anchor") instance=ExtResource("7_m7lvk")]
+_targetCamera = NodePath("../FPVCamera")
+_anchor = NodePath("../FPVCameraAnchor")
+
+[node name="ModelRoot" type="Node3D" parent="CharacterBody3D" unique_id=1634171661]
+
+[node name="BodyRoot" type="Node3D" parent="CharacterBody3D/ModelRoot" unique_id=1319889340]
+
+[node name="InterpolatedAnchorComponent" parent="CharacterBody3D/ModelRoot/BodyRoot" unique_id=1542177998 node_paths=PackedStringArray("_targetModel", "_anchor") instance=ExtResource("7_m7lvk")]
+_targetModel = NodePath("../MeshInstance3D")
+_anchor = NodePath("../Anchor_Marker3D")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CharacterBody3D/ModelRoot/BodyRoot" unique_id=1994092432 node_paths=PackedStringArray("_myRootGameObject")]
+mesh = SubResource("CylinderMesh_8saib")
+script = ExtResource("9_2b4vg")
+_myRootGameObject = NodePath("../../../..")
+_serverMarkerMat = ExtResource("8_4wfon")
+_clientMarkerMat = ExtResource("10_csv1m")
+_remoteMarkerMat = ExtResource("11_1mhgj")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="CharacterBody3D/ModelRoot/BodyRoot/MeshInstance3D" unique_id=1844608091]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6814898, -0.424)
+mesh = SubResource("BoxMesh_8saib")
+
+[node name="Anchor_Marker3D" type="Marker3D" parent="CharacterBody3D/ModelRoot/BodyRoot" unique_id=205833351]

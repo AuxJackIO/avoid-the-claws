@@ -18,7 +18,7 @@ public partial class InterpolatedAnchorComponent : BaseComponent
     [Export(PropertyHint.Range, "1,20,1")]
     private float _interpolationDecay = 10f;
 
-    [Export(PropertyHint.Range, "0.1,8")]
+    [Export(PropertyHint.Range, "1,8")]
     private float _hardResetDistance = 4f;
 
     private Vector3 _correctionOffset = Vector3.Zero;
@@ -36,6 +36,7 @@ public partial class InterpolatedAnchorComponent : BaseComponent
 
         _correctionOffset = Vector3.Zero;
         _correctionRotation = Quaternion.Identity;
+        
         if (ParentGameActor is not null)
             ParentGameActor.TransformCorrected += HandleTransformCorrected;
     }
@@ -46,27 +47,9 @@ public partial class InterpolatedAnchorComponent : BaseComponent
         
         _correctionOffset = Vector3.Zero;
         _correctionRotation = Quaternion.Identity;
-        if (ParentGameActor is not null)
-        {
-            ParentGameActor.TransformCorrected -= HandleTransformCorrected;
-        }
-    }
-
-    public override void _ExitTree()
-    {
-        base._ExitTree();
         
         if (ParentGameActor is not null)
-        {
-            try
-            {
-                ParentGameActor.TransformCorrected -= HandleTransformCorrected;
-            }
-            catch
-            {
-                // ignored
-            }
-        }
+            ParentGameActor.TransformCorrected -= HandleTransformCorrected;
     }
 
     public override void _Process(double delta)

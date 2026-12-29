@@ -3,6 +3,7 @@
 [ext_resource type="Material" uid="uid://cughs0qu82vat" path="res://assets/materials/dev/prototyping/grid/black_grid_mat.tres" id="2_3hcc3"]
 [ext_resource type="PackedScene" uid="uid://b265vdanl31ap" path="res://prefabs/actors/dev/tests/simple_ball.tscn" id="3_3hcc3"]
 [ext_resource type="Material" uid="uid://7k3ecspf31g0" path="res://assets/materials/dev/prototyping/grid/yellow_grid_mat.tres" id="3_mtlx8"]
+[ext_resource type="PackedScene" uid="uid://emmkcxquckb3" path="res://prefabs/objects/mapping/world_pickup_mapobj.tscn" id="4_mtlx8"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_mtlx8"]
 ground_bottom_color = Color(0, 0, 0, 1)
@@ -82,3 +83,7 @@ mesh = SubResource("BoxMesh_pqav6")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D3" unique_id=529508353]
 shape = SubResource("BoxShape3D_rusgg")
+
+[node name="WorldPickup" parent="." unique_id=568450015 node_paths=PackedStringArray("_meshesToHideInFPV") instance=ExtResource("4_mtlx8")]
+transform = Transform3D(0.9541303, 0, 0.29939166, 0, 1, 0, -0.29939166, 0, 0.9541303, -24.53271, 1.144742, -8.915424)
+_meshesToHideInFPV = []

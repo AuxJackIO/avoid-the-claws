@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://c4xf0fv0lda0e"]
+
+[ext_resource type="Script" uid="uid://b6mwftavsdvij" path="res://code/dotnet/Components/Content/GroundMovementComponent.cs" id="1_5phdj"]
+
+[node name="GroundMovementComponent" type="Node3D" unique_id=1745665740]
+script = ExtResource("1_5phdj")
