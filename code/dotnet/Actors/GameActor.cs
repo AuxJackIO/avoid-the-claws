@@ -293,8 +293,6 @@ public partial class GameActor : GameObjectNode, IActor
 		if (Destroyed || !Core.Network.FinishedInitialSync)
 			return;
         
-		// if(OS.HasFeature("debug"))
-		// 	EditorDescription = GetDebugString();
 		
 		// Backwards because buffs can remove themselves while ticking
 		for (int i = _appliedBuffs.Count - 1; i >= 0; i--)

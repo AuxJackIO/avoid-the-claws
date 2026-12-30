@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://4xvsmicmutqb"]
 
-[ext_resource type="Script" uid="uid://cgs1oonjqjlgd" path="res://code/dotnet/Components/Core/StaminaComponent.cs" id="1_stamina"]
+[ext_resource type="Script" uid="uid://cgs1oonjqjlgd" path="res://code/dotnet/Components/Content/StaminaComponent.cs" id="1_stamina"]
 
 [node name="StaminaComponent" type="Node3D" unique_id=657025448]
 script = ExtResource("1_stamina")
