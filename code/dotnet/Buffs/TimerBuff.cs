@@ -33,9 +33,9 @@ public partial class TimerBuff : Buff
             ParentActor?.RemoveBuff(this, tick);
     }
 
-    protected override void GetCurrentStateCustom(in ObjectState stateBuffer)
+    protected override void WriteCurrentStateIntoCustom(in ObjectState stateBuffer)
     {
-        base.GetCurrentStateCustom(stateBuffer);
+        base.WriteCurrentStateIntoCustom(stateBuffer);
         stateBuffer.Put(ExpiresOnTick ?? 0);
     }
 

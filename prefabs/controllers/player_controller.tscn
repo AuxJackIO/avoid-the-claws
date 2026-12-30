@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" uid="uid://b6578e2tf5gr2" path="res://code/dotnet/Controllers/Content/PlayerController.cs" id="1_pwfiv"]
 
-[node name="PlayerController" type="Node" unique_id=2121812701]
+[node name="PlayerController" type="Node3D" unique_id=2121812701]
 script = ExtResource("1_pwfiv")

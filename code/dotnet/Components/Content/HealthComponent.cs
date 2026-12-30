@@ -81,7 +81,7 @@ public partial class HealthComponent : BaseComponent
     }
 
 
-    protected override void GetCurrentStateCustom(in ObjectState state)
+    protected override void WriteCurrentStateIntoCustom(in ObjectState state)
     {
         // Base value only, each side applies its own modifiers on top
         state.Put(_maxHealthAttribute?.BaseValue ?? _maxHealth);

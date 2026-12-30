@@ -8,6 +8,10 @@ using AvoidClaws.Glue;
 
 namespace AvoidClaws.Controllers;
 
+/// <summary>
+///     Serves as an API for inputs(either player inputs or NPC/AI inputs) that are forwarded onto any actors
+///     that controller is attached to. 
+/// </summary>
 public interface IController : IGameObject
 {
     /// <summary>

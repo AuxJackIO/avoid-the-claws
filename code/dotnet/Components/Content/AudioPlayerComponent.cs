@@ -66,6 +66,6 @@ public partial class AudioPlayerComponent : BaseComponent
     }
     
 
-    protected override void GetCurrentStateCustom(in ObjectState stateBuffer) { }
+    protected override void WriteCurrentStateIntoCustom(in ObjectState stateBuffer) { }
     protected override void SetCurrentStateCustom(in ObjectState state) { }
 }

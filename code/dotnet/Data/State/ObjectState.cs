@@ -112,6 +112,17 @@ public record ObjectState : INetSerializable
     }
 
     /// <summary>
+    ///     Writes all inputs, excluding their NetworkTick
+    /// </summary>
+    public void PutInputs(in ControllerInputs inputs)
+    {
+        Put(inputs.MoveInput);
+        Put(inputs.LookInput);
+        Put(inputs.AttackInputsPacked);
+        Put(inputs.ActionInputsPacked);
+    }
+
+    /// <summary>
     ///     Resets all read cursor positions
     /// </summary>
     public void ResetReadPositions()
@@ -146,6 +157,18 @@ public record ObjectState : INetSerializable
     {
         return new Vector2(ReadFloat(), ReadFloat());
     }
+
+    /// <summary>
+    ///     Reads inputs written by <see cref="PutInputs"/>, target keeps its NetworkTick
+    /// </summary>
+    public void ReadInputsInto(ref ControllerInputs target)
+    {
+        target.MoveInput = ReadVector2();
+        target.LookInput = ReadVector2();
+        target.AttackInputsPacked = ReadByte();
+        target.ActionInputsPacked = ReadByte();
+    }
+
     public int UIntCount => _customUInts.Count;
     public int FloatCount => _customFloats.Count;
 

@@ -8,6 +8,7 @@ using AvoidClaws.Components;
 using AvoidClaws.Components.Content;
 using AvoidClaws.Data.State;
 using AvoidClaws.Extensions;
+using AvoidClaws.Glue;
 using AvoidClaws.Glue.Managers;
 using AvoidClaws.Networking.Data;
 using AvoidClaws.Services;
@@ -18,13 +19,10 @@ using Microsoft.Extensions.Logging;
 
 namespace AvoidClaws.Actors;
 
-public partial class GameActor : Node3D, IActor
+public partial class GameActor : GameObjectNode, IActor
 {
 
 	public event Action<Vector3, Quaternion>? TransformCorrected;
-
-	[Inject]
-	public CoreGame Core { get; } = null!;
 
 	[Inject]
 	private ILogger<GameActor> Log { get; } = null!;
@@ -58,10 +56,7 @@ public partial class GameActor : Node3D, IActor
 	private ushort _ticksSinceStateSent;
 
 	public bool IsDead => HealthComponent?.IsDead ?? false;
-	public float TickDeltaTimeF => NetworkManager.TickDeltaTimeF;
-	public bool Destroyed => IsQueuedForDeletion();
 
-	private readonly ObjectState?[] _stateHistory = new ObjectState?[NetworkManager.MaxTickSequence];
     private ControllerInputs _inputs;
 
     private readonly System.Collections.Generic.Dictionary<KableId, IComponent> _componentsByKableId = new();
@@ -71,22 +66,9 @@ public partial class GameActor : Node3D, IActor
 	public ActorAttributeSet Attributes { get; } = new();
 	public ActorStatSet Stats => field ??= new ActorStatSet { AttributeSet = Attributes };
 
-    public KableId KableId { get; private set; }
-
-	public KableConnection AuthorityConnection { get; protected set; } = null!;
-	public uint SpawnedOnTick { get; private set; }
-    public bool IsRuntimeSpawned { get; set; } = false;
 	public bool ReconciliationMode { get; private set; }
-	public bool CoreProcessingEnabled { get; private set; }
 
 	protected HealthComponent? HealthComponent;
-
-	protected bool IsClient => Core.Network.IsClient;
-	protected bool IsServer => Core.Network.IsServer;
-
-	private StringBuilder _debugStringBuilder = new(100);
-
-	private readonly ObjectState _stateCache = new();
 
 	private readonly List<ObjectState> _reusableComponentStatesList = new();
 
@@ -160,19 +142,13 @@ public partial class GameActor : Node3D, IActor
 
     #endregion
 	
-	public void Spawned(uint spawnedTick)
+	public override void Spawned(uint spawnedTick)
 	{
-		SpawnedOnTick = spawnedTick;
+		base.Spawned(spawnedTick);
         SetClientFocused(false);
     }
 	
-	public void SetKableId(KableId connectionId)
-	{
-		KableId = connectionId;
-	}
-
-
-	public virtual void Start(uint tick)
+	public override void Start(uint tick)
 	{
         switch (PhysicsBody)
         {
@@ -186,7 +162,7 @@ public partial class GameActor : Node3D, IActor
 
         PhysicsBody?.TopLevel = true;
         
-		CoreProcessingEnabled = true;
+		base.Start(tick);
 		
 		if(ComponentContainer == null)
         {
@@ -231,9 +207,9 @@ public partial class GameActor : Node3D, IActor
         HealthComponent?.Revived += HandleRevivedEvent;
     }
 
-    public virtual void Stop(uint tick)
+    public override void Stop(uint tick)
 	{
-		CoreProcessingEnabled = false;
+		base.Stop(tick);
 		
 		foreach (IComponent component in _componentsByKableId.Values)
 		{
@@ -249,8 +225,10 @@ public partial class GameActor : Node3D, IActor
         HealthComponent?.Revived -= HandleRevivedEvent;
 	}
 
-	public virtual void Teardown(uint tick)
+	public override void Teardown(uint tick)
 	{
+		base.Teardown(tick);
+
 		foreach (IComponent component in _componentsByKableId.Values)
 		{
 			component.Teardown(tick);
@@ -310,12 +288,7 @@ public partial class GameActor : Node3D, IActor
 		ProcessInputCustom(processingTick);
 	}
 
-	public void SetAuthorityConnection(KableConnection connectionId)
-	{
-		AuthorityConnection = connectionId;
-	}
-
-	public virtual void HandleNetTick(uint tick)
+	public override void HandleNetTick(uint tick)
 	{
 		if (Destroyed || !Core.Network.FinishedInitialSync)
 			return;
@@ -466,44 +439,20 @@ public partial class GameActor : Node3D, IActor
 		return _appliedBuffs.AsEnumerable();
 	}
 
-	/// <summary>
-	/// Stores the end-of-tick state. On clients this is the prediction that server states get compared to.
-	/// </summary>
-	private void RecordState(uint tick)
+	protected override void WriteCurrentStateIntoCustom(in ObjectState stateBuffer)
 	{
-		// Each slot needs its own instance, '_stateCache' is overwritten on every call
-		ObjectState slot = _stateHistory[tick % NetworkManager.MaxTickSequence] ??= new ObjectState();
-		WriteStateInto(slot, tick);
-	}
+		base.WriteCurrentStateIntoCustom(stateBuffer);
 
-	public ObjectState GetCurrentState(uint currentTick)
-	{
-		WriteStateInto(_stateCache, currentTick);
-		return _stateCache;
-	}
+		stateBuffer.Put(GlobalPosition);
+		stateBuffer.Put(GlobalRotation);
+		stateBuffer.Put(Velocity);
+        stateBuffer.Put(AngularVelocity);
 
-	private void WriteStateInto(ObjectState target, uint currentTick)
-	{
-		target.ResetCustoms();
-		target.ObjectId = KableId;
-		target.AuthorityConnection = AuthorityConnection;
-		target.NetworkTick = currentTick;
+		stateBuffer.PutInputs(_inputs);
 
-		target.Put(GlobalPosition);
-		target.Put(GlobalRotation);
-		target.Put(Velocity);
-        target.Put(AngularVelocity);
-
-		target.Put(_inputs.MoveInput);
-		target.Put(_inputs.LookInput);
-		target.Put(_inputs.AttackInputsPacked);
-		target.Put(_inputs.ActionInputsPacked);
-
-		_statsUIntIndex = target.UIntCount;
-		_statsFloatIndex = target.FloatCount;
-		Stats.WriteState(target);
-
-		GetCurrentStateCustom(target);
+		_statsUIntIndex = stateBuffer.UIntCount;
+		_statsFloatIndex = stateBuffer.FloatCount;
+		Stats.WriteState(stateBuffer);
 	}
 
 	public IReadOnlyCollection<ObjectState> GetComponentStates(uint currentTick)
@@ -517,27 +466,21 @@ public partial class GameActor : Node3D, IActor
 		return _reusableComponentStatesList.AsReadOnly();
 	}
 
-	public void SetCurrentState(in ObjectState state)
+	protected override void SetCurrentStateCustom(in ObjectState objectState)
 	{
-		state.ResetReadPositions();
-		AuthorityConnection = state.AuthorityConnection;
+		base.SetCurrentStateCustom(objectState);
 
-        GlobalPosition = state.ReadVector3();
-        GlobalRotation = state.ReadVector3();
-        Velocity = state.ReadVector3();
-        AngularVelocity = state.ReadVector3();
+        GlobalPosition = objectState.ReadVector3();
+        GlobalRotation = objectState.ReadVector3();
+        Velocity = objectState.ReadVector3();
+        AngularVelocity = objectState.ReadVector3();
         RigidBody?.ForceUpdateTransform();
         if (PhysicsBody is not null)
             base.GlobalTransform = PhysicsBody.GlobalTransform;
 
-		_inputs.MoveInput = state.ReadVector2();
-		_inputs.LookInput = state.ReadVector2();
-		_inputs.AttackInputsPacked = state.ReadByte();
-		_inputs.ActionInputsPacked = state.ReadByte();
+		objectState.ReadInputsInto(ref _inputs);
 
-		Stats.ReadState(state);
-
-		SetCurrentStateCustom(state);
+		Stats.ReadState(objectState);
 	}
 
 	public void SetComponentStates(uint currentTick, in IReadOnlyCollection<ObjectState> states)
@@ -549,26 +492,6 @@ public partial class GameActor : Node3D, IActor
 			
 			targetComponent.SetCurrentState(componentState);
 		}
-	}
-
-	public void IngestNetworkState(in ObjectState state)
-	{
-		if (IsServer)
-			throw new InvalidOperationException();
-
-		(_stateHistory[state.NetworkTick % NetworkManager.MaxTickSequence] ??= new ObjectState()).CopyFrom(state);
-	}
-
-	public ObjectState? GetHistoricState(uint targetTick)
-	{
-		return _stateHistory[targetTick % NetworkManager.MaxTickSequence];
-	}
-
-	public void RewindToTick(uint targetTick)
-	{
-		ObjectState? state = GetHistoricState(targetTick);
-		if (state?.NetworkTick == targetTick)
-			SetCurrentState(state);
 	}
 
 	/// <summary>
@@ -640,7 +563,7 @@ public partial class GameActor : Node3D, IActor
 	private int _statsFloatIndex = -1;
 
 	/// <summary>
-	///     True if the stats written by <see cref="WriteStateInto" /> differ between two states.
+	///     True if the stats written by <see cref="WriteCurrentStateIntoCustom" /> differ between two states.
 	///     Uses the uint/float offsets recorded on the last write, identical for every state this actor class writes.
 	/// </summary>
 	protected bool StatsDiffer(ObjectState a, ObjectState b, float tolerance)
@@ -685,15 +608,6 @@ public partial class GameActor : Node3D, IActor
 		GetComponent<AudioPlayerComponent>()?.Play(soundEffect, pitch, interrupt);
 	}
 
-    /// <summary>
-    ///     Checks if our client's <see cref="KableConnectionId"/> is this objets <see cref="AuthorityConnection"/>
-    /// </summary>
-	public bool IsLogicAuthority()
-	{
-		return AuthorityConnection == Core.Network.MyKableConnection;
-	}
-    
-
     private void HandleRevivedEvent()
     {
         _meshRootToHideWhileDead?.Visible = true;
@@ -704,31 +618,19 @@ public partial class GameActor : Node3D, IActor
         _meshRootToHideWhileDead?.Visible = false;
     }
 
-    public string GetDebugString()
+	protected override void GetDebugStringCustom(ref StringBuilder stringBuilder)
 	{
-		_debugStringBuilder.Clear();
-		_debugStringBuilder.Append("[DEBUG]\n");
-		_debugStringBuilder.Append($"KableId={KableId.RawId}\n");
-		_debugStringBuilder.Append($"AuthorityConnId={AuthorityConnection}\n");
-		_debugStringBuilder.Append("---\n");
-		_debugStringBuilder.Append($"LookInput={_inputs.LookInput.ToString()}\n");
-		_debugStringBuilder.Append($"MoveInput={_inputs.MoveInput.ToString()}\n");
+		base.GetDebugStringCustom(ref stringBuilder);
+		stringBuilder.Append($"LookInput={_inputs.LookInput.ToString()}\n");
+		stringBuilder.Append($"MoveInput={_inputs.MoveInput.ToString()}\n");
 		foreach (ActorAttribute attribute in Attributes.All)
-			_debugStringBuilder.Append($"{attribute.Id}={attribute.Value} (base {attribute.BaseValue})\n");
+			stringBuilder.Append($"{attribute.Id}={attribute.Value} (base {attribute.BaseValue})\n");
 		foreach (ActorStat stat in Stats.All)
-			_debugStringBuilder.Append($"{stat.Id}={stat.Current}/{stat.Max} ({stat.RatePerSecond}/s)\n");
-
-		GetDebugStringCustom(ref _debugStringBuilder);
-
-		return _debugStringBuilder.ToString();
+			stringBuilder.Append($"{stat.Id}={stat.Current}/{stat.Max} ({stat.RatePerSecond}/s)\n");
 	}
 
 #region EMPTY VIRTUAL METHODS
 
-	protected virtual void GetDebugStringCustom(ref StringBuilder stringBuilder) { }
-
-	protected virtual void GetCurrentStateCustom(in ObjectState stateBuffer) { }
-	protected virtual void SetCurrentStateCustom(in ObjectState objectState) { }
 	protected virtual void ProcessInputCustom(uint processingTick) { }
 
 #endregion
