@@ -37,8 +37,7 @@ public partial class InterpolatedAnchorComponent : BaseComponent
         _correctionOffset = Vector3.Zero;
         _correctionRotation = Quaternion.Identity;
         
-        if (ParentGameActor is not null)
-            ParentGameActor.TransformCorrected += HandleTransformCorrected;
+        ParentGameActor?.TransformCorrected += HandleTransformCorrected;
     }
 
     public override void Stop(uint tick)
@@ -48,8 +47,7 @@ public partial class InterpolatedAnchorComponent : BaseComponent
         _correctionOffset = Vector3.Zero;
         _correctionRotation = Quaternion.Identity;
         
-        if (ParentGameActor is not null)
-            ParentGameActor.TransformCorrected -= HandleTransformCorrected;
+        ParentGameActor?.TransformCorrected -= HandleTransformCorrected;
     }
 
     public override void _Process(double delta)
@@ -75,7 +73,7 @@ public partial class InterpolatedAnchorComponent : BaseComponent
     }
 
     /// <summary>
-    /// Keeps visuals where they were, offset then fades out. Large corrections (respawn, teleport) snap.
+    ///     Keeps visuals where they were, offset then fades out. Large corrections (respawn, teleport) snap.
     /// </summary>
     private void HandleTransformCorrected(Vector3 positionOffset, Quaternion rotationOffset)
     {

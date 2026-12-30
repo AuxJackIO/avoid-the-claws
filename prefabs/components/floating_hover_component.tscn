@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://h8hamdxlvbth"]
+
+[ext_resource type="Script" uid="uid://dtqdt8fcvnanx" path="res://code/dotnet/Components/Content/FloatingHoverComponent.cs" id="1_4fk6f"]
+
+[node name="FloatingHoverComponent" type="Node3D" unique_id=1241963]
+script = ExtResource("1_4fk6f")

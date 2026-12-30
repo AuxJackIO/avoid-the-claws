@@ -5,17 +5,15 @@
 [ext_resource type="PackedScene" uid="uid://dhx6ksdxxa2wq" path="res://prefabs/components/health_component.tscn" id="3_lrltl"]
 [ext_resource type="PackedScene" uid="uid://osd0uyxkooq3" path="res://prefabs/components/buff_pickup_component.tscn" id="4_kpoog"]
 [ext_resource type="PackedScene" uid="uid://yfhwwvawvidv" path="res://prefabs/buffs/speed_buff.tscn" id="5_v8aia"]
+[ext_resource type="PackedScene" uid="uid://h8hamdxlvbth" path="res://prefabs/components/floating_hover_component.tscn" id="6_08e6s"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_1insx"]
 
-[sub_resource type="BoxMesh" id="BoxMesh_rusgg"]
-
-[node name="WorldPickup" type="Node3D" unique_id=568450015 node_paths=PackedStringArray("ComponentContainer", "BuffsContainer", "_meshesToHideInFPV", "_meshRootToHideWhileDead")]
+[node name="WorldPickup" type="Node3D" unique_id=568450015 node_paths=PackedStringArray("ComponentContainer", "BuffsContainer", "_meshesToHideInFPV")]
 script = ExtResource("1_khp5q")
 ComponentContainer = NodePath("Components")
 BuffsContainer = NodePath("Buffs")
 _meshesToHideInFPV = []
-_meshRootToHideWhileDead = NodePath("Model")
 
 [node name="Components" type="Node3D" parent="." unique_id=1317015624]
 
@@ -26,6 +24,10 @@ _meshRootToHideWhileDead = NodePath("Model")
 [node name="BuffPickupComponent" parent="Components" unique_id=1207591390 instance=ExtResource("4_kpoog")]
 BuffToApply = ExtResource("5_v8aia")
 
+[node name="FloatingHoverComponent" parent="Components" unique_id=1241963 instance=ExtResource("6_08e6s")]
+_hoverAmplitude = 0.2
+_hoverSpeed = 0.5
+
 [node name="Buffs" type="Node3D" parent="." unique_id=1107446960]
 
 [node name="Area3D" type="Area3D" parent="." unique_id=2050481309]
@@ -33,10 +35,5 @@ collision_layer = 0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D" unique_id=450708905]
 shape = SubResource("BoxShape3D_1insx")
-
-[node name="Model" type="Node3D" parent="." unique_id=77579379]
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Model" unique_id=267653280]
-mesh = SubResource("BoxMesh_rusgg")
 
 [connection signal="body_entered" from="Area3D" to="Components/BuffPickupComponent" method="OnBodyEntered"]

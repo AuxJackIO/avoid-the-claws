@@ -4,8 +4,10 @@ using AvoidClaws.Actors;
 using AvoidClaws.Attributes;
 using AvoidClaws.Data.State;
 using AvoidClaws.Glue;
+using AvoidClaws.Services;
 using AvoidClaws.Stats;
 using Godot;
+using Microsoft.Extensions.Logging;
 
 #endregion
 
@@ -13,13 +15,17 @@ namespace AvoidClaws.Components;
 
 public abstract partial class BaseComponent : GameObjectNode, IComponent
 {
-    public GameActor? ParentGameActor { get; private set; }
-    public bool ReconciliationMode => ParentGameActor?.ReconciliationMode ?? false;
+    [Inject]
+    ILogger Log { get; set; }
+
+    public GameActor? ParentGameActor { get; private set; } = null!;
 
     public override void Start(uint tick)
     {
         base.Start(tick);
-        ParentGameActor = FindAncestorActor();
+        ParentGameActor = FindAncestorActor()!;
+        if(ParentGameActor is null)
+            Log.LogCritical("Component couldn't find a ParentGameActor.");
     }
 
     /// <summary>

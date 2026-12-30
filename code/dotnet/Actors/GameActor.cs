@@ -22,7 +22,11 @@ namespace AvoidClaws.Actors;
 public partial class GameActor : GameObjectNode, IActor
 {
 
-	public event Action<Vector3, Quaternion>? TransformCorrected;
+    [Signal]
+    internal delegate void TransformCorrectedEventHandler(Vector3 positionDelta, Quaternion rotationDelta);
+    
+    [Signal]
+    public delegate void TeleportedEventHandler();
 
 	[Inject]
 	private ILogger<GameActor> Log { get; } = null!;
@@ -30,10 +34,10 @@ public partial class GameActor : GameObjectNode, IActor
 #region EXPORTS
 
 	[Export]
-	protected Node3D ComponentContainer { get; private set; } = null!;
+	protected Node3D? ComponentContainer { get; private set; }
 
 	[Export]
-	protected Node3D BuffsContainer { get; private set; } = null!;
+	protected Node3D? BuffsContainer { get; private set; }
 
     [Export]
     public Camera3D? FpvCamera { get; private set; }
@@ -66,11 +70,12 @@ public partial class GameActor : GameObjectNode, IActor
 	public ActorAttributeSet Attributes { get; } = new();
 	public ActorStatSet Stats => field ??= new ActorStatSet { AttributeSet = Attributes };
 
-	public bool ReconciliationMode { get; private set; }
 
 	protected HealthComponent? HealthComponent;
 
 	private readonly List<ObjectState> _reusableComponentStatesList = new();
+
+    public Aabb TotalColliderAabb { get; private set; } = new Aabb(Vector3.Zero, Vector3.Zero);
 
     /// <summary>
     /// Reference to this actor's CharacterBody (if any)
@@ -150,6 +155,8 @@ public partial class GameActor : GameObjectNode, IActor
 	
 	public override void Start(uint tick)
 	{
+        base.Start(tick);
+        
         switch (PhysicsBody)
         {
             case CharacterBody3D characterBody3D:
@@ -161,12 +168,11 @@ public partial class GameActor : GameObjectNode, IActor
         }
 
         PhysicsBody?.TopLevel = true;
-        
-		base.Start(tick);
 		
 		if(ComponentContainer == null)
         {
-            throw new InvalidOperationException("ComponentContainer is null");
+            Log.LogError("ComponentContainer is null.");
+            return;
         }
 		
 		_componentsByKableId.Clear();
@@ -181,6 +187,7 @@ public partial class GameActor : GameObjectNode, IActor
 		}
 
 		CacheComponentReferences();
+        TotalColliderAabb = GetTotalColliderAabb();
 
 		// Must all be attached before any component starts, so 'Start' sees final attribute values
 		foreach (IComponent component in _componentsByKableId.Values)
@@ -258,8 +265,32 @@ public partial class GameActor : GameObjectNode, IActor
 			return;
 
         // TODO: Add real respawn position calculation system; this is just a quick placeholder for now.
-		Vector3 spawnPos = new(-20f + Core.Random.NextSingle() * 40, 10f, -20f + Core.Random.NextSingle() * 40f);
-		TeleportTo(spawnPos);
+        // Calculate a random position X and Y. Then raycast downwards from that position at Y=50 to find the highest terrain point below it.
+        // Once found, set spawn to slightly higher than that position(to prevent falling through due to collision rounding errors).
+		Vector3 spawnPos = new(-20f + Core.Random.NextSingle() * 40, 50f, -20f + Core.Random.NextSingle() * 40f);
+        float rayLength = 75f;
+        Vector3 rayEndPos = spawnPos + Vector3.Down * rayLength;
+        PhysicsDirectSpaceState3D spaceState = GetWorld3D().DirectSpaceState;
+        var rayQuery = PhysicsRayQueryParameters3D.Create(spawnPos, rayEndPos);
+        Dictionary result = spaceState.IntersectRay(rayQuery);
+        if (result.Count > 0)
+        {
+            Vector3 hitPos = (Vector3)result["position"];
+            spawnPos = hitPos;
+            spawnPos.Y += 0.1f;
+        }
+        else
+        {
+            // If nothing was hit, just set the Y position to 20 and hope for the best. This should never happen, so log it as well
+            spawnPos.Y = 20f;
+            Log.LogWarning("Respawn() downward raycast at {spawnPos} hit nothing.", spawnPos.ToString());
+        }
+        
+        // Move the spawnPosition Y up by half of our collider's size.
+        spawnPos.Y += TotalColliderAabb.Size.Y * Scale.Y * 0.5f;
+        
+        Vector3 spawnRot = new(0f, Core.Random.NextSingle() * 360f, 0f);
+		TeleportTo(spawnPos, spawnRot);
 	}
 
 
@@ -385,6 +416,11 @@ public partial class GameActor : GameObjectNode, IActor
     }
 	public void ApplyBuff(IBuff buff, uint tick)
 	{
+        if (BuffsContainer is null)
+        {
+            Log.LogError("BuffContainer is null.");
+            return;
+        }
 		if (_appliedBuffs.Contains(buff))
 		{
 			Log.LogDebug("Attempted to apply same buff({BuffId}) more than once to ActorId: {ActorId}", buff.KableId, KableId);
@@ -415,7 +451,10 @@ public partial class GameActor : GameObjectNode, IActor
 	}
 
 	public void RemoveBuff(IBuff buff, uint tick)
-	{
+    {
+        if (BuffsContainer is null)
+            return;
+        
 		if (!_appliedBuffs.Remove(buff))
 			return;
 
@@ -493,11 +532,11 @@ public partial class GameActor : GameObjectNode, IActor
 	}
 
 	/// <summary>
-	/// Reports net reconciliation moved this actor. Offsets lead from corrected transform back to old one.
+	///     Reports net reconciliation moved this actor. Offsets lead from corrected transform back to old one.
 	/// </summary>
 	internal void NotifyTransformCorrected(Vector3 positionOffset, Quaternion rotationOffset)
 	{
-		TransformCorrected?.Invoke(positionOffset, rotationOffset);
+        EmitSignalTransformCorrected(positionOffset, rotationOffset);
 	}
 
 	public void TakeDamage(float amount, IKableObject? source)
@@ -615,17 +654,71 @@ public partial class GameActor : GameObjectNode, IActor
     {
         _meshRootToHideWhileDead?.Visible = false;
     }
+    
+    /// <summary>
+    ///     Calculates the full AABB size of the PhysicsBody3D assigned to this actor(if any), or any child Area3D's of this actor(if any).
+    ///     <para>This is CPU-expensive, so cache the value. It never changes anyhow.</para>
+    /// </summary>
+    private Aabb GetTotalColliderAabb()
+    {
+        Aabb totalAabb = new Aabb(Vector3.Zero, Vector3.Zero);
+        bool foundOneAabb = false;
 
-	protected override void GetDebugStringCustom(ref StringBuilder stringBuilder)
-	{
-		base.GetDebugStringCustom(ref stringBuilder);
-		stringBuilder.Append($"LookInput={_inputs.LookInput.ToString()}\n");
-		stringBuilder.Append($"MoveInput={_inputs.MoveInput.ToString()}\n");
-		foreach (ActorAttribute attribute in Attributes.All)
-			stringBuilder.Append($"{attribute.Id}={attribute.Value} (base {attribute.BaseValue})\n");
-		foreach (ActorStat stat in Stats.All)
-			stringBuilder.Append($"{stat.Id}={stat.Current}/{stat.Max} ({stat.RatePerSecond}/s)\n");
-	}
+        if (PhysicsBody != null)
+        {
+            foreach (Node child in PhysicsBody.GetChildren())
+            {
+                if (child is CollisionShape3D collisionShape && !collisionShape.Disabled && collisionShape.Shape != null)
+                {
+                    Aabb shapeAabb = collisionShape.Shape.GetDebugMesh().GetAabb();
+                
+                    // Transform the AABB to account for the CollisionShape3D's local position, rotation, and scale
+                    Aabb transformedAabb = collisionShape.Transform * shapeAabb;
+
+                    if (!foundOneAabb)
+                    {
+                        totalAabb = transformedAabb;
+                        foundOneAabb = true;
+                    }
+                    else
+                    {
+                        totalAabb = totalAabb.Merge(transformedAabb);
+                    }
+                }
+            }
+        }
+        else
+        {
+            foreach (Node child in GetChildren())
+            {
+                if (child is Area3D area3D)
+                {
+                    foreach (Node areaChild in area3D.GetChildren())
+                    {
+                        if (areaChild is CollisionShape3D areaCollisionShape)
+                        {
+                            Aabb shapeAabb = areaCollisionShape.Shape.GetDebugMesh().GetAabb();
+                
+                            // Transform the AABB to account for the CollisionShape3D's local position, rotation, and scale
+                            Aabb transformedAabb = areaCollisionShape.Transform * shapeAabb;
+
+                            if (!foundOneAabb)
+                            {
+                                totalAabb = transformedAabb;
+                                foundOneAabb = true;
+                            }
+                            else
+                            {
+                                totalAabb = totalAabb.Merge(transformedAabb);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return totalAabb;
+    }
 
 #region EMPTY VIRTUAL METHODS
 
