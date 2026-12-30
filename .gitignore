@@ -1,12 +1,4 @@
 ### Project custom ignores
-assets/*
-!assets/materials/
-!assets/themes/
-!assets/animations/
-!assets/sounds/
-!assets/shaders/
-!assets/fonts/
-
 addons/*
 !addons/godot-rapier3d
 !addons/godot-prototype-texture
