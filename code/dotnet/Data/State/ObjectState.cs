@@ -14,14 +14,14 @@ namespace AvoidClaws.Data.State;
 
 public record ObjectState : INetSerializable
 {
-    public KableId ObjectId { get; set; }
-    public KableConnection AuthorityConnection { get; set; } = KableConnection.Empty;
-    public uint NetworkTick { get; set; }
-    public static readonly ObjectState BlankStateRef = new();
+    public                 KableId         ObjectId            { get; set; }
+    public                 KableConnection AuthorityConnection { get; set; } = KableConnection.Empty;
+    public                 uint            NetworkTick         { get; set; }
+    public static readonly ObjectState     BlankStateRef = new ObjectState();
 
-    private readonly List<byte> _customBytes = [];
-    private readonly List<uint> _customUInts = [];
-    private readonly List<float> _customFloats = [];
+    private readonly List<byte>    _customBytes   = [];
+    private readonly List<uint>    _customUInts   = [];
+    private readonly List<float>   _customFloats  = [];
     private readonly List<Vector3> _customVectors = [];
 
     private int _byteReadPos;
@@ -43,9 +43,9 @@ public record ObjectState : INetSerializable
 
     public void Deserialize(NetDataReader reader)
     {
-        ObjectId = new KableId(reader.GetUInt());
+        ObjectId            = new KableId(reader.GetUInt());
         AuthorityConnection = KableConnection.ResolveReference(reader.GetUInt(), AuthorityConnection);
-        NetworkTick = reader.GetUInt();
+        NetworkTick         = reader.GetUInt();
 
         ResetCustoms();
 
@@ -55,17 +55,15 @@ public record ObjectState : INetSerializable
         reader.ReadVector3ArrayInto(_customVectors);
     }
 
-    /// <summary>
-    ///     Overwrites this state with the other's values, sharing nothing with it
-    /// </summary>
+    /// <summary> Overwrites this state with the other's values, sharing nothing with it </summary>
     public void CopyFrom(ObjectState other)
     {
         if (ReferenceEquals(this, other))
             return;
 
-        ObjectId = other.ObjectId;
+        ObjectId            = other.ObjectId;
         AuthorityConnection = other.AuthorityConnection;
-        NetworkTick = other.NetworkTick;
+        NetworkTick         = other.NetworkTick;
 
         ResetCustoms();
 
@@ -111,9 +109,7 @@ public record ObjectState : INetSerializable
         _customFloats.Add(val.Y);
     }
 
-    /// <summary>
-    ///     Writes all inputs, excluding their NetworkTick
-    /// </summary>
+    /// <summary> Writes all inputs, excluding their NetworkTick </summary>
     public void PutInputs(in ControllerInputs inputs)
     {
         Put(inputs.MoveInput);
@@ -122,54 +118,35 @@ public record ObjectState : INetSerializable
         Put(inputs.ActionInputsPacked);
     }
 
-    /// <summary>
-    ///     Resets all read cursor positions
-    /// </summary>
+    /// <summary> Resets all read cursor positions </summary>
     public void ResetReadPositions()
     {
-        _byteReadPos = 0;
-        _uintReadPos = 0;
-        _floatReadPos = 0;
+        _byteReadPos   = 0;
+        _uintReadPos   = 0;
+        _floatReadPos  = 0;
         _vectorReadPos = 0;
     }
 
-    public byte ReadByte()
-    {
-        return _customBytes[_byteReadPos++];
-    }
+    public byte ReadByte() => _customBytes[_byteReadPos++];
 
-    public uint ReadUInt()
-    {
-        return _customUInts[_uintReadPos++];
-    }
+    public uint ReadUInt() => _customUInts[_uintReadPos++];
 
-    public float ReadFloat()
-    {
-        return _customFloats[_floatReadPos++];
-    }
+    public float ReadFloat() => _customFloats[_floatReadPos++];
 
-    public Vector3 ReadVector3()
-    {
-        return _customVectors[_vectorReadPos++];
-    }
+    public Vector3 ReadVector3() => _customVectors[_vectorReadPos++];
 
-    public Vector2 ReadVector2()
-    {
-        return new Vector2(ReadFloat(), ReadFloat());
-    }
+    public Vector2 ReadVector2() => new Vector2(ReadFloat(), ReadFloat());
 
-    /// <summary>
-    ///     Reads inputs written by <see cref="PutInputs"/>, target keeps its NetworkTick
-    /// </summary>
+    /// <summary> Reads inputs written by <see cref="PutInputs" />, target keeps its NetworkTick </summary>
     public void ReadInputsInto(ref ControllerInputs target)
     {
-        target.MoveInput = ReadVector2();
-        target.LookInput = ReadVector2();
+        target.MoveInput          = ReadVector2();
+        target.LookInput          = ReadVector2();
         target.AttackInputsPacked = ReadByte();
         target.ActionInputsPacked = ReadByte();
     }
 
-    public int UIntCount => _customUInts.Count;
+    public int UIntCount  => _customUInts.Count;
     public int FloatCount => _customFloats.Count;
 
     public uint PeekUIntAtIndex(int index)
@@ -188,9 +165,8 @@ public record ObjectState : INetSerializable
 
     public Vector3 PeekVector3AtIndex(int index)
     {
-        if(index >= 0 && index < _customVectors.Count)
+        if (index >= 0 && index < _customVectors.Count)
             return _customVectors[index];
         throw new IndexOutOfRangeException();
     }
-
 }

@@ -1,3 +1,5 @@
+#region
+
 using System.Collections.Generic;
 using AvoidClaws.Actors;
 using AvoidClaws.Components.Content;
@@ -5,11 +7,12 @@ using AvoidClaws.Data.State;
 using AvoidClaws.Extensions;
 using Godot;
 
+#endregion
+
 namespace AvoidClaws.Controllers.Content;
 
 public partial class PlayerController : BlankController
 {
-    
     public override void Start(uint tick)
     {
         base.Start(tick);
@@ -35,39 +38,27 @@ public partial class PlayerController : BlankController
                 continue;
             if (livingAttachedActor.FpvCamera is null)
                 continue;
-            
+
             if (livingAttachedActor.FpvCamera.Current != livingAttachedActor.IsLogicAuthority())
-            {
                 livingAttachedActor.SetClientFocused(livingAttachedActor.IsLogicAuthority());
-            }
         }
-        
+
         Inputs.Clear();
 
         IReadOnlyList<IActor>? attachments = GetAttachments();
         if (attachments is { Count: > 0 })
-        {
             Inputs.LookInput = attachments[0].GetComponent<FpvCameraComponent>()?.LookAngles ?? Vector2.Zero;
-        }
 
         if (Input.IsActionPressed(ActionName.MoveForward.ToActionString()))
-        {
             Inputs.MoveInput.Y -= 1f;
-        }
         if (Input.IsActionPressed(ActionName.MoveBackward.ToActionString()))
-        {
             Inputs.MoveInput.Y += 1f;
-        }
 
         if (Input.IsActionPressed(ActionName.MoveRight.ToActionString()))
-        {
             Inputs.MoveInput.X += 1f;
-        }
         if (Input.IsActionPressed(ActionName.MoveLeft.ToActionString()))
-        {
             Inputs.MoveInput.X -= 1f;
-        }
-        
+
         Inputs.ActionInputsPacked = Inputs.ActionInputsPacked.WithBitSet(0, Input.IsActionPressed(ActionName.MoveUp.ToActionString()));
         Inputs.ActionInputsPacked = Inputs.ActionInputsPacked.WithBitSet(1, Input.IsActionPressed(ActionName.MoveDown.ToActionString()));
 

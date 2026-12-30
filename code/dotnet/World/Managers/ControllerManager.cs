@@ -14,7 +14,9 @@ using Godot;
 
 namespace AvoidClaws.World.Managers;
 
-public partial class ControllerManager : Node, IService
+public partial class ControllerManager
+    : Node,
+      IService
 {
     [Inject]
     protected CoreGame Core { get; } = null!;
@@ -22,22 +24,22 @@ public partial class ControllerManager : Node, IService
     [Export]
     private Node _controllersRoot = null!;
 
-    private readonly Dictionary<KableId, IController> _spawnedControllers = new();
-    private ReadOnlyCollection<IController>? _spawnedControllersSnapshot;
-    public ReadOnlyCollection<IController> SpawnedControllers => _spawnedControllersSnapshot ??= _spawnedControllers.Values.ToList().AsReadOnly();
+    private readonly Dictionary<KableId, IController> _spawnedControllers = new Dictionary<KableId, IController>();
+    private          ReadOnlyCollection<IController>? _spawnedControllersSnapshot;
+    public           ReadOnlyCollection<IController>  SpawnedControllers => _spawnedControllersSnapshot ??= _spawnedControllers.Values.ToList().AsReadOnly();
 
-    private readonly ControllerSpawnedEvent _controllerSpawnedEventReusable = new();
+    private readonly ControllerSpawnedEvent _controllerSpawnedEventReusable = new ControllerSpawnedEvent();
 
     internal void HandleIncomingController(IController controller)
     {
-        if(controller is not Node nodeObject)
+        if (controller is not Node nodeObject)
             throw new ArgumentException("Controller is not of type 'Node'");
 
         nodeObject.Reparent(_controllersRoot);
         _spawnedControllers.TryAdd(controller.KableId, controller);
-        _spawnedControllersSnapshot = null;
+        _spawnedControllersSnapshot                = null;
         _controllerSpawnedEventReusable.Controller = controller;
-        Core.EventBus.Publish (_controllerSpawnedEventReusable);
+        Core.EventBus.Publish(_controllerSpawnedEventReusable);
     }
 
     internal void HandleOutgoingController(IController controller, uint tick)
@@ -46,18 +48,9 @@ public partial class ControllerManager : Node, IService
         _spawnedControllersSnapshot = null;
     }
 
-    public IController? GetById(KableId kableId)
-    {
-        return _spawnedControllers.GetValueOrDefault(kableId);
-    }
+    public IController? GetById(KableId kableId) => _spawnedControllers.GetValueOrDefault(kableId);
 
-    public bool CheckExists(KableId kableId)
-    {
-        return _spawnedControllers.ContainsKey(kableId);
-    }
+    public bool CheckExists(KableId kableId) => _spawnedControllers.ContainsKey(kableId);
 
-    public bool CheckExists(uint rawKableId)
-    {
-        return CheckExists(new KableId(rawKableId));
-    }
+    public bool CheckExists(uint rawKableId) => CheckExists(new KableId(rawKableId));
 }

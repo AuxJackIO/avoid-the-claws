@@ -1,3 +1,5 @@
+#region
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,26 +9,28 @@ using AvoidClaws.Data.State;
 using Godot;
 using LiteNetLib.Utils;
 
+#endregion
+
 namespace AvoidClaws.Testing.Tests;
 
 /// <summary>
-///     Serializes every <see cref="INetSerializable" /> (defaults + filled values), deserializes into a fresh instance,
-///     then asserts all bytes were consumed and re-serializing yields identical bytes. Catches write/read width mismatches.
+///     Serializes every <see cref="INetSerializable" /> (defaults + filled values), deserializes into a fresh instance, then asserts all bytes were consumed and re-serializing yields
+///     identical bytes. Catches write/read width mismatches.
 /// </summary>
 [NetworkTest("serialization_roundtrip", Clients = 0, MinClients = 0, Description = "Every INetSerializable reads back exactly what it wrote")]
 public class SerializationRoundTripTest : NetworkTest
 {
-    /// <summary>Pure in-process test: no hosting or joining</summary>
+    /// <summary> Pure in-process test: no hosting or joining </summary>
     public override Task Setup(TestContext ctx) => Task.CompletedTask;
 
-    /// <summary>Round-trips every discovered type and fails listing all mismatches</summary>
+    /// <summary> Round-trips every discovered type and fails listing all mismatches </summary>
     public override async Task RunServer(TestContext ctx)
     {
         await ctx.WaitSeconds(1);
 
-        List<string> failures = new();
-        List<string> skipped = new();
-        int checkedCount = 0;
+        List<string> failures     = new List<string>();
+        List<string> skipped      = new List<string>();
+        int          checkedCount = 0;
 
         foreach (Type type in DiscoverSerializables())
         {
@@ -52,6 +56,7 @@ public class SerializationRoundTripTest : NetworkTest
                 {
                     failures.Add($"{type.Name} [{pass}]: threw {e.GetType().Name}: {e.Message}");
                 }
+
                 checkedCount++;
             }
         }
@@ -60,21 +65,21 @@ public class SerializationRoundTripTest : NetworkTest
         TestContext.Assert(failures.Count == 0, "Serialization round-trip mismatches:\n  " + string.Join("\n  ", failures));
     }
 
-    /// <summary>Serialize, deserialize into a fresh instance, re-serialize; returns an error description or null</summary>
+    /// <summary> Serialize, deserialize into a fresh instance, re-serialize; returns an error description or null </summary>
     private static string? RoundTrip(Type type, INetSerializable original)
     {
-        NetDataWriter first = new();
+        NetDataWriter first = new NetDataWriter();
         original.Serialize(first);
         byte[] firstBytes = first.CopyData();
 
-        INetSerializable copy = (INetSerializable)Activator.CreateInstance(type)!;
-        NetDataReader reader = new(firstBytes);
+        INetSerializable copy   = (INetSerializable)Activator.CreateInstance(type)!;
+        NetDataReader    reader = new NetDataReader(firstBytes);
         copy.Deserialize(reader);
 
         if (reader.AvailableBytes != 0)
             return $"{reader.AvailableBytes} unread byte(s) of {firstBytes.Length}";
 
-        NetDataWriter second = new();
+        NetDataWriter second = new NetDataWriter();
         copy.Serialize(second);
         byte[] secondBytes = second.CopyData();
 
@@ -90,18 +95,19 @@ public class SerializationRoundTripTest : NetworkTest
         return null;
     }
 
-    /// <summary>All concrete INetSerializable types in the game assembly</summary>
+    /// <summary> All concrete INetSerializable types in the game assembly </summary>
     private static IEnumerable<Type> DiscoverSerializables()
     {
-        return typeof(SerializationRoundTripTest).Assembly
-            .GetTypes()
-            .Where(t => !t.IsAbstract && !t.IsInterface && !t.IsGenericTypeDefinition && typeof(INetSerializable).IsAssignableFrom(t))
-            .OrderBy(t => t.FullName);
+        return typeof(SerializationRoundTripTest)
+              .Assembly
+              .GetTypes()
+              .Where(t => !t.IsAbstract && !t.IsInterface && !t.IsGenericTypeDefinition && typeof(INetSerializable).IsAssignableFrom(t))
+              .OrderBy(t => t.FullName);
     }
 
     /// <summary>
-    ///     Sample mode: sets every public settable property to a distinct non-default value, where one is known.
-    ///     Otherwise, only replaces nulls with zero values, mirroring how real code always initializes them.
+    ///     Sample mode: sets every public settable property to a distinct non-default value, where one is known. Otherwise, only replaces nulls with zero values, mirroring how real code
+    ///     always initializes them.
     /// </summary>
     private static void Fill(object target, bool sample)
     {
@@ -118,7 +124,7 @@ public class SerializationRoundTripTest : NetworkTest
         }
     }
 
-    /// <summary>Filled nested serializable, or zero value for a null id-like / list property; null if nothing to set</summary>
+    /// <summary> Filled nested serializable, or zero value for a null id-like / list property; null if nothing to set </summary>
     private static object? NestedValue(Type type, object? current, bool sample)
     {
         if (type.IsValueType && typeof(INetSerializable).IsAssignableFrom(type))
@@ -141,7 +147,7 @@ public class SerializationRoundTripTest : NetworkTest
         return null;
     }
 
-    /// <summary>Distinct non-default value for a type, or null if unsupported</summary>
+    /// <summary> Distinct non-default value for a type, or null if unsupported </summary>
     private static object? SampleValue(Type type, int seed)
     {
         if (type.IsEnum)
@@ -150,22 +156,38 @@ public class SerializationRoundTripTest : NetworkTest
             return values.Length > 1 ? values.GetValue(1) : null;
         }
 
-        if (type == typeof(bool)) return true;
-        if (type == typeof(byte)) return (byte)(0x10 + seed);
-        if (type == typeof(sbyte)) return (sbyte)(0x10 + seed);
-        if (type == typeof(short)) return (short)(0x1200 + seed);
-        if (type == typeof(ushort)) return (ushort)(0x1200 + seed);
-        if (type == typeof(int)) return 0x123400 + seed;
-        if (type == typeof(uint)) return (uint)(0x123400 + seed);
-        if (type == typeof(long)) return 0x12345600L + seed;
-        if (type == typeof(ulong)) return (ulong)(0x12345600L + seed);
-        if (type == typeof(float)) return 1.5f + seed;
-        if (type == typeof(double)) return 2.5 + seed;
-        if (type == typeof(string)) return $"sample{seed}";
-        if (type == typeof(Vector3)) return new Vector3(seed, seed + 1, seed + 2);
-        if (type == typeof(uint[])) return new uint[] { (uint)seed, (uint)seed + 1, (uint)seed + 2 };
-        if (type == typeof(ObjectState)) return SampleObjectState(seed);
-        if (type == typeof(List<ObjectState>)) return new List<ObjectState> { SampleObjectState(seed), SampleObjectState(seed + 1) };
+        if (type == typeof(bool))
+            return true;
+        if (type == typeof(byte))
+            return (byte)(0x10 + seed);
+        if (type == typeof(sbyte))
+            return (sbyte)(0x10 + seed);
+        if (type == typeof(short))
+            return (short)(0x1200 + seed);
+        if (type == typeof(ushort))
+            return (ushort)(0x1200 + seed);
+        if (type == typeof(int))
+            return 0x123400 + seed;
+        if (type == typeof(uint))
+            return (uint)(0x123400 + seed);
+        if (type == typeof(long))
+            return 0x12345600L + seed;
+        if (type == typeof(ulong))
+            return (ulong)(0x12345600L + seed);
+        if (type == typeof(float))
+            return 1.5f + seed;
+        if (type == typeof(double))
+            return 2.5 + seed;
+        if (type == typeof(string))
+            return $"sample{seed}";
+        if (type == typeof(Vector3))
+            return new Vector3(seed, seed + 1, seed + 2);
+        if (type == typeof(uint[]))
+            return new uint[] { (uint)seed, (uint)seed + 1, (uint)seed + 2 };
+        if (type == typeof(ObjectState))
+            return SampleObjectState(seed);
+        if (type == typeof(List<ObjectState>))
+            return new List<ObjectState> { SampleObjectState(seed), SampleObjectState(seed + 1) };
 
         ConstructorInfo? uintCtor = type.GetConstructor(new[] { typeof(uint) });
         if (uintCtor != null)
@@ -174,10 +196,10 @@ public class SerializationRoundTripTest : NetworkTest
         return null;
     }
 
-    /// <summary>ObjectState with ids + one value in every custom channel</summary>
+    /// <summary> ObjectState with ids + one value in every custom channel </summary>
     private static ObjectState SampleObjectState(int seed)
     {
-        ObjectState state = new();
+        ObjectState state = new ObjectState();
         Fill(state, true);
         state.Put((byte)seed);
         state.Put((uint)(0x7700 + seed));

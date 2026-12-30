@@ -1,5 +1,6 @@
 #region
 
+using AvoidClaws.Glue;
 using AvoidClaws.Networking.Data;
 using AvoidClaws.Networking.Packets.Objects;
 using Godot;
@@ -27,7 +28,7 @@ public class SpawnControllerPacketHandler : PacketHandler<SpawnControllerPacket>
 
         PackedScene? targetPrefab = Core.Resources.GetControllerPrefabByIndex(packet.ControllerRegistryIndex);
 
-        var controller = Core.World.SpawnPrefab(targetPrefab, packet.SpawnedObjectId);
+        IGameObject? controller = Core.World.SpawnPrefab(targetPrefab, packet.SpawnedObjectId);
         // After SpawnPrefab, which defaults authority to the server
         controller.SetAuthorityConnection(packet.AuthorityConnection);
     }

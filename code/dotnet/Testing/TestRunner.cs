@@ -1,3 +1,5 @@
+#region
+
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -6,6 +8,8 @@ using System.Reflection;
 using System.Threading.Tasks;
 using AvoidClaws.Services;
 using Godot;
+
+#endregion
 
 namespace AvoidClaws.Testing;
 
@@ -27,7 +31,7 @@ public partial class TestRunner : Node
 
     private static Dictionary<string, string>? _args;
 
-    private readonly TestErrorLogger _errorLogger = new();
+    private readonly TestErrorLogger _errorLogger = new TestErrorLogger();
 
     private static Dictionary<string, string> Args => _args ??= ParseArgs(OS.GetCmdlineUserArgs());
 
@@ -44,8 +48,11 @@ public partial class TestRunner : Node
     {
         if (Args.ContainsKey("list-tests"))
         {
-            foreach (var (type, attr) in DiscoverTests())
+            foreach ((Type? type, NetworkTestAttribute? attr) in DiscoverTests())
+            {
                 GD.Print($"NETTEST|{attr.Name}|{attr.Clients}|{attr.MinClients}|{attr.TimeoutSeconds.ToString(CultureInfo.InvariantCulture)}|{attr.Description}");
+            }
+
             GetTree().Quit(0);
             return;
         }
@@ -54,13 +61,13 @@ public partial class TestRunner : Node
         try
         {
             string name = Args["test"];
-            var (testType, attr) = DiscoverTests().FirstOrDefault(x => x.Attr.Name == name);
+            (Type? testType, NetworkTestAttribute? attr) = DiscoverTests().FirstOrDefault(x => x.Attr.Name == name);
             if (testType == null)
                 throw new TestFailedException($"Unknown test '{name}'");
 
-            bool isServer = GetArg("role", "server") == "server";
-            int clients = int.Parse(GetArg("clients", attr.Clients.ToString()));
-            int clientIndex = isServer ? -1 : int.Parse(GetArg("client-index", "0"));
+            bool isServer    = GetArg("role", "server") == "server";
+            int  clients     = int.Parse(GetArg("clients", attr.Clients.ToString()));
+            int  clientIndex = isServer ? -1 : int.Parse(GetArg("client-index", "0"));
             if (clients < attr.MinClients)
                 throw new TestFailedException($"Test needs at least {attr.MinClients} client(s), got {clients}");
 
@@ -69,21 +76,18 @@ public partial class TestRunner : Node
             OS.AddLogger(_errorLogger);
 
             ctx = new TestContext
-            (
-                this,
-                _errorLogger,
-                name,
-                clientIndex,
-                clients,
-                GetArg("sync-dir", OS.GetUserDataDir() + "/nettest_sync"),
-                double.Parse(GetArg("timeout", attr.TimeoutSeconds.ToString(CultureInfo.InvariantCulture)), CultureInfo.InvariantCulture)
-            )
-            {
-                HostAddress = GetArg("host", "127.0.0.1")
-            };
+                  (
+                   this,
+                   _errorLogger,
+                   name,
+                   clientIndex,
+                   clients,
+                   GetArg("sync-dir", OS.GetUserDataDir() + "/nettest_sync"),
+                   double.Parse(GetArg("timeout", attr.TimeoutSeconds.ToString(CultureInfo.InvariantCulture)), CultureInfo.InvariantCulture)
+                  ) { HostAddress = GetArg("host", "127.0.0.1") };
             Dependencies.RegisterInjectable(ctx);
 
-            var test = (NetworkTest)Activator.CreateInstance(testType)!;
+            NetworkTest? test = (NetworkTest)Activator.CreateInstance(testType)!;
             Dependencies.RegisterInjectable(test);
 
             ctx.Log($"Starting '{name}' ({clients} client(s))");
@@ -108,22 +112,23 @@ public partial class TestRunner : Node
         }
     }
 
-    private static string GetArg(string key, string fallback) => Args.TryGetValue(key, out var value) ? value : fallback;
+    private static string GetArg(string key, string fallback) => Args.TryGetValue(key, out string? value) ? value : fallback;
 
     private static List<(Type Type, NetworkTestAttribute Attr)> DiscoverTests()
     {
-        return Assembly.GetExecutingAssembly()
-            .GetTypes()
-            .Where(t => !t.IsAbstract && typeof(NetworkTest).IsAssignableFrom(t))
-            .Select(t => (Type: t, Attr: t.GetCustomAttribute<NetworkTestAttribute>()!))
-            .Where(x => x.Attr != null)
-            .OrderBy(x => x.Attr.Name)
-            .ToList();
+        return Assembly
+              .GetExecutingAssembly()
+              .GetTypes()
+              .Where(t => !t.IsAbstract && typeof(NetworkTest).IsAssignableFrom(t))
+              .Select(t => (Type: t, Attr: t.GetCustomAttribute<NetworkTestAttribute>()!))
+              .Where(x => x.Attr != null)
+              .OrderBy(x => x.Attr.Name)
+              .ToList();
     }
 
     private static Dictionary<string, string> ParseArgs(string[] args)
     {
-        Dictionary<string, string> result = new();
+        Dictionary<string, string> result = new Dictionary<string, string>();
         foreach (string arg in args)
         {
             if (!arg.StartsWith("--"))
@@ -134,6 +139,7 @@ public partial class TestRunner : Node
             else
                 result[arg[2..eq]] = arg[(eq + 1)..];
         }
+
         return result;
     }
 }

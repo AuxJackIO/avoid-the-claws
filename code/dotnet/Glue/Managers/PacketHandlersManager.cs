@@ -17,10 +17,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AvoidClaws.Glue.Managers;
 
-/// <summary>
-///     Manages all PacketHandlers. At startup, it automatically finds and registers all
-///     classes that implement <see cref="IPacketHandler"/>
-/// </summary>
+/// <summary> Manages all PacketHandlers. At startup, it automatically finds and registers all classes that implement <see cref="IPacketHandler" /> </summary>
 public class PacketHandlersManager
 {
     [Inject]
@@ -29,11 +26,9 @@ public class PacketHandlersManager
     [Inject]
     private ILogger<PacketHandlersManager> Log { get; } = null!;
 
-    private readonly Dictionary<ulong, IPacketHandler> _registeredHandlers = new();
+    private readonly Dictionary<ulong, IPacketHandler> _registeredHandlers = new Dictionary<ulong, IPacketHandler>();
 
-    /// <summary>
-    ///     Must be called after this object has been registered with the <see cref="DependencyManager" />
-    /// </summary>
+    /// <summary> Must be called after this object has been registered with the <see cref="DependencyManager" /> </summary>
     public void DiscoverPacketHandlers(Assembly assembly)
     {
         foreach (Type type in assembly.GetTypes())

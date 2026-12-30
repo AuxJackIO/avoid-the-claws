@@ -33,9 +33,10 @@ public class MapSyncPacketHandler : PacketHandler<MapSyncPacket>
         }
 
         // Pre-placed objects the server destroyed before we joined
-        HashSet<uint> alive = [..packet.AliveMapObjectIds];
+        HashSet<uint> alive = [.. packet.AliveMapObjectIds];
         foreach (KableId kableId in Core.World.MapObjects.Keys.Where(x => !alive.Contains(x.RawId)).ToList())
+        {
             Core.World.DestroyObject(kableId);
+        }
     }
-
 }

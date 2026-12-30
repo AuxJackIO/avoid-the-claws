@@ -11,12 +11,12 @@ namespace AvoidClaws.Networking.Packets.Objects;
 
 public record SpawnBuffPacket : IGamePacket
 {
-    public KableId SpawnedBuffId { get; set; }
-    public KableId OwnerActorId { get; set; }
+    public KableId         SpawnedBuffId       { get; set; }
+    public KableId         OwnerActorId        { get; set; }
     public KableConnection AuthorityConnection { get; set; } = KableConnection.Server;
-    public int BuffRegistryIndex { get; set; } = 0;
+    public int             BuffRegistryIndex   { get; set; } = 0;
 
-    public ObjectState State { get; set; } = new();
+    public ObjectState State { get; set; } = new ObjectState();
 
     public void Serialize(NetDataWriter writer)
     {
@@ -29,10 +29,10 @@ public record SpawnBuffPacket : IGamePacket
 
     public void Deserialize(NetDataReader reader)
     {
-        SpawnedBuffId = new KableId(reader.GetUInt());
-        OwnerActorId = new KableId(reader.GetUInt());
+        SpawnedBuffId       = new KableId(reader.GetUInt());
+        OwnerActorId        = new KableId(reader.GetUInt());
         AuthorityConnection = KableConnection.ResolveReference(reader.GetUInt(), AuthorityConnection);
-        BuffRegistryIndex = (int)reader.GetUShort();
+        BuffRegistryIndex   = (int)reader.GetUShort();
         State.Deserialize(reader);
     }
 }

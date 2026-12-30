@@ -1,6 +1,10 @@
+#region
+
 using AvoidClaws.Data.State;
 using AvoidClaws.Glue.Managers;
 using Godot;
+
+#endregion
 
 namespace AvoidClaws.Buffs;
 
@@ -9,9 +13,7 @@ public partial class TimerBuff : Buff
     [Export]
     public float SecondsToLive { get; protected set; } = 5f;
 
-    /// <summary>
-    ///     Tick this buff is removed on. An absolute tick, so re-simulating ticks doesn't shorten the buff.
-    /// </summary>
+    /// <summary> Tick this buff is removed on. An absolute tick, so re-simulating ticks doesn't shorten the buff. </summary>
     public uint? ExpiresOnTick { get; private set; }
 
     protected override void OnAttachedCustom(uint tick)

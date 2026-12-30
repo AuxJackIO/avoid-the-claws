@@ -1,8 +1,12 @@
+#region
+
 using System.Linq;
 using System.Threading.Tasks;
 using AvoidClaws.Actors;
 using AvoidClaws.Buffs;
 using AvoidClaws.Buffs.Content;
+
+#endregion
 
 namespace AvoidClaws.Testing.Tests;
 
@@ -11,10 +15,10 @@ public class BuffReplicationTest : NetworkTest
 {
     public override async Task RunServer(TestContext ctx)
     {
-        var target = await WaitForActorOfClient(ctx, 0);
+        IActor? target = await WaitForActorOfClient(ctx, 0);
         await ctx.Barrier("ready");
 
-        var buff = Core.World.SpawnPrefab<IBuff>(Core.Resources.BuffPrefabs.SpeedBuffPrefab);
+        IBuff? buff = Core.World.SpawnPrefab<IBuff>(Core.Resources.BuffPrefabs.SpeedBuffPrefab);
         target.ApplyBuff(buff, Core.Network.CurrentTick);
 
         await ExpectBuffLifecycle(ctx, target);
@@ -22,7 +26,7 @@ public class BuffReplicationTest : NetworkTest
 
     public override async Task RunClient(TestContext ctx)
     {
-        var target = await WaitForActorOfClient(ctx, 0);
+        IActor? target = await WaitForActorOfClient(ctx, 0);
         await ctx.Barrier("ready");
 
         await ExpectBuffLifecycle(ctx, target);
@@ -30,7 +34,7 @@ public class BuffReplicationTest : NetworkTest
 
     private static async Task ExpectBuffLifecycle(TestContext ctx, IActor target)
     {
-        await ctx.WaitUntil(() => target.GetBuffs().OfType<SpeedBuff>().Any(), "SpeedBuff applied to client0 actor");
+        await ctx.WaitUntil(() => target.GetBuffs().OfType<SpeedBuff>().Any(),  "SpeedBuff applied to client0 actor");
         await ctx.WaitUntil(() => !target.GetBuffs().OfType<SpeedBuff>().Any(), "SpeedBuff expired on client0 actor", 15);
     }
 }

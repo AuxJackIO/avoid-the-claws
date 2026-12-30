@@ -9,17 +9,17 @@ using AvoidClaws.Stats;
 
 namespace AvoidClaws.Buffs;
 
-/// <summary>
-///     Essentially an 'IComponent' that can be added/removed during gameplay as needed onto *any* desired GameActor
-/// </summary>
-public interface IBuff : IGameObject, IAttributeSource, IStatSource
+/// <summary> Essentially an 'IComponent' that can be added/removed during gameplay as needed onto *any* desired GameActor </summary>
+public interface IBuff
+    : IGameObject,
+      IAttributeSource,
+      IStatSource
 {
-    public IActor? ParentActor { get; }
-    /// <summary>
-    ///     If a buff has already been previously attached to an IActor and then removed, mark buff as dirty
-    /// </summary>
+    IActor? ParentActor { get; }
+
+    /// <summary> If a buff has already been previously attached to an IActor and then removed, mark buff as dirty </summary>
     bool IsDirty { get; }
 
-    public void OnAttachedHandler(IActor parentActor, uint tick);
-    public void OnDetachedHandler(uint tick);
+    void OnAttachedHandler(IActor parentActor, uint tick);
+    void OnDetachedHandler(uint   tick);
 }

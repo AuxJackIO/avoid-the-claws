@@ -1,15 +1,16 @@
+#region
+
 using System;
 using AvoidClaws.Util;
 using Godot;
+
+#endregion
 
 namespace AvoidClaws.Extensions;
 
 public static class PackedSceneExtensions
 {
-    
-    /// <summary>
-    /// Gets the C# Type of this packed scene's root node
-    /// </summary>
+    /// <summary> Gets the C# Type of this packed scene's root node </summary>
     public static Type? GetRootNodeType(this PackedScene packedScene)
     {
         SceneState state = packedScene.GetState();
@@ -24,9 +25,7 @@ public static class PackedSceneExtensions
                 if (scriptVariant.AsGodotObject() is CSharpScript csharpScript)
                 {
                     if (GodotScriptPathCache.TryGetTypeFromPath(csharpScript.ResourcePath, out Type result))
-                    {
                         return result;
-                    }
                 }
             }
         }

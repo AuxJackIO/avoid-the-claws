@@ -1,7 +1,11 @@
+#region
+
 using AvoidClaws.Data;
 using AvoidClaws.Services;
 using Godot;
 using Microsoft.Extensions.Logging;
+
+#endregion
 
 namespace AvoidClaws.Screens;
 
@@ -16,14 +20,11 @@ public partial class ErrorMessagePopup : Control
     [Export]
     protected Label? ErrorMessageLabel;
 
-    public override void _Ready()
-    {
-        
-    }
-
+    public override void _Ready() { }
 
 
     private ErrorMessage? _messageToShow;
+
     public override void _Process(double delta)
     {
         base._Process(delta);
@@ -43,20 +44,18 @@ public partial class ErrorMessagePopup : Control
         if (string.IsNullOrEmpty(errorMessage) || Mathf.IsZeroApprox(messageTimeout))
         {
             ErrorMessageLabel?.Text = string.Empty;
-            Visible = false;
+            Visible                 = false;
         }
         else
         {
             ErrorMessageLabel?.Text = errorMessage;
-            Visible = true;
+            Visible                 = true;
         }
     }
 
     private void CloseButtonPressed()
     {
         if (Core.DisplayedErrorMessages.Count > 0)
-        {
             Core.DisplayedErrorMessages[0].SecondsRemaining = 0f;
-        }
     }
 }

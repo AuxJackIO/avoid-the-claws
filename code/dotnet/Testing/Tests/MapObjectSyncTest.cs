@@ -1,8 +1,13 @@
+#region
+
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using AvoidClaws.Actors;
 using AvoidClaws.Controllers;
 using Godot;
+
+#endregion
 
 namespace AvoidClaws.Testing.Tests;
 
@@ -21,8 +26,8 @@ public class MapObjectSyncTest : NetworkTest
     {
         await ctx.WaitTicks(3);
 
-        var mapActors = Core.World.MapObjects.Values.OfType<IActor>().ToList();
-        TestContext.AssertEqual(1, mapActors.Count, "map-placed actors");
+        List<IActor>? mapActors = Core.World.MapObjects.Values.OfType<IActor>().ToList();
+        TestContext.AssertEqual(1, mapActors.Count,                                            "map-placed actors");
         TestContext.AssertEqual(1, Core.World.MapObjects.Values.OfType<IController>().Count(), "map-placed controllers");
         IActor mapActor = mapActors[0];
 

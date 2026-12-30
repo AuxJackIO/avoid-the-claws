@@ -1,5 +1,6 @@
 #region
 
+using AvoidClaws.Glue;
 using AvoidClaws.Networking.Data;
 using AvoidClaws.Networking.Packets.Objects;
 using Godot;
@@ -27,7 +28,7 @@ public class SpawnActorPacketHandler : PacketHandler<SpawnActorPacket>
 
         PackedScene? targetPrefab = Core.Resources.GetActorPrefabByIndex(packet.ActorRegistryIndex);
 
-        var actor = Core.World.SpawnPrefab(targetPrefab, packet.ActorId);
+        IGameObject? actor = Core.World.SpawnPrefab(targetPrefab, packet.ActorId);
         // After SpawnPrefab, which defaults authority to the server
         actor.SetAuthorityConnection(packet.AuthorityConnection);
     }

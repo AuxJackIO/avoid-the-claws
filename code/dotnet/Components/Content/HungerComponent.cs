@@ -1,12 +1,14 @@
+#region
+
 using AvoidClaws.Attributes;
 using AvoidClaws.Stats;
 using Godot;
 
+#endregion
+
 namespace AvoidClaws.Components.Content;
 
-/// <summary>
-///     Provides the food stat: drains over time, refilled by <see cref="Eat" />. While empty, the actor starves and loses health.
-/// </summary>
+/// <summary> Provides the food stat: drains over time, refilled by <see cref="Eat" />. While empty, the actor starves and loses health. </summary>
 public partial class HungerComponent : BaseComponent
 {
     [Export]
@@ -24,29 +26,29 @@ public partial class HungerComponent : BaseComponent
     [Signal]
     public delegate void StarvingChangedEventHandler(bool isStarving);
 
-    private ActorStatSet? _stats;
-    private ActorStat? _food;
+    private ActorStatSet?     _stats;
+    private ActorStat?        _food;
     private StatRateModifier? _starvationRate;
 
     public float CurrentFood => _food?.Current ?? 0f;
-    public float MaxFood => _food?.Max ?? _maxFood;
-    public bool IsStarving => _starvationRate != null;
+    public float MaxFood     => _food?.Max     ?? _maxFood;
+    public bool  IsStarving  => _starvationRate != null;
 
     public override void RegisterAttributes(ActorAttributeSet attributes)
     {
         base.RegisterAttributes(attributes);
 
-        attributes.Register(this, CoreAttributes.MaxFood, _maxFood, min: 0f);
-        attributes.Register(this, CoreAttributes.FoodDrain, _drainPerSecond, min: 0f);
-        attributes.Register(this, CoreAttributes.StarvationDamage, _starvationDamagePerSecond, min: 0f);
+        attributes.Register(this, CoreAttributes.MaxFood,          _maxFood,                   0f);
+        attributes.Register(this, CoreAttributes.FoodDrain,        _drainPerSecond,            0f);
+        attributes.Register(this, CoreAttributes.StarvationDamage, _starvationDamagePerSecond, 0f);
     }
 
     public override void RegisterStats(ActorStatSet stats)
     {
         base.RegisterStats(stats);
 
-        _stats = stats;
-        _food = stats.Register(this, CoreStats.Food, _maxFood, 0f, StatBound.FromAttribute(CoreAttributes.MaxFood, _maxFood));
+        _stats        =  stats;
+        _food         =  stats.Register(this, CoreStats.Food, _maxFood, 0f, StatBound.FromAttribute(CoreAttributes.MaxFood, _maxFood));
         _food.Changed += HandleFoodChanged;
         stats.AddRate(this, CoreStats.Food, CoreAttributes.FoodDrain, -1f);
     }
@@ -58,20 +60,20 @@ public partial class HungerComponent : BaseComponent
         UpdateStarvation();
     }
 
-    /// <summary>Adds food, up to the max</summary>
+    /// <summary> Adds food, up to the max </summary>
     public void Eat(float amount)
     {
         _food?.Add(amount);
     }
 
-    /// <summary>Forwards stat changes as a signal and starts/stops starving</summary>
+    /// <summary> Forwards stat changes as a signal and starts/stops starving </summary>
     private void HandleFoodChanged(float oldFood, float newFood)
     {
         EmitSignalFoodChanged(oldFood, newFood, MaxFood);
         UpdateStarvation();
     }
 
-    /// <summary>Drains health by the starvation damage attribute while food is empty</summary>
+    /// <summary> Drains health by the starvation damage attribute while food is empty </summary>
     private void UpdateStarvation()
     {
         if (_stats == null || _food == null)
@@ -82,9 +84,7 @@ public partial class HungerComponent : BaseComponent
             return;
 
         if (starving)
-        {
             _starvationRate = _stats.AddRate(this, CoreStats.Health, CoreAttributes.StarvationDamage, -1f);
-        }
         else
         {
             _stats.RemoveRate(_starvationRate!);

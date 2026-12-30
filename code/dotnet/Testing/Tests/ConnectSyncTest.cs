@@ -1,6 +1,11 @@
+#region
+
 using System.Linq;
 using System.Threading.Tasks;
+using AvoidClaws.Actors;
 using AvoidClaws.Controllers.Content;
+
+#endregion
 
 namespace AvoidClaws.Testing.Tests;
 
@@ -12,14 +17,16 @@ public class ConnectSyncTest : NetworkTest
         await WaitForWorldPopulated(ctx);
 
         for (int i = 0; i < ctx.ClientCount; i++)
+        {
             await WaitForActorOfClient(ctx, i);
+        }
     }
 
     public override async Task RunClient(TestContext ctx)
     {
         await WaitForWorldPopulated(ctx);
 
-        var ownActor = await WaitForActorOfClient(ctx, ctx.ClientIndex);
+        IActor? ownActor = await WaitForActorOfClient(ctx, ctx.ClientIndex);
         TestContext.AssertEqual(Core.Network.MyKableConnection, ownActor.AuthorityConnection, "own actor AuthorityConnectionId");
 
         int localControllers = Core.World.ControllerManager.SpawnedControllers.Count(x => x is PlayerController);
@@ -30,9 +37,9 @@ public class ConnectSyncTest : NetworkTest
     {
         int expected = ctx.ClientCount + 1;
         await ctx.WaitUntil
-        (
-            () => RuntimeActorCount() == expected && RuntimeControllerCount() == expected,
-            $"{expected} spawned actors + controllers"
-        );
+            (
+             () => RuntimeActorCount() == expected && RuntimeControllerCount() == expected,
+             $"{expected} spawned actors + controllers"
+            );
     }
 }

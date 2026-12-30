@@ -13,19 +13,17 @@ namespace AvoidClaws.Extensions;
 
 public static class NetworkExtensions
 {
-    static private readonly List<float> _xValuesBuffer = new();
-    static private readonly List<float> _yValuesBuffer = new();
-    static private readonly List<float> _zValuesBuffer = new();
+    private static readonly List<float> _xValuesBuffer = new List<float>();
+    private static readonly List<float> _yValuesBuffer = new List<float>();
+    private static readonly List<float> _zValuesBuffer = new List<float>();
 
     extension(byte b)
     {
-        /// <summary>
-        ///     Returns a copy of the byte with the given bit set
-        /// </summary>
+        /// <summary> Returns a copy of the byte with the given bit set </summary>
         public byte WithBitSet(int bitIndex, bool value)
         {
             // Create a mask with a 1 at the target bit index.
-            var mask = (byte)(1 << bitIndex);
+            byte mask = (byte)(1 << bitIndex);
 
             if (value)
                 // Use bitwise OR (|) to set the bit to 1.
@@ -35,13 +33,11 @@ public static class NetworkExtensions
             return (byte)(b & ~mask);
         }
 
-        /// <summary>
-        ///     Retrieves a bool value from a specific bit in the byte
-        /// </summary>
+        /// <summary> Retrieves a bool value from a specific bit in the byte </summary>
         public bool GetBit(int bitIndex)
         {
             // Create a mask with a 1 at the target bit index.
-            var mask = (byte)(1 << bitIndex);
+            byte mask = (byte)(1 << bitIndex);
 
             // Use bitwise AND (&) to isolate the target bit.
             // Compare the result to the mask to see if the bit was 1.
@@ -80,7 +76,7 @@ public static class NetworkExtensions
 
             _xValuesBuffer.Clear();
             _yValuesBuffer.Clear();
-            for (var i = 0; i < values.Length; i++)
+            for (int i = 0; i < values.Length; i++)
             {
                 _xValuesBuffer.Add(values[i].X);
                 _yValuesBuffer.Add(values[i].Y);
@@ -90,12 +86,9 @@ public static class NetworkExtensions
             writer.PutSpan(CollectionsMarshal.AsSpan(_yValuesBuffer));
         }
 
-        /// <summary>
-        ///     Writes the list's contents, readable with ReadVector3ArrayInto
-        /// </summary>
+        /// <summary> Writes the list's contents, readable with ReadVector3ArrayInto </summary>
         public void PutVector3List(List<Vector3> values)
         {
-
             _xValuesBuffer.Clear();
             _yValuesBuffer.Clear();
             _zValuesBuffer.Clear();
@@ -116,20 +109,18 @@ public static class NetworkExtensions
     {
         public Vector2 GetVector2()
         {
-            var x = reader.GetFloat();
-            var y = reader.GetFloat();
+            float x = reader.GetFloat();
+            float y = reader.GetFloat();
             return new Vector2(x, y);
         }
 
-        /// <summary>
-        ///     Reads an array of Vector2 into the given List 'v'
-        /// </summary>
+        /// <summary> Reads an array of Vector2 into the given List 'v' </summary>
         public void ReadVector2ArrayInto(List<Vector2> v)
         {
-            var xValues = reader.GetFloatArray();
-            var yValues = reader.GetFloatArray();
+            float[]? xValues = reader.GetFloatArray();
+            float[]? yValues = reader.GetFloatArray();
 
-            for (var i = 0; i < xValues.Length; i++)
+            for (int i = 0; i < xValues.Length; i++)
             {
                 v.Add(new Vector2(xValues[i], yValues[i]));
             }
@@ -137,9 +128,9 @@ public static class NetworkExtensions
 
         public Vector3 GetVector3()
         {
-            var x = reader.GetFloat();
-            var y = reader.GetFloat();
-            var z = reader.GetFloat();
+            float x = reader.GetFloat();
+            float y = reader.GetFloat();
+            float z = reader.GetFloat();
             return new Vector3(x, y, z);
         }
 
@@ -158,49 +149,43 @@ public static class NetworkExtensions
             }
         }
 
-        /// <summary>
-        ///     Appends a length prefixed byte array to the given list
-        /// </summary>
+        /// <summary> Appends a length prefixed byte array to the given list </summary>
         public void ReadByteArrayInto(List<byte> values)
         {
             ushort count = reader.GetUShort();
             for (int i = 0; i < count; i++)
+            {
                 values.Add(reader.GetByte());
+            }
         }
 
-        /// <summary>
-        ///     Appends a length prefixed uint array to the given list
-        /// </summary>
+        /// <summary> Appends a length prefixed uint array to the given list </summary>
         public void ReadUIntArrayInto(List<uint> values)
         {
             ushort count = reader.GetUShort();
             for (int i = 0; i < count; i++)
+            {
                 values.Add(reader.GetUInt());
+            }
         }
 
-        /// <summary>
-        ///     Appends a length prefixed float array to the given list
-        /// </summary>
+        /// <summary> Appends a length prefixed float array to the given list </summary>
         public void ReadFloatArrayInto(List<float> values)
         {
             ushort count = reader.GetUShort();
             for (int i = 0; i < count; i++)
+            {
                 values.Add(reader.GetFloat());
+            }
         }
     }
 
 
     extension(NetPeer peer)
     {
-        public KableConnectionId? GetKableId()
-        {
-            return peer.GetKableConnection()?.ConnectionId;
-        }
+        public KableConnectionId? GetKableId() => peer.GetKableConnection()?.ConnectionId;
 
-        public KableConnection? GetKableConnection()
-        {
-            return (KableConnection?)peer.Tag;
-        }
+        public KableConnection? GetKableConnection() => (KableConnection?)peer.Tag;
 
         public void SetKableConnection(KableConnection? kableConnection)
         {

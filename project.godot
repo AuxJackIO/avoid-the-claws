@@ -322,11 +322,29 @@ pause_game={
 
 [layer_names]
 
-3d_render/layer_1="Terrain"
-3d_render/layer_2="Water"
-3d_render/layer_3="Actor"
-3d_render/layer_4="MapObject"
-3d_render/layer_5="Particles"
+3d_render/layer_1="Everything"
+3d_render/layer_2="Terrain"
+3d_render/layer_3="Water"
+3d_render/layer_4="Actor"
+3d_render/layer_5="MapObjects"
+3d_render/layer_6="Particles"
+3d_physics/layer_1="Everything"
+3d_navigation/layer_1="Everything"
+3d_physics/layer_2="Terrain"
+3d_navigation/layer_2="Terrain"
+3d_physics/layer_3="Water"
+3d_navigation/layer_3="Water"
+3d_physics/layer_4="Actor"
+3d_navigation/layer_4="Actor"
+3d_physics/layer_5="MapObjects"
+3d_navigation/layer_5="MapObjects"
+3d_physics/layer_6="Particles"
+3d_navigation/layer_6="Particles"
+avoidance/layer_1="Terrain"
+avoidance/layer_2="Water"
+avoidance/layer_3="Actor"
+avoidance/layer_4="MapObjects"
+avoidance/layer_5="Particles"
 
 [physics]
 

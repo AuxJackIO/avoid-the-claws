@@ -7,7 +7,9 @@ using Godot;
 
 namespace AvoidClaws.Glue.Managers;
 
-public partial class LayerManager : Node, IService
+public partial class LayerManager
+    : Node,
+      IService
 {
     [Inject]
     protected CoreGame Core { get; } = null!;

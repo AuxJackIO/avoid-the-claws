@@ -1,4 +1,8 @@
+#region
+
 using AvoidClaws.Buffs;
+
+#endregion
 
 namespace AvoidClaws.Events.Lifecycle;
 

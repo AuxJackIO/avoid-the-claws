@@ -15,6 +15,9 @@
     <ProjectReference Include="tools/Analyzers/AvoidClaws.Analyzers/AvoidClaws.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup>
+    <AdditionalFiles Include="project.godot" />
+  </ItemGroup>
+  <ItemGroup>
     <Content Include="DEVGUIDE.md" />
     <Content Include="LICENSE.md" />
     <Content Include="README.md" />

@@ -21,7 +21,7 @@ public class SpawnBuffPacketHandler : PacketHandler<SpawnBuffPacket>
         if (!packet.SpawnedBuffId.IsValid || Core.World.BuffManager.CheckExists(packet.SpawnedBuffId))
             return;
 
-        IActor? owner = Core.World.FindActorIncludingQueued(packet.OwnerActorId);
+        IActor?      owner  = Core.World.FindActorIncludingQueued(packet.OwnerActorId);
         PackedScene? prefab = Core.Resources.GetBuffPrefabByIndex(packet.BuffRegistryIndex);
         if (owner == null || prefab == null)
         {

@@ -32,20 +32,20 @@ public partial class HealthComponent : BaseComponent
     public float MaxHealth => _maxHealthAttribute?.Value ?? _maxHealth;
 
     public float CurrentHealthPercent => MaxHealth > 0 ? CurrentHealth / MaxHealth : 0f;
-    public bool HasHealthRemaining => CurrentHealth > 0f;
-    public bool IsDamaged => CurrentHealth < MaxHealth;
-    public bool IsDead { get; private set; }
+    public bool  HasHealthRemaining   => CurrentHealth > 0f;
+    public bool  IsDamaged            => CurrentHealth < MaxHealth;
+    public bool  IsDead               { get; private set; }
 
-    private readonly HealthUpdateInfo _healthUpdateInfoReusable = new();
+    private readonly HealthUpdateInfo _healthUpdateInfoReusable = new HealthUpdateInfo();
 
     private ActorAttribute? _maxHealthAttribute;
-    private ActorStat? _health;
+    private ActorStat?      _health;
 
     public override void RegisterAttributes(ActorAttributeSet attributes)
     {
         base.RegisterAttributes(attributes);
 
-        _maxHealthAttribute = attributes.Register(this, CoreAttributes.MaxHealth, _maxHealth, min: 1f);
+        _maxHealthAttribute         =  attributes.Register(this, CoreAttributes.MaxHealth, _maxHealth, 1f);
         _maxHealthAttribute.Changed += HandleMaxHealthChanged;
         attributes.Register(this, CoreAttributes.HealthRegen, _healthRegenPerSecond);
     }
@@ -54,18 +54,18 @@ public partial class HealthComponent : BaseComponent
     {
         base.RegisterStats(stats);
 
-        _health = stats.Register(this, CoreStats.Health, MaxHealth, 0f, StatBound.FromAttribute(CoreAttributes.MaxHealth, _maxHealth));
+        _health         =  stats.Register(this, CoreStats.Health, MaxHealth, 0f, StatBound.FromAttribute(CoreAttributes.MaxHealth, _maxHealth));
         _health.Changed += HandleHealthStatChanged;
         stats.AddRate(this, CoreStats.Health, CoreAttributes.HealthRegen);
     }
 
-    /// <summary>Notifies listeners of the new max. Clamping current health is handled by the health stat.</summary>
+    /// <summary> Notifies listeners of the new max. Clamping current health is handled by the health stat. </summary>
     private void HandleMaxHealthChanged(float oldMaxHealth, float newMaxHealth)
     {
         EmitHealthChanged(CurrentHealth, CurrentHealth);
     }
 
-    /// <summary>Forwards every health change as a signal and dies on reaching zero</summary>
+    /// <summary> Forwards every health change as a signal and dies on reaching zero </summary>
     private void HandleHealthStatChanged(float oldHealth, float newHealth)
     {
         EmitHealthChanged(oldHealth, newHealth);
@@ -87,6 +87,7 @@ public partial class HealthComponent : BaseComponent
         state.Put(_maxHealthAttribute?.BaseValue ?? _maxHealth);
         state.Put(IsDead ? (byte)1 : (byte)0);
     }
+
     protected override void SetCurrentStateCustom(in ObjectState state)
     {
         _maxHealth = state.ReadFloat();
@@ -129,7 +130,7 @@ public partial class HealthComponent : BaseComponent
     public void Revive()
     {
         IsDead = false;
-        
+
         _health?.Fill();
 
         EmitHealthChanged(0f, CurrentHealth);

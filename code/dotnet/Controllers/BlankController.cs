@@ -15,32 +15,30 @@ using Godot;
 
 namespace AvoidClaws.Controllers;
 
-/// <summary>
-///     Serves as an API for inputs(either player inputs or NPC/AI inputs) that are forwarded onto any actors
-///     that controller is attached to. 
-/// </summary>
-public partial class BlankController : GameObjectNode, IController
+/// <summary> Serves as an API for inputs(either player inputs or NPC/AI inputs) that are forwarded onto any actors that controller is attached to. </summary>
+public partial class BlankController
+    : GameObjectNode,
+      IController
 {
-    private readonly List<IActor> _attachedActors = new();
-    public IReadOnlyList<IActor> AttachedActors => _attachedActors.AsReadOnly();
-    private readonly List<uint> _reusableUIntList = new();
+    private readonly List<IActor>          _attachedActors = new List<IActor>();
+    public           IReadOnlyList<IActor> AttachedActors => _attachedActors.AsReadOnly();
+    private readonly List<uint>            _reusableUIntList = new List<uint>();
 
-    private byte _attackInputsPacked;
-    private byte _actionInputsPacked;
+    private   byte             _attackInputsPacked;
+    private   byte             _actionInputsPacked;
     protected ControllerInputs Inputs;
 
     /// <summary>
-    ///     Inputs per tick. Client: our own inputs, replayed during reconciliation.
-    ///     Server: inputs received from the owning client, applied on the tick they were made for.
+    ///     Inputs per tick. Client: our own inputs, replayed during reconciliation. Server: inputs received from the owning client, applied on the tick they were made for.
     /// </summary>
     private readonly ControllerInputs[] _inputsByTick = new ControllerInputs[NetworkManager.MaxTickSequence];
 
-    private uint _latestAppliedRemoteInputTick;
+    private  uint _latestAppliedRemoteInputTick;
     internal uint LatestRemoteInputTick => _latestAppliedRemoteInputTick;
-    public bool ReconciliationMode { get; private set; }
+    public   bool ReconciliationMode    { get; private set; }
 
-    protected readonly ControllerInputsPacket ControllerInputsPacketReusable = new();
-    
+    protected readonly ControllerInputsPacket ControllerInputsPacketReusable = new ControllerInputsPacket();
+
     public override void SetKableId(KableId kableId)
     {
         base.SetKableId(kableId);
@@ -67,7 +65,7 @@ public partial class BlankController : GameObjectNode, IController
         ReadControllerState(objectState, true);
     }
 
-    /// <param name="applyInputs">False keeps the current inputs; for controllers that produce their own inputs</param>
+    /// <param name="applyInputs"> False keeps the current inputs; for controllers that produce their own inputs </param>
     private void ApplyState(in ObjectState state, bool applyInputs)
     {
         state.ResetReadPositions();
@@ -88,9 +86,9 @@ public partial class BlankController : GameObjectNode, IController
         {
             _reusableUIntList.Add(state.ReadUInt());
         }
-        
-        HashCode stateHash = new();
-        HashCode currentHash = new();
+
+        HashCode stateHash   = new HashCode();
+        HashCode currentHash = new HashCode();
 
         foreach (uint stateActorId in _reusableUIntList)
         {
@@ -107,12 +105,11 @@ public partial class BlankController : GameObjectNode, IController
             _attachedActors.Clear();
             foreach (uint actorToAttachId in _reusableUIntList)
             {
-                IActor? foundActor = Core.World.ActorManager.GetById(actorToAttachId);
+                IActor? foundActor = Core.World.ActorManager.GetActorById(actorToAttachId);
                 if (foundActor != null)
                     Attach(foundActor);
             }
         }
-        
     }
 
     public override void IngestNetworkState(in ObjectState state)
@@ -133,8 +130,8 @@ public partial class BlankController : GameObjectNode, IController
 
     public void ResetInputs()
     {
-        Inputs.MoveInput = Vector2.Zero;
-        Inputs.LookInput = Vector2.Zero;
+        Inputs.MoveInput          = Vector2.Zero;
+        Inputs.LookInput          = Vector2.Zero;
         Inputs.AttackInputsPacked = 0;
         Inputs.ActionInputsPacked = 0;
     }
@@ -149,7 +146,7 @@ public partial class BlankController : GameObjectNode, IController
         if (IsLogicAuthority())
         {
             // Our own inputs: remember them for replaying during reconciliation
-            Inputs.NetworkTick = tick;
+            Inputs.NetworkTick                                   = tick;
             _inputsByTick[tick % NetworkManager.MaxTickSequence] = Inputs;
 
             ControllerInputsPacketReusable.Inputs = Inputs;
@@ -157,10 +154,10 @@ public partial class BlankController : GameObjectNode, IController
         }
         else if (IsServer)
         {
-            if(TryGetInputsForTick(tick, out ControllerInputs remoteInputs))
+            if (TryGetInputsForTick(tick, out ControllerInputs remoteInputs))
             {
                 // Remote client's inputs for exactly this tick. Missing ones repeat the last known inputs.
-                Inputs = remoteInputs;
+                Inputs                        = remoteInputs;
                 _latestAppliedRemoteInputTick = tick;
             }
 
@@ -171,9 +168,7 @@ public partial class BlankController : GameObjectNode, IController
         _attachedActors.ForEach(x => x.ApplyControllerInputs(Inputs));
 
         if (IsServer)
-        {
             RecordState(tick);
-        }
     }
 
     public virtual void Attach(IActor actor)
@@ -186,15 +181,10 @@ public partial class BlankController : GameObjectNode, IController
         _attachedActors.Remove(actor);
     }
 
-    public IReadOnlyList<IActor> GetAttachments()
-    {
-        return _attachedActors.AsReadOnly();
-    }
+    public IReadOnlyList<IActor> GetAttachments() => _attachedActors.AsReadOnly();
 
 
-    /// <summary>
-    ///     Server only: inputs sent by the owning client. Older inputs than the latest received are dropped.
-    /// </summary>
+    /// <summary> Server only: inputs sent by the owning client. Older inputs than the latest received are dropped. </summary>
     internal void ReceiveRemoteInputs(in ControllerInputs inputs)
     {
         if (inputs.NetworkTick <= _latestAppliedRemoteInputTick)
@@ -205,7 +195,7 @@ public partial class BlankController : GameObjectNode, IController
         // Arrived too late for its tick: still the newest inputs we know of, so use them from now on
         if (inputs.NetworkTick <= Core.Network.CurrentTick)
         {
-            Inputs = inputs;
+            Inputs                        = inputs;
             _latestAppliedRemoteInputTick = inputs.NetworkTick;
         }
     }
@@ -233,11 +223,8 @@ public partial class BlankController : GameObjectNode, IController
         Inputs = inputs;
     }
 
-    protected ref readonly ControllerInputs GetInputs()
-    {
-        return ref Inputs;
-    }
-    
+    protected ref readonly ControllerInputs GetInputs() => ref Inputs;
+
     protected override void GetDebugStringCustom(ref StringBuilder stringBuilder)
     {
         base.GetDebugStringCustom(ref stringBuilder);
@@ -246,8 +233,9 @@ public partial class BlankController : GameObjectNode, IController
     }
 
 #region EMPTY VIRTUAL METHODS
+
     protected virtual void KableSetupCustom(KableId kableId) { }
-    protected virtual void HandleNetTickCustom(uint tick) { }
+    protected virtual void HandleNetTickCustom(uint tick)    { }
 
 #endregion
 }

@@ -1,7 +1,8 @@
+#region
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using AvoidClaws.Attributes;
 using AvoidClaws.Buffs;
 using AvoidClaws.Components;
@@ -14,36 +15,39 @@ using AvoidClaws.Networking.Data;
 using AvoidClaws.Services;
 using AvoidClaws.Stats;
 using Godot;
-using Godot.Collections;
 using Microsoft.Extensions.Logging;
+
+#endregion
 
 namespace AvoidClaws.Actors;
 
-public partial class GameActor : GameObjectNode, IActor
+/// <summary> A GameObject that can interact with the world, and/or can be interacted with. </summary>
+public partial class GameActor
+    : GameObjectNode,
+      IActor
 {
-
     [Signal]
     internal delegate void TransformCorrectedEventHandler(Vector3 positionDelta, Quaternion rotationDelta);
-    
+
     [Signal]
     public delegate void TeleportedEventHandler();
 
-	[Inject]
-	private ILogger<GameActor> Log { get; } = null!;
+    [Inject]
+    private ILogger<GameActor> Log { get; } = null!;
 
 #region EXPORTS
 
-	[Export]
-	protected Node3D? ComponentContainer { get; private set; }
+    [Export]
+    protected Node3D? ComponentContainer { get; private set; }
 
-	[Export]
-	protected Node3D? BuffsContainer { get; private set; }
+    [Export]
+    protected Node3D? BuffsContainer { get; private set; }
 
     [Export]
     public Camera3D? FpvCamera { get; private set; }
 
     [Export]
-    private Array<MeshInstance3D>? _meshesToHideInFPV;
+    private Godot.Collections.Array<MeshInstance3D>? _meshesToHideInFpv;
 
     [Export]
     private Node3D? _meshRootToHideWhileDead;
@@ -52,44 +56,38 @@ public partial class GameActor : GameObjectNode, IActor
 
 #region VARIABLES
 
-	private bool _isClientFocused;
+    private bool _isClientFocused;
 
-	private uint _lastInputReceivedTick;
-	private uint _latestStateTickReceived;
+    private uint _lastInputReceivedTick;
+    private uint _latestStateTickReceived;
 
-	private ushort _ticksSinceStateSent;
+    private ushort _ticksSinceStateSent;
 
-	public bool IsDead => HealthComponent?.IsDead ?? false;
+    public bool IsDead => HealthComponent?.IsDead ?? false;
 
     private ControllerInputs _inputs;
 
-    private readonly System.Collections.Generic.Dictionary<KableId, IComponent> _componentsByKableId = new();
-	private readonly System.Collections.Generic.Dictionary<Type, IComponent> _componentsByType = new();
-    private readonly List<IBuff> _appliedBuffs = new();
+    private readonly Dictionary<KableId, IComponent> _componentsByKableId = new Dictionary<KableId, IComponent>();
+    private readonly Dictionary<Type, IComponent>    _componentsByType    = new Dictionary<Type, IComponent>();
+    private readonly List<IBuff>                                                _appliedBuffs        = new List<IBuff>();
 
-	public ActorAttributeSet Attributes { get; } = new();
-	public ActorStatSet Stats => field ??= new ActorStatSet { AttributeSet = Attributes };
+    public ActorAttributeSet Attributes { get; } = new ActorAttributeSet();
+    public ActorStatSet      Stats      => field ??= new ActorStatSet { AttributeSet = Attributes };
 
 
-	protected HealthComponent? HealthComponent;
+    protected HealthComponent? HealthComponent;
 
-	private readonly List<ObjectState> _reusableComponentStatesList = new();
+    private readonly List<ObjectState> _reusableComponentStatesList = new List<ObjectState>();
 
     public Aabb TotalColliderAabb { get; private set; } = new Aabb(Vector3.Zero, Vector3.Zero);
 
-    /// <summary>
-    /// Reference to this actor's CharacterBody (if any)
-    /// </summary>
+    /// <summary> Reference to this actor's CharacterBody (if any) </summary>
     public CharacterBody3D? CharacterBody { get; private set; }
-    
-    /// <summary>
-    /// Reference to this actor's RigidBody (if any)
-    /// </summary>
+
+    /// <summary> Reference to this actor's RigidBody (if any) </summary>
     public RigidBody3D? RigidBody { get; private set; }
-    
-    /// <summary>
-    /// Exported reference to this actor's PhysicsBody (if any)
-    /// </summary>
+
+    /// <summary> Exported reference to this actor's PhysicsBody (if any) </summary>
     [Export]
     public PhysicsBody3D? PhysicsBody { get; private set; }
 
@@ -104,6 +102,7 @@ public partial class GameActor : GameObjectNode, IActor
                 PhysicsBody.GlobalPosition = value;
         }
     }
+
     public new Vector3 GlobalRotation
     {
         get => base.GlobalRotation;
@@ -115,6 +114,7 @@ public partial class GameActor : GameObjectNode, IActor
                 PhysicsBody.GlobalRotation = value;
         }
     }
+
     public new Transform3D GlobalTransform
     {
         get => base.GlobalTransform;
@@ -145,18 +145,18 @@ public partial class GameActor : GameObjectNode, IActor
         set => RigidBody?.AngularVelocity = value;
     }
 
-    #endregion
-	
-	public override void Spawned(uint spawnedTick)
-	{
-		base.Spawned(spawnedTick);
+#endregion
+
+    public override void Spawned(uint spawnedTick)
+    {
+        base.Spawned(spawnedTick);
         SetClientFocused(false);
     }
-	
-	public override void Start(uint tick)
-	{
+
+    public override void Start(uint tick)
+    {
         base.Start(tick);
-        
+
         switch (PhysicsBody)
         {
             case CharacterBody3D characterBody3D:
@@ -168,244 +168,198 @@ public partial class GameActor : GameObjectNode, IActor
         }
 
         PhysicsBody?.TopLevel = true;
-		
-		if(ComponentContainer == null)
+
+        if (ComponentContainer == null)
         {
             Log.LogError("ComponentContainer is null.");
             return;
         }
-		
-		_componentsByKableId.Clear();
-        _componentsByType.Clear();
-		foreach (var child in ComponentContainer.GetChildren())
-		{
-			if (child is IComponent component)
-			{
-				_componentsByKableId.Add(component.KableId, component);
-                _componentsByType.Add(component.GetType(), component);
-			}
-		}
 
-		CacheComponentReferences();
+        _componentsByKableId.Clear();
+        _componentsByType.Clear();
+        foreach (Node? child in ComponentContainer.GetChildren())
+        {
+            if (child is IComponent component)
+            {
+                _componentsByKableId.Add(component.KableId, component);
+                _componentsByType.Add(component.GetType(), component);
+            }
+        }
+
+        CacheComponentReferences();
         TotalColliderAabb = GetTotalColliderAabb();
 
-		// Must all be attached before any component starts, so 'Start' sees final attribute values
-		foreach (IComponent component in _componentsByKableId.Values)
-		{
-			Attributes.Attach(component);
-		}
+        // Must all be attached before any component starts, so 'Start' sees final attribute values
+        foreach (IComponent component in _componentsByKableId.Values)
+        {
+            Attributes.Attach(component);
+        }
 
-		foreach (IComponent component in _componentsByKableId.Values)
-		{
-			Stats.Attach(component);
-		}
+        foreach (IComponent component in _componentsByKableId.Values)
+        {
+            Stats.Attach(component);
+        }
 
-		foreach (IComponent component in _componentsByKableId.Values)
-		{
-			component.Start(tick);
-		}
+        foreach (IComponent component in _componentsByKableId.Values)
+        {
+            component.Start(tick);
+        }
 
-		foreach (IBuff buff in _appliedBuffs)
-		{
-			buff.Start(tick);
-		}
+        foreach (IBuff buff in _appliedBuffs)
+        {
+            buff.Start(tick);
+        }
 
-        HealthComponent?.Died += HandleDiedEvent;
+        HealthComponent?.Died    += HandleDiedEvent;
         HealthComponent?.Revived += HandleRevivedEvent;
+
+        Stats.FillAll();
+        HealthComponent?.Revive();
     }
 
     public override void Stop(uint tick)
-	{
-		base.Stop(tick);
-		
-		foreach (IComponent component in _componentsByKableId.Values)
-		{
-			component.Stop(tick);
-		}
+    {
+        base.Stop(tick);
 
-		foreach (IBuff buff in _appliedBuffs)
-		{
-			buff.Stop(tick);
-		}
-        
-        HealthComponent?.Died -= HandleDiedEvent;
+        foreach (IComponent component in _componentsByKableId.Values)
+        {
+            component.Stop(tick);
+        }
+
+        foreach (IBuff buff in _appliedBuffs)
+        {
+            buff.Stop(tick);
+        }
+
+        HealthComponent?.Died    -= HandleDiedEvent;
         HealthComponent?.Revived -= HandleRevivedEvent;
-	}
+    }
 
-	public override void Teardown(uint tick)
-	{
-		base.Teardown(tick);
+    public override void Teardown(uint tick)
+    {
+        base.Teardown(tick);
 
-		foreach (IComponent component in _componentsByKableId.Values)
-		{
-			component.Teardown(tick);
-		}
+        foreach (IComponent component in _componentsByKableId.Values)
+        {
+            component.Teardown(tick);
+        }
 
-		foreach (IBuff buff in _appliedBuffs)
-		{
-			buff.Teardown(tick);
-		}
-	}
+        foreach (IBuff buff in _appliedBuffs)
+        {
+            buff.Teardown(tick);
+        }
+    }
 
-    /// <summary>
-    ///     Called every time this actor refreshes its list of applied <see cref="IComponent"/>
-    /// </summary>
-	protected virtual void CacheComponentReferences()
-	{
+    /// <summary> Called every time this actor refreshes its list of applied <see cref="IComponent" /> </summary>
+    protected virtual void CacheComponentReferences()
+    {
         HealthComponent = GetComponent<HealthComponent>();
-	}
-
-    public virtual void Respawn()
-	{
-		Stats.FillAll();
-		HealthComponent?.Revive();
-        Velocity = Vector3.Zero;
-
-		if (IsClient)
-			return;
-
-        // TODO: Add real respawn position calculation system; this is just a quick placeholder for now.
-        // Calculate a random position X and Y. Then raycast downwards from that position at Y=50 to find the highest terrain point below it.
-        // Once found, set spawn to slightly higher than that position(to prevent falling through due to collision rounding errors).
-		Vector3 spawnPos = new(-20f + Core.Random.NextSingle() * 40, 50f, -20f + Core.Random.NextSingle() * 40f);
-        float rayLength = 75f;
-        Vector3 rayEndPos = spawnPos + Vector3.Down * rayLength;
-        PhysicsDirectSpaceState3D spaceState = GetWorld3D().DirectSpaceState;
-        var rayQuery = PhysicsRayQueryParameters3D.Create(spawnPos, rayEndPos);
-        Dictionary result = spaceState.IntersectRay(rayQuery);
-        if (result.Count > 0)
-        {
-            Vector3 hitPos = (Vector3)result["position"];
-            spawnPos = hitPos;
-            spawnPos.Y += 0.1f;
-        }
-        else
-        {
-            // If nothing was hit, just set the Y position to 20 and hope for the best. This should never happen, so log it as well
-            spawnPos.Y = 20f;
-            Log.LogWarning("Respawn() downward raycast at {spawnPos} hit nothing.", spawnPos.ToString());
-        }
-        
-        // Move the spawnPosition Y up by half of our collider's size.
-        spawnPos.Y += TotalColliderAabb.Size.Y * Scale.Y * 0.5f;
-        
-        Vector3 spawnRot = new(0f, Core.Random.NextSingle() * 360f, 0f);
-		TeleportTo(spawnPos, spawnRot);
-	}
+    }
 
 
-	public void ApplyControllerInputs(in ControllerInputs inputs)
-	{
-		_inputs = inputs;
-	}
-	public T? GetComponent<T>() where T : IComponent
-	{
+    public void ApplyControllerInputs(in ControllerInputs inputs)
+    {
+        _inputs = inputs;
+    }
+
+    public T? GetComponent<T>() where T : IComponent
+    {
         if (_componentsByType.TryGetValue(typeof(T), out IComponent component))
-        {
             return (T)component;
-        }
 
         return default;
     }
-    
 
-	private void ProcessInput(uint processingTick)
-	{
-		foreach (IComponent component in _componentsByKableId.Values)
-		{
-			component.ProcessInput(_inputs, processingTick);
-		}
-		
-		ProcessInputCustom(processingTick);
-	}
 
-	public override void HandleNetTick(uint tick)
-	{
-		if (Destroyed || !Core.Network.FinishedInitialSync)
-			return;
-        
-		
-		// Backwards because buffs can remove themselves while ticking
-		for (int i = _appliedBuffs.Count - 1; i >= 0; i--)
-		{
-			if (i < _appliedBuffs.Count)
-				_appliedBuffs[i].HandleNetTick(tick);
-		}
-
-		foreach (IComponent component in _componentsByKableId.Values)
-		{
-			component.HandleNetTick(tick);
-		}
-
-		if (!IsDead)
-			Stats.Tick(TickDeltaTimeF);
-        
-		ProcessInput(tick);
-
-		if (!IsDead && PhysicsBody is not null)
-		{
-			MoveAndSlideFixed(NetworkManager.TickDeltaTime);
-		}
-
-        if(PhysicsBody is not null)
+    private void ProcessInput(uint processingTick)
+    {
+        foreach (IComponent component in _componentsByKableId.Values)
         {
-            base.GlobalTransform = PhysicsBody.GlobalTransform;
+            component.ProcessInput(_inputs, processingTick);
         }
-		RecordState(tick);
-	}
 
-	/// <summary>
-	/// Syncs rigid bodies with physics after its step, re-records tick with the result.
-	/// Replay reads physics directly, flushing would fire area/contact callbacks again.
-	/// </summary>
-	internal void HandlePhysicsStepped(uint tick, bool isReconciliation)
-	{
-		if (RigidBody is null || Destroyed || !Core.Network.FinishedInitialSync)
-			return;
+        ProcessInputCustom(processingTick);
+    }
 
-		if (isReconciliation)
-		{
-			Rid body = RigidBody.GetRid();
-			RigidBody.GlobalTransform = PhysicsServer3D.BodyGetState(body, PhysicsServer3D.BodyState.Transform).AsTransform3D();
-			RigidBody.LinearVelocity = PhysicsServer3D.BodyGetState(body, PhysicsServer3D.BodyState.LinearVelocity).AsVector3();
-			RigidBody.AngularVelocity = PhysicsServer3D.BodyGetState(body, PhysicsServer3D.BodyState.AngularVelocity).AsVector3();
-		}
+    public override void HandleNetTick(uint tick)
+    {
+        if (Destroyed || !Core.Network.FinishedInitialSync)
+            return;
 
-		RigidBody.ForceUpdateTransform();
-		base.GlobalTransform = RigidBody.GlobalTransform;
-		RecordState(tick);
-	}
 
-	/// <summary>
-	///     MoveAndSlide over a fixed delta. Godot uses the render frame delta outside physics frames (net ticks run in _Process),
-	///     so velocity is scaled to cancel it out, then restored.
-	/// </summary>
-	private void MoveAndSlideFixed(double delta)
+        // Backwards because buffs can remove themselves while ticking
+        for (int i = _appliedBuffs.Count - 1; i >= 0; i--)
+        {
+            if (i < _appliedBuffs.Count)
+                _appliedBuffs[i].HandleNetTick(tick);
+        }
+
+        foreach (IComponent component in _componentsByKableId.Values)
+        {
+            component.HandleNetTick(tick);
+        }
+
+        if (!IsDead)
+            Stats.Tick(TickDeltaTimeF);
+
+        ProcessInput(tick);
+
+        if (!IsDead && PhysicsBody is not null)
+            MoveAndSlideFixed(NetworkManager.TickDeltaTime);
+
+        if (PhysicsBody is not null)
+            base.GlobalTransform = PhysicsBody.GlobalTransform;
+        RecordState(tick);
+    }
+
+    /// <summary>
+    ///     Syncs rigid bodies with physics after its step, re-records tick with the result. Replay reads physics directly, flushing would fire area/contact callbacks again.
+    /// </summary>
+    internal void HandlePhysicsStepped(uint tick, bool isReconciliation)
+    {
+        if (RigidBody is null || Destroyed || !Core.Network.FinishedInitialSync)
+            return;
+
+        if (isReconciliation)
+        {
+            Rid body = RigidBody.GetRid();
+            RigidBody.GlobalTransform = PhysicsServer3D.BodyGetState(body, PhysicsServer3D.BodyState.Transform).AsTransform3D();
+            RigidBody.LinearVelocity  = PhysicsServer3D.BodyGetState(body, PhysicsServer3D.BodyState.LinearVelocity).AsVector3();
+            RigidBody.AngularVelocity = PhysicsServer3D.BodyGetState(body, PhysicsServer3D.BodyState.AngularVelocity).AsVector3();
+        }
+
+        RigidBody.ForceUpdateTransform();
+        base.GlobalTransform = RigidBody.GlobalTransform;
+        RecordState(tick);
+    }
+
+    /// <summary>
+    ///     MoveAndSlide over a fixed delta. Godot uses the render frame delta outside physics frames (net ticks run in _Process), so velocity is scaled to cancel it out, then restored.
+    /// </summary>
+    private void MoveAndSlideFixed(double delta)
     {
         if (CharacterBody is null)
             return;
-        
-		double frameDelta = Engine.IsInPhysicsFrame() ? GetPhysicsProcessDeltaTime() : GetProcessDeltaTime();
-		if (frameDelta <= 0d)
-		{
-            CharacterBody?.MoveAndSlide();
-			return;
-		}
 
-		float scale = (float)(delta / frameDelta);
+        double frameDelta = Engine.IsInPhysicsFrame() ? GetPhysicsProcessDeltaTime() : GetProcessDeltaTime();
+        if (frameDelta <= 0d)
+        {
+            CharacterBody?.MoveAndSlide();
+            return;
+        }
+
+        float scale = (float)(delta / frameDelta);
         Velocity *= scale;
         CharacterBody.MoveAndSlide();
         Velocity /= scale;
-	}
+    }
 
-    /// <summary>
-    /// Aligns the global transform of this node to it's assigned PhysicsBody (if any)
-    /// </summary>
+    /// <summary> Aligns the global transform of this node to it's assigned PhysicsBody (if any) </summary>
     public void AlignWithPhysicsBody()
     {
         if (PhysicsBody is null)
             return;
-        
+
         GlobalTransform = PhysicsBody.GlobalTransform;
     }
 
@@ -414,173 +368,168 @@ public partial class GameActor : GameObjectNode, IActor
     {
         ApplyBuff(buff, Core.Network.CurrentTick);
     }
-	public void ApplyBuff(IBuff buff, uint tick)
-	{
+
+    public void ApplyBuff(IBuff buff, uint tick)
+    {
         if (BuffsContainer is null)
         {
             Log.LogError("BuffContainer is null.");
             return;
         }
-		if (_appliedBuffs.Contains(buff))
-		{
-			Log.LogDebug("Attempted to apply same buff({BuffId}) more than once to ActorId: {ActorId}", buff.KableId, KableId);
-			return;
-		}
 
-		if (buff is not Node node)
-			return;
+        if (_appliedBuffs.Contains(buff))
+        {
+            Log.LogDebug("Attempted to apply same buff({BuffId}) more than once to ActorId: {ActorId}", buff.KableId, KableId);
+            return;
+        }
 
-		if (buff.IsDirty || buff.ParentActor != null)
-		{
-			Log.LogDebug("Attempted to apply buff({BuffId}) that was already used on another actor, or removed. ActorId: {ActorId}", buff.KableId, KableId);
-			return;
-		}
+        if (buff is not Node node)
+            return;
 
-		// Buffs from 'GameWorld.SpawnPrefab' already have a parent
-		if (node.GetParent() == null)
-			BuffsContainer.AddChild(node);
-		else
-			node.Reparent(BuffsContainer, false);
+        if (buff.IsDirty || buff.ParentActor != null)
+        {
+            Log.LogDebug("Attempted to apply buff({BuffId}) that was already used on another actor, or removed. ActorId: {ActorId}", buff.KableId, KableId);
+            return;
+        }
 
-		_appliedBuffs.Add(buff);
-		buff.OnAttachedHandler(this, tick);
-		Attributes.Attach(buff);
-		Stats.Attach(buff);
-		buff.Start(tick);
-		Core.World.BuffManager.HandleBuffApplied(buff, tick);
-	}
+        // Buffs from 'GameWorld.SpawnPrefab' already have a parent
+        if (node.GetParent() == null)
+            BuffsContainer.AddChild(node);
+        else
+            node.Reparent(BuffsContainer, false);
 
-	public void RemoveBuff(IBuff buff, uint tick)
+        _appliedBuffs.Add(buff);
+        buff.OnAttachedHandler(this, tick);
+        Attributes.Attach(buff);
+        Stats.Attach(buff);
+        buff.Start(tick);
+        Core.World.BuffManager.HandleBuffApplied(buff, tick);
+    }
+
+    public void RemoveBuff(IBuff buff, uint tick)
     {
         if (BuffsContainer is null)
             return;
-        
-		if (!_appliedBuffs.Remove(buff))
-			return;
 
-		Stats.Detach(buff);
-		Attributes.Detach(buff);
-		buff.OnDetachedHandler(tick);
-		buff.Stop(tick);
-		Core.World.BuffManager.HandleBuffRemoved(buff);
+        if (!_appliedBuffs.Remove(buff))
+            return;
 
-		if (buff is Node node)
-		{
-			BuffsContainer.RemoveChild(node);
-			node.QueueFree();
-		}
-	}
+        Stats.Detach(buff);
+        Attributes.Detach(buff);
+        buff.OnDetachedHandler(tick);
+        buff.Stop(tick);
+        Core.World.BuffManager.HandleBuffRemoved(buff);
 
-	public IEnumerable<IBuff> GetBuffs()
-	{
-		return _appliedBuffs.AsEnumerable();
-	}
+        if (buff is Node node)
+        {
+            BuffsContainer.RemoveChild(node);
+            node.QueueFree();
+        }
+    }
 
-	protected override void WriteCurrentStateIntoCustom(in ObjectState stateBuffer)
-	{
-		base.WriteCurrentStateIntoCustom(stateBuffer);
+    public IEnumerable<IBuff> GetBuffs() => _appliedBuffs.AsEnumerable();
 
-		stateBuffer.Put(GlobalPosition);
-		stateBuffer.Put(GlobalRotation);
-		stateBuffer.Put(Velocity);
+    protected override void WriteCurrentStateIntoCustom(in ObjectState stateBuffer)
+    {
+        base.WriteCurrentStateIntoCustom(stateBuffer);
+
+        stateBuffer.Put(GlobalPosition);
+        stateBuffer.Put(GlobalRotation);
+        stateBuffer.Put(Velocity);
         stateBuffer.Put(AngularVelocity);
 
-		stateBuffer.PutInputs(_inputs);
+        stateBuffer.PutInputs(_inputs);
 
-		_statsUIntIndex = stateBuffer.UIntCount;
-		_statsFloatIndex = stateBuffer.FloatCount;
-		Stats.WriteState(stateBuffer);
-	}
+        _statsUIntIndex  = stateBuffer.UIntCount;
+        _statsFloatIndex = stateBuffer.FloatCount;
+        Stats.WriteState(stateBuffer);
+    }
 
-	public IReadOnlyCollection<ObjectState> GetComponentStates(uint currentTick)
-	{
-		_reusableComponentStatesList.Clear();
-		foreach (IComponent c in _componentsByKableId.Values)
-		{
-			_reusableComponentStatesList.Add(c.GetCurrentState(currentTick));
-		}
+    public IReadOnlyCollection<ObjectState> GetComponentStates(uint currentTick)
+    {
+        _reusableComponentStatesList.Clear();
+        foreach (IComponent c in _componentsByKableId.Values)
+        {
+            _reusableComponentStatesList.Add(c.GetCurrentState(currentTick));
+        }
 
-		return _reusableComponentStatesList.AsReadOnly();
-	}
+        return _reusableComponentStatesList.AsReadOnly();
+    }
 
-	protected override void SetCurrentStateCustom(in ObjectState objectState)
-	{
-		base.SetCurrentStateCustom(objectState);
+    protected override void SetCurrentStateCustom(in ObjectState objectState)
+    {
+        base.SetCurrentStateCustom(objectState);
 
-        GlobalPosition = objectState.ReadVector3();
-        GlobalRotation = objectState.ReadVector3();
-        Velocity = objectState.ReadVector3();
+        GlobalPosition  = objectState.ReadVector3();
+        GlobalRotation  = objectState.ReadVector3();
+        Velocity        = objectState.ReadVector3();
         AngularVelocity = objectState.ReadVector3();
         RigidBody?.ForceUpdateTransform();
         if (PhysicsBody is not null)
             base.GlobalTransform = PhysicsBody.GlobalTransform;
 
-		objectState.ReadInputsInto(ref _inputs);
+        objectState.ReadInputsInto(ref _inputs);
 
-		Stats.ReadState(objectState);
-	}
+        Stats.ReadState(objectState);
+    }
 
-	public void SetComponentStates(uint currentTick, in IReadOnlyCollection<ObjectState> states)
-	{
-		foreach (ObjectState componentState in states)
-		{
-			if (!_componentsByKableId.TryGetValue(componentState.ObjectId, out IComponent targetComponent))
-				continue;
-			
-			targetComponent.SetCurrentState(componentState);
-		}
-	}
+    public void SetComponentStates(uint currentTick, in IReadOnlyCollection<ObjectState> states)
+    {
+        foreach (ObjectState componentState in states)
+        {
+            if (!_componentsByKableId.TryGetValue(componentState.ObjectId, out IComponent targetComponent))
+                continue;
 
-	/// <summary>
-	///     Reports net reconciliation moved this actor. Offsets lead from corrected transform back to old one.
-	/// </summary>
-	internal void NotifyTransformCorrected(Vector3 positionOffset, Quaternion rotationOffset)
-	{
+            targetComponent.SetCurrentState(componentState);
+        }
+    }
+
+    /// <summary> Reports net reconciliation moved this actor. Offsets lead from corrected transform back to old one. </summary>
+    internal void NotifyTransformCorrected(Vector3 positionOffset, Quaternion rotationOffset)
+    {
         EmitSignalTransformCorrected(positionOffset, rotationOffset);
-	}
+    }
 
-	public void TakeDamage(float amount, IKableObject? source)
-	{
-		HealthComponent?.TakeDamage(amount);
-	}
+    public void TakeDamage(float amount, IKableObject? source)
+    {
+        HealthComponent?.TakeDamage(amount);
+    }
 
-	public void TakeHeal(float amount, IKableObject? source)
-	{
-		HealthComponent?.TakeHeal(amount);
-	}
+    public void TakeHeal(float amount, IKableObject? source)
+    {
+        HealthComponent?.TakeHeal(amount);
+    }
 
-	public void Kill(IKableObject? source = null)
-	{
-		HealthComponent?.TakeDamage(HealthComponent.CurrentHealth);
-	}
+    public void Kill(IKableObject? source = null)
+    {
+        HealthComponent?.TakeDamage(HealthComponent.CurrentHealth);
+    }
 
     public virtual void SetClientFocused(bool value)
     {
         FpvCamera?.SetCurrent(value);
-    
-        if (_meshesToHideInFPV is not null && FpvCamera is not null)
+
+        if (_meshesToHideInFpv is not null && FpvCamera is not null)
         {
-            foreach (MeshInstance3D mesh in _meshesToHideInFPV)
+            foreach (MeshInstance3D mesh in _meshesToHideInFpv)
             {
                 mesh.Visible = !value;
             }
         }
     }
 
-	public void Destroy()
-	{
-		if (Destroyed)
-			return;
+    public void Destroy()
+    {
+        if (Destroyed)
+            return;
 
-		QueueFree();
-	}
+        QueueFree();
+    }
 
-	/// <summary>Max position difference (in meters) between a server state and our prediction before re-simulating</summary>
-	public const float ReconciliationTolerance = 0.1f;
+    /// <summary> Max position difference (in meters) between a server state and our prediction before re-simulating </summary>
+    public const float ReconciliationTolerance = 0.1f;
 
-    /// <summary>
-    /// True if server state disagrees with our prediction. Only rigid bodies by default.
-    /// </summary>
+    /// <summary> True if server state disagrees with our prediction. Only rigid bodies by default. </summary>
     public virtual bool CheckNeedsNetReconciliation(ObjectState referenceState)
     {
         if (IsServer || RigidBody is null)
@@ -593,57 +542,58 @@ public partial class GameActor : GameObjectNode, IActor
         return !Vector3.IsEqualApprox(referenceState.PeekVector3AtIndex(0), historicState.PeekVector3AtIndex(0), ReconciliationTolerance);
     }
 
-	/// <summary>Max stat difference between a server state and our prediction before re-simulating</summary>
-	public const float StatReconciliationTolerance = 0.01f;
+    /// <summary> Max stat difference between a server state and our prediction before re-simulating </summary>
+    public const float StatReconciliationTolerance = 0.01f;
 
-	private int _statsUIntIndex = -1;
-	private int _statsFloatIndex = -1;
+    private int _statsUIntIndex  = -1;
+    private int _statsFloatIndex = -1;
 
-	/// <summary>
-	///     True if the stats written by <see cref="WriteCurrentStateIntoCustom" /> differ between two states.
-	///     Uses the uint/float offsets recorded on the last write, identical for every state this actor class writes.
-	/// </summary>
-	protected bool StatsDiffer(ObjectState a, ObjectState b, float tolerance)
-	{
-		if (_statsUIntIndex < 0 || _statsFloatIndex < 0)
-			return false;
+    /// <summary>
+    ///     True if the stats written by <see cref="WriteCurrentStateIntoCustom" /> differ between two states. Uses the uint/float offsets recorded on the last write, identical for every
+    ///     state this actor class writes.
+    /// </summary>
+    protected bool StatsDiffer(ObjectState a, ObjectState b, float tolerance)
+    {
+        if (_statsUIntIndex < 0 || _statsFloatIndex < 0)
+            return false;
 
-		uint count = a.PeekUIntAtIndex(_statsUIntIndex);
-		if (count != b.PeekUIntAtIndex(_statsUIntIndex))
-			return true;
+        uint count = a.PeekUIntAtIndex(_statsUIntIndex);
+        if (count != b.PeekUIntAtIndex(_statsUIntIndex))
+            return true;
 
-		for (int i = 0; i < count; i++)
-		{
-			if (Math.Abs(a.PeekFloatAtIndex(_statsFloatIndex + i) - b.PeekFloatAtIndex(_statsFloatIndex + i)) > tolerance)
-				return true;
-		}
+        for (int i = 0; i < count; i++)
+        {
+            if (Math.Abs(a.PeekFloatAtIndex(_statsFloatIndex + i) - b.PeekFloatAtIndex(_statsFloatIndex + i)) > tolerance)
+                return true;
+        }
 
-		return false;
-	}
+        return false;
+    }
 
-	public virtual void LookAt(Vector3 target)
-	{
-		LookAt(target, Vector3.Zero);
-	}
+    public virtual void LookAt(Vector3 target)
+    {
+        LookAt(target, Vector3.Zero);
+    }
+
     public void LookAt(Vector3 target, Vector3 up) => PhysicsBody?.LookAt(target, up);
 
-	public void TeleportTo(Vector3 position, Vector3? rotation = null)
-	{
-		GlobalPosition = position;
-		if (rotation is not null)
-			GlobalRotation = rotation.Value;
-		
-		ResetPhysicsInterpolation();
-	}
+    public void TeleportTo(Vector3 position, Vector3? rotation = null)
+    {
+        GlobalPosition = position;
+        if (rotation is not null)
+            GlobalRotation = rotation.Value;
+
+        ResetPhysicsInterpolation();
+    }
 
 
-	public void PlaySound(AudioStream? soundEffect, float pitch = 1.0f, bool interrupt = false)
-	{
-		if (soundEffect is null)
-			return;
+    public void PlaySound(AudioStream? soundEffect, float pitch = 1.0f, bool interrupt = false)
+    {
+        if (soundEffect is null)
+            return;
 
-		GetComponent<AudioPlayerComponent>()?.Play(soundEffect, pitch, interrupt);
-	}
+        GetComponent<AudioPlayerComponent>()?.Play(soundEffect, pitch, interrupt);
+    }
 
     private void HandleRevivedEvent()
     {
@@ -654,14 +604,14 @@ public partial class GameActor : GameObjectNode, IActor
     {
         _meshRootToHideWhileDead?.Visible = false;
     }
-    
+
     /// <summary>
     ///     Calculates the full AABB size of the PhysicsBody3D assigned to this actor(if any), or any child Area3D's of this actor(if any).
-    ///     <para>This is CPU-expensive, so cache the value. It never changes anyhow.</para>
+    ///     <para> This is CPU-expensive, so cache the value. It never changes anyhow. </para>
     /// </summary>
     private Aabb GetTotalColliderAabb()
     {
-        Aabb totalAabb = new Aabb(Vector3.Zero, Vector3.Zero);
+        Aabb totalAabb    = new Aabb(Vector3.Zero, Vector3.Zero);
         bool foundOneAabb = false;
 
         if (PhysicsBody != null)
@@ -671,19 +621,17 @@ public partial class GameActor : GameObjectNode, IActor
                 if (child is CollisionShape3D collisionShape && !collisionShape.Disabled && collisionShape.Shape != null)
                 {
                     Aabb shapeAabb = collisionShape.Shape.GetDebugMesh().GetAabb();
-                
+
                     // Transform the AABB to account for the CollisionShape3D's local position, rotation, and scale
                     Aabb transformedAabb = collisionShape.Transform * shapeAabb;
 
                     if (!foundOneAabb)
                     {
-                        totalAabb = transformedAabb;
+                        totalAabb    = transformedAabb;
                         foundOneAabb = true;
                     }
                     else
-                    {
                         totalAabb = totalAabb.Merge(transformedAabb);
-                    }
                 }
             }
         }
@@ -698,19 +646,17 @@ public partial class GameActor : GameObjectNode, IActor
                         if (areaChild is CollisionShape3D areaCollisionShape)
                         {
                             Aabb shapeAabb = areaCollisionShape.Shape.GetDebugMesh().GetAabb();
-                
+
                             // Transform the AABB to account for the CollisionShape3D's local position, rotation, and scale
                             Aabb transformedAabb = areaCollisionShape.Transform * shapeAabb;
 
                             if (!foundOneAabb)
                             {
-                                totalAabb = transformedAabb;
+                                totalAabb    = transformedAabb;
                                 foundOneAabb = true;
                             }
                             else
-                            {
                                 totalAabb = totalAabb.Merge(transformedAabb);
-                            }
                         }
                     }
                 }
@@ -722,7 +668,7 @@ public partial class GameActor : GameObjectNode, IActor
 
 #region EMPTY VIRTUAL METHODS
 
-	protected virtual void ProcessInputCustom(uint processingTick) { }
+    protected virtual void ProcessInputCustom(uint processingTick) { }
 
 #endregion
 }

@@ -1,5 +1,8 @@
-using AvoidClaws.Data.State;
+#region
+
 using Godot;
+
+#endregion
 
 namespace AvoidClaws.Screens;
 
@@ -29,8 +32,6 @@ public partial class GameScreenHandles : Node
     {
         base._UnhandledInput(@event);
         if (Input.IsActionJustPressedByEvent("pause_game", @event))
-        {
             Input.MouseMode = Input.MouseMode == Input.MouseModeEnum.Captured ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
-        }
     }
 }

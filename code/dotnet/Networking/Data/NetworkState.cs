@@ -10,7 +10,7 @@ namespace AvoidClaws.Networking.Data;
 
 public struct NetworkState : INetSerializable
 {
-    public uint NetworkTick { get; set; }
+    public uint NetworkTick         { get; set; }
     public byte TickRolloverCounter { get; set; }
 
     public bool FinishedInitialSync { get; set; }
@@ -29,18 +29,20 @@ public struct NetworkState : INetSerializable
             return;
 
         foreach (ObjectState objectState in ObjectStates)
+        {
             objectState.Serialize(writer);
+        }
     }
 
     public void Deserialize(NetDataReader reader)
     {
         Reset();
-        
-        NetworkTick = reader.GetUInt();
+
+        NetworkTick         = reader.GetUInt();
         FinishedInitialSync = reader.GetBool();
 
-        ObjectStates ??= new();
-        _deserializedStatesPool ??= new();
+        ObjectStates            ??= new List<ObjectState>();
+        _deserializedStatesPool ??= new List<ObjectState>();
 
         ushort count = reader.GetUShort();
         for (int i = 0; i < count; i++)
@@ -54,12 +56,10 @@ public struct NetworkState : INetSerializable
         }
     }
 
-    /// <summary>
-    ///     Resets the packets list & array data so this struct ref can be recycled
-    /// </summary>
+    /// <summary> Resets the packets list & array data so this struct ref can be recycled </summary>
     public void Reset()
     {
-        ObjectStates ??= new();
+        ObjectStates ??= new List<ObjectState>();
         ObjectStates.Clear();
     }
 }

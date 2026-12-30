@@ -1,7 +1,12 @@
+#region
+
 using System.Linq;
 using System.Threading.Tasks;
+using AvoidClaws.Actors;
 using AvoidClaws.Buffs;
 using AvoidClaws.Buffs.Content;
+
+#endregion
 
 namespace AvoidClaws.Testing.Tests;
 
@@ -15,20 +20,16 @@ public class LateJoinTest : NetworkTest
         bool isLate = ctx.ClientIndex == LateIndex(ctx);
 
         if (ctx.IsServer)
-        {
             await ctx.HostAndWaitForClients(ctx.ClientCount - 1);
-        }
         else if (!isLate)
-        {
             await ctx.JoinServer();
-        }
 
         await ctx.Barrier("early_joined");
 
         if (ctx.IsServer)
         {
-            var target = await WaitForActorOfClient(ctx, 0);
-            var buff = Core.World.SpawnPrefab<IBuff>(Core.Resources.BuffPrefabs.SpeedBuffPrefab);
+            IActor? target = await WaitForActorOfClient(ctx, 0);
+            IBuff?  buff   = Core.World.SpawnPrefab<IBuff>(Core.Resources.BuffPrefabs.SpeedBuffPrefab);
             target.ApplyBuff(buff, Core.Network.CurrentTick);
         }
 
@@ -49,7 +50,7 @@ public class LateJoinTest : NetworkTest
         int expected = ctx.ClientCount + 1;
         await ctx.WaitUntil(() => RuntimeActorCount() == expected, $"{expected} spawned actors");
 
-        var target = await WaitForActorOfClient(ctx, 0);
+        IActor? target = await WaitForActorOfClient(ctx, 0);
         await ctx.WaitUntil(() => target.GetBuffs().OfType<SpeedBuff>().Any(), "SpeedBuff present on client0 actor", 3);
     }
 }

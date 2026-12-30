@@ -1,40 +1,36 @@
+#region
+
 using System;
 using System.Collections.Generic;
 
+#endregion
+
 namespace AvoidClaws.Attributes;
 
-/// <summary>
-///     A single attribute. Value = clamp((base + all 'Add') * all 'Multiply')
-/// </summary>
+/// <summary> A single attribute. Value = clamp((base + all 'Add') * all 'Multiply') </summary>
 public sealed class ActorAttribute
 {
     private sealed class Registration
     {
-        public required IAttributeSource Source { get; init; }
-        public required float Min { get; init; }
-        public required float Max { get; init; }
-        public required float BaseValue { get; set; }
+        public required IAttributeSource Source    { get; init; }
+        public required float            Min       { get; init; }
+        public required float            Max       { get; init; }
+        public required float            BaseValue { get; set; }
     }
 
     // First entry is the active one. The rest take over, in order, if it is removed.
-    private readonly List<Registration> _registrations = new();
-    private readonly List<AttributeModifier> _modifiers = new();
+    private readonly List<Registration>      _registrations = new List<Registration>();
+    private readonly List<AttributeModifier> _modifiers     = new List<AttributeModifier>();
 
     public AttributeId Id { get; }
 
-    /// <summary>
-    ///     False while the attribute has modifiers or readers but nothing has provided a base value
-    /// </summary>
+    /// <summary> False while the attribute has modifiers or readers but nothing has provided a base value </summary>
     public bool IsRegistered => _registrations.Count > 0;
 
-    /// <summary>
-    ///     Final value with all modifiers applied
-    /// </summary>
+    /// <summary> Final value with all modifiers applied </summary>
     public float Value { get; private set; }
 
-    /// <summary>
-    ///     Value before modifiers
-    /// </summary>
+    /// <summary> Value before modifiers </summary>
     public float BaseValue
     {
         get => IsRegistered ? _registrations[0].BaseValue : 0f;
@@ -48,9 +44,7 @@ public sealed class ActorAttribute
         }
     }
 
-    /// <summary>
-    ///     Invoked with (oldValue, newValue) whenever 'Value' changes
-    /// </summary>
+    /// <summary> Invoked with (oldValue, newValue) whenever 'Value' changes </summary>
     public event Action<float, float>? Changed;
 
     internal ActorAttribute(AttributeId id)
@@ -71,7 +65,7 @@ public sealed class ActorAttribute
 
     internal AttributeModifier AddModifier(IAttributeSource source, ModifierOperation operation, float value)
     {
-        AttributeModifier modifier = new(this, source, operation, value);
+        AttributeModifier modifier = new AttributeModifier(this, source, operation, value);
         _modifiers.Add(modifier);
         Recalculate();
         return modifier;
@@ -94,7 +88,7 @@ public sealed class ActorAttribute
 
     internal void Recalculate()
     {
-        float sum = BaseValue;
+        float sum        = BaseValue;
         float multiplier = 1f;
 
         // Always rebuilt from the base value so that removing modifiers never leaves float drift behind

@@ -12,14 +12,16 @@ using Microsoft.Extensions.Logging;
 
 namespace AvoidClaws.Services;
 
-public partial class DependencyManager : Node, IService
+public partial class DependencyManager
+    : Node,
+      IService
 {
     private static readonly ILogger<DependencyManager> Log = GameLogger.CreateLogger<DependencyManager>();
 
-    private readonly List<object> _injectables = new();
-    private readonly List<IService> _services = new();
+    private readonly List<object>   _injectables = new List<object>();
+    private readonly List<IService> _services    = new List<IService>();
 
-    private List<Node> _nodeSearchBuffer = new();
+    private List<Node> _nodeSearchBuffer = new List<Node>();
 
     public void ReconstructDependencies()
     {
@@ -30,6 +32,7 @@ public partial class DependencyManager : Node, IService
         GetChildrenFromInto(GetTree().Root, ref _nodeSearchBuffer);
         _nodeSearchBuffer.ForEach(OnNodeAdded);
     }
+
     public void ReinjectDependencies()
     {
         _injectables.ForEach(InjectServicesInto);
@@ -40,12 +43,13 @@ public partial class DependencyManager : Node, IService
     {
         ReconstructDependencies();
         ReinjectDependencies();
-        GetTree().NodeAdded += OnNodeAdded;
+        GetTree().NodeAdded   += OnNodeAdded;
         GetTree().NodeRemoved += OnNodeRemoved;
     }
+
     public override void _ExitTree()
     {
-        GetTree().NodeAdded -= OnNodeAdded;
+        GetTree().NodeAdded   -= OnNodeAdded;
         GetTree().NodeRemoved -= OnNodeRemoved;
     }
 
@@ -61,8 +65,7 @@ public partial class DependencyManager : Node, IService
     }
 
     /// <summary>
-    ///     Injects services into the target, now and whenever new services are added.
-    ///     Nodes are registered automatically, only call this for objects that aren't in the scene tree.
+    ///     Injects services into the target, now and whenever new services are added. Nodes are registered automatically, only call this for objects that aren't in the scene tree.
     /// </summary>
     public void RegisterInjectable(object target)
     {
@@ -89,54 +92,54 @@ public partial class DependencyManager : Node, IService
     {
         if (!IsInjectable(target))
             return;
-        
-        foreach (var field in target
-                     .GetType()
-                     .GetFields
-                     (
-                         BindingFlags.Instance
-                         | BindingFlags.NonPublic
-                         | BindingFlags.Public
-                     )
+
+        foreach (FieldInfo? field in target
+                                    .GetType()
+                                    .GetFields
+                                         (
+                                          BindingFlags.Instance
+                                        | BindingFlags.NonPublic
+                                        | BindingFlags.Public
+                                         )
                 )
         {
             if (!Attribute.IsDefined(field, typeof(InjectAttribute)))
                 continue;
 
-            var service = ResolveLogger(field.FieldType, target) ?? GetService(field.FieldType);
+            object? service = ResolveLogger(field.FieldType, target) ?? GetService(field.FieldType);
             field.SetValue(target, service);
         }
 
-        foreach (var propertyInfo in target
-                     .GetType()
-                     .GetProperties
-                     (
-                         BindingFlags.Instance
-                         | BindingFlags.NonPublic
-                         | BindingFlags.Public
-                     )
+        foreach (PropertyInfo? propertyInfo in target
+                                              .GetType()
+                                              .GetProperties
+                                                   (
+                                                    BindingFlags.Instance
+                                                  | BindingFlags.NonPublic
+                                                  | BindingFlags.Public
+                                                   )
                 )
         {
             if (!Attribute.IsDefined(propertyInfo, typeof(InjectAttribute)))
                 continue;
 
-            var service = ResolveLogger(propertyInfo.PropertyType, target) ?? GetService(propertyInfo.PropertyType);
+            object? service = ResolveLogger(propertyInfo.PropertyType, target) ?? GetService(propertyInfo.PropertyType);
             if (service == null)
                 continue;
 
             if (!propertyInfo.CanWrite)
             {
-                var setter = propertyInfo.GetSetMethod(true);
+                MethodInfo? setter = propertyInfo.GetSetMethod(true);
                 if (setter == null)
                 {
                     // If there is no setter at all for this PropertyInfo, then the DotNet compiler still
                     // has a hidden 'Backing Field' property that we can find via reflection and write to.
-                    var backingFieldName = $"<{propertyInfo.Name}>k__BackingField";
-                    var backingField = propertyInfo.DeclaringType?.GetField
-                    (
-                        backingFieldName,
-                        BindingFlags.Instance | BindingFlags.NonPublic
-                    );
+                    string? backingFieldName = $"<{propertyInfo.Name}>k__BackingField";
+                    FieldInfo? backingField = propertyInfo.DeclaringType?.GetField
+                        (
+                         backingFieldName,
+                         BindingFlags.Instance | BindingFlags.NonPublic
+                        );
 
                     if (backingField != null)
                         backingField.SetValue(target, service);
@@ -154,36 +157,38 @@ public partial class DependencyManager : Node, IService
 
     private bool IsInjectable(object target)
     {
-        foreach (var field in target
-                     .GetType()
-                     .GetFields
-                     (
-                         BindingFlags.Instance
-                         | BindingFlags.NonPublic
-                         | BindingFlags.Public
-                     )
+        foreach (FieldInfo? field in target
+                                    .GetType()
+                                    .GetFields
+                                         (
+                                          BindingFlags.Instance
+                                        | BindingFlags.NonPublic
+                                        | BindingFlags.Public
+                                         )
                 )
+        {
             if (Attribute.IsDefined(field, typeof(InjectAttribute)))
                 return true;
-        
-        foreach (var propertyInfo in target
-                     .GetType()
-                     .GetProperties
-                     (
-                         BindingFlags.Instance
-                         | BindingFlags.NonPublic
-                         | BindingFlags.Public
-                     )
+        }
+
+        foreach (PropertyInfo? propertyInfo in target
+                                              .GetType()
+                                              .GetProperties
+                                                   (
+                                                    BindingFlags.Instance
+                                                  | BindingFlags.NonPublic
+                                                  | BindingFlags.Public
+                                                   )
                 )
+        {
             if (Attribute.IsDefined(propertyInfo, typeof(InjectAttribute)))
                 return true;
+        }
 
         return false;
     }
 
-    /// <summary>
-    ///     Builds loggers for Typed-ILogger and generic ILogger.
-    /// </summary>
+    /// <summary> Builds loggers for Typed-ILogger and generic ILogger. </summary>
     private static object? ResolveLogger(Type memberType, object target)
     {
         if (memberType == typeof(ILogger))
@@ -195,10 +200,7 @@ public partial class DependencyManager : Node, IService
         return null;
     }
 
-    public object? GetService(Type serviceType)
-    {
-        return _services.FirstOrDefault(serviceType.IsInstanceOfType);
-    }
+    public object? GetService(Type serviceType) => _services.FirstOrDefault(serviceType.IsInstanceOfType);
 
     public void AddServiceUnique(IService value)
     {
@@ -220,7 +222,7 @@ public partial class DependencyManager : Node, IService
     private static void GetChildrenFromInto(Node rootNode, ref List<Node> collectionRef)
     {
         collectionRef.AddRange(rootNode.GetChildren());
-        foreach (var child in rootNode.GetChildren())
+        foreach (Node? child in rootNode.GetChildren())
         {
             GetChildrenFromInto(child, ref collectionRef);
         }

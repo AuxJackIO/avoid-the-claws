@@ -10,9 +10,9 @@ namespace AvoidClaws.Networking.Packets.Objects;
 
 public record SpawnControllerPacket : IGamePacket
 {
-    public KableId SpawnedObjectId { get; set; }
-    public KableConnection AuthorityConnection { get; set; } = KableConnection.Server;
-    public int ControllerRegistryIndex { get; set; } = 0;
+    public KableId         SpawnedObjectId         { get; set; }
+    public KableConnection AuthorityConnection     { get; set; } = KableConnection.Server;
+    public int             ControllerRegistryIndex { get; set; } = 0;
 
     public void Serialize(NetDataWriter writer)
     {
@@ -23,8 +23,8 @@ public record SpawnControllerPacket : IGamePacket
 
     public void Deserialize(NetDataReader reader)
     {
-        SpawnedObjectId = new KableId(reader.GetUInt());
-        AuthorityConnection = KableConnection.ResolveReference(reader.GetUInt(), AuthorityConnection);
+        SpawnedObjectId         = new KableId(reader.GetUInt());
+        AuthorityConnection     = KableConnection.ResolveReference(reader.GetUInt(), AuthorityConnection);
         ControllerRegistryIndex = (int)reader.GetUShort();
     }
 }

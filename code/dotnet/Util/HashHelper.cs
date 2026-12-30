@@ -10,16 +10,16 @@ namespace AvoidClaws.Util;
 
 public static class HashHelper
 {
-    private static readonly ConcurrentDictionary<Type, ulong> _typeHashes = new();
+    private static readonly ConcurrentDictionary<Type, ulong> _typeHashes = new ConcurrentDictionary<Type, ulong>();
 
     // FNV-1a hashing algorithm
     public static ulong FastHash(byte[] bytes)
     {
         const ulong fnv64Offset = 14695981039346656037;
-        const ulong fnv64Prime = 0x100000001b3;
-        var hash = fnv64Offset;
+        const ulong fnv64Prime  = 0x100000001b3;
+        ulong       hash        = fnv64Offset;
 
-        for (var i = 0; i < bytes.Length; i++)
+        for (int i = 0; i < bytes.Length; i++)
         {
             hash ^= bytes[i];
             hash *= fnv64Prime;
@@ -28,32 +28,19 @@ public static class HashHelper
         return hash;
     }
 
-    public static ulong FastHash(string input)
-    {
-        return FastHash(Encoding.UTF8.GetBytes(input));
-    }
+    public static ulong FastHash(string input) => FastHash(Encoding.UTF8.GetBytes(input));
 
-    /// <summary>
-    ///     Hash of the type's full name, computed once per type
-    /// </summary>
+    /// <summary> Hash of the type's full name, computed once per type </summary>
     public static ulong FastHash(Type input)
     {
         return _typeHashes.GetOrAdd(input, static type => ComputeTypeHash(type));
     }
 
-    private static ulong ComputeTypeHash(Type input)
-    {
-        return FastHash(input.Assembly.FullName + input.Assembly.GetName().Version + input.FullName);
-    }
+    private static ulong ComputeTypeHash(Type input) => FastHash(input.Assembly.FullName + input.Assembly.GetName().Version + input.FullName);
 
-    public static ulong FastHash<T>()
-    {
-        return TypeHash<T>.Value;
-    }
+    public static ulong FastHash<T>() => TypeHash<T>.Value;
 
-    /// <summary>
-    ///     Per type storage, skips the dictionary lookup
-    /// </summary>
+    /// <summary> Per type storage, skips the dictionary lookup </summary>
     private static class TypeHash<T>
     {
         public static readonly ulong Value = FastHash(typeof(T));

@@ -34,14 +34,15 @@ public partial class AudioPlayerComponent : BaseComponent
     public override void Stop(uint tick)
     {
         base.Stop(tick);
-        
+
         _audioPlayer?.StreamPaused = true;
     }
 
     public override string[] _GetConfigurationWarnings()
     {
-        List<string> warnings = new(base._GetConfigurationWarnings() ?? []);
-        if (_audioPlayer == null) warnings.Add("Please set the 'AudioPlayer' on this component");
+        List<string> warnings = new List<string>(base._GetConfigurationWarnings() ?? []);
+        if (_audioPlayer == null)
+            warnings.Add("Please set the 'AudioPlayer' on this component");
 
         return warnings.ToArray();
     }
@@ -61,11 +62,11 @@ public partial class AudioPlayerComponent : BaseComponent
         }
 
         _audioPlayer.PitchScale = pitch;
-        _audioPlayer.Stream = audio;
+        _audioPlayer.Stream     = audio;
         _audioPlayer.Play();
     }
-    
+
 
     protected override void WriteCurrentStateIntoCustom(in ObjectState stateBuffer) { }
-    protected override void SetCurrentStateCustom(in ObjectState state) { }
+    protected override void SetCurrentStateCustom(in       ObjectState state)       { }
 }

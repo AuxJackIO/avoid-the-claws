@@ -15,17 +15,19 @@ using Microsoft.Extensions.Logging;
 
 namespace AvoidClaws.Resources;
 
-public partial class GameResources : Node, IService
+public partial class GameResources
+    : Node,
+      IService
 {
     [Inject]
     protected CoreGame Core { get; } = null!;
 
     [Inject]
     private ILogger<GameResources> Log { get; } = null!;
-    
+
     [Export]
     public Control LoadingScreenHandle { get; private set; } = null!;
-    
+
     [Export]
     public ActorPrefabs ActorPrefabs { get; private set; } = null!;
 
@@ -34,33 +36,34 @@ public partial class GameResources : Node, IService
 
     [Export]
     public ControllerPrefabs ControllerPrefabs { get; private set; } = null!;
-    
+
     [Export]
     public LevelPrefabs LevelPrefabs { get; private set; } = null!;
-    
+
     private const string PrefabsFolderResourcePath = "res://prefabs/";
 
-    private readonly List<Tuple<Type, PackedScene>> _actorRegistry = new();
-    private readonly List<Tuple<Type, PackedScene>> _controllerRegistry = new();
-    private readonly List<Tuple<Type, PackedScene>> _buffRegistry = new();
+    private readonly List<Tuple<Type, PackedScene>> _actorRegistry      = new List<Tuple<Type, PackedScene>>();
+    private readonly List<Tuple<Type, PackedScene>> _controllerRegistry = new List<Tuple<Type, PackedScene>>();
+    private readonly List<Tuple<Type, PackedScene>> _buffRegistry       = new List<Tuple<Type, PackedScene>>();
 
-    private List<string> _relevantPrefabsFound = new();
+    private List<string> _relevantPrefabsFound = new List<string>();
 
     [SuppressMessage("ReSharper", "ConstantNullCoalescingCondition")]
     public override void _Ready()
     {
-        ActorPrefabs ??= (ActorPrefabs)FindChild("ActorPrefabs");
+        ActorPrefabs      ??= (ActorPrefabs)FindChild("ActorPrefabs");
         ControllerPrefabs ??= (ControllerPrefabs)FindChild("ControllerPrefabs");
-        LevelPrefabs ??= (LevelPrefabs)FindChild("LevelPrefabs");
-        BuffPrefabs ??= (BuffPrefabs)FindChild("BuffPrefabs");
-        
+        LevelPrefabs      ??= (LevelPrefabs)FindChild("LevelPrefabs");
+        BuffPrefabs       ??= (BuffPrefabs)FindChild("BuffPrefabs");
+
         _relevantPrefabsFound.Clear();
         FindRelevantPrefabPathsInDirectory(PrefabsFolderResourcePath);
         _relevantPrefabsFound.Sort(StringComparer.CurrentCultureIgnoreCase);
         RegisterFoundRelevantPrefabs();
-        
+
         Log.LogDebug("Detected: {ActorCount} Actors, {BuffCount} Buffs, {ControllerCount} Controllers", _actorRegistry.Count, _buffRegistry.Count, _controllerRegistry.Count);
     }
+
     private void FindRelevantPrefabPathsInDirectory(in string rootResourcePath)
     {
         // To be absolutely sure that the list of actors, buffs, etc. is in the exact same order on all clients
@@ -74,9 +77,10 @@ public partial class GameResources : Node, IService
                 FindRelevantPrefabPathsInDirectory(fullPath);
                 continue;
             }
+
             if (!ResourceLoader.Exists(fullPath))
                 continue;
-            
+
             PackedScene? packedScene;
             try
             {
@@ -91,13 +95,9 @@ public partial class GameResources : Node, IService
                 continue;
 
             Type? rootNodeScript = packedScene.GetRootNodeType();
-            bool isRelevant = typeof(IActor).IsAssignableFrom(rootNodeScript) ||
-                              typeof(IBuff).IsAssignableFrom(rootNodeScript) ||
-                              typeof(IController).IsAssignableFrom(rootNodeScript);
+            bool  isRelevant     = typeof(IActor).IsAssignableFrom(rootNodeScript) || typeof(IBuff).IsAssignableFrom(rootNodeScript) || typeof(IController).IsAssignableFrom(rootNodeScript);
             if (isRelevant)
-            {
                 _relevantPrefabsFound.Add(fullPath);
-            }
         }
     }
 
@@ -106,12 +106,12 @@ public partial class GameResources : Node, IService
         _actorRegistry.Clear();
         _buffRegistry.Clear();
         _controllerRegistry.Clear();
-        
+
         foreach (string filePath in _relevantPrefabsFound)
         {
             if (!ResourceLoader.Exists(filePath))
                 continue;
-            
+
             PackedScene? packedScene;
             try
             {
@@ -126,44 +126,31 @@ public partial class GameResources : Node, IService
                 continue;
 
             Type? rootNodeScript = packedScene.GetRootNodeType();
-            
+
             if (typeof(IActor).IsAssignableFrom(rootNodeScript))
-            {
                 _actorRegistry.Add(new Tuple<Type, PackedScene>(rootNodeScript, packedScene));
-            }
             else if (typeof(IBuff).IsAssignableFrom(rootNodeScript))
-            {
                 _buffRegistry.Add(new Tuple<Type, PackedScene>(rootNodeScript, packedScene));
-            }
             else if (typeof(IController).IsAssignableFrom(rootNodeScript))
-            {
                 _controllerRegistry.Add(new Tuple<Type, PackedScene>(rootNodeScript, packedScene));
-            }
         }
     }
 
-    public PackedScene? GetActorPrefabByIndex(int index)
-    {
-        return index < _actorRegistry.Count ? _actorRegistry[index].Item2 : null;
-    }
+    public PackedScene? GetActorPrefabByIndex(int index) => index < _actorRegistry.Count ? _actorRegistry[index].Item2 : null;
 
-    public Type? GetActorTypeByIndex(int index)
-    {
-        return index < _actorRegistry.Count ? _actorRegistry[index].Item1 : null;
-    }
+    public Type? GetActorTypeByIndex(int index) => index < _actorRegistry.Count ? _actorRegistry[index].Item1 : null;
 
     public int GetActorIndexByPath(string fullResPath)
     {
-        for(int i = 0; i < _actorRegistry.Count; i++)
+        for (int i = 0; i < _actorRegistry.Count; i++)
         {
             if (_actorRegistry[i].Item2.ResourcePath == fullResPath)
-            {
                 return i;
-            }
         }
 
         throw new ArgumentException();
     }
+
     public int GetActorIndexFromPackedScene(PackedScene? scene)
     {
         if (scene == null)
@@ -171,26 +158,21 @@ public partial class GameResources : Node, IService
         return GetActorIndexByPath(scene.ResourcePath);
     }
 
-    public PackedScene? GetBuffPrefabByIndex(int index)
-    {
-        return index < _buffRegistry.Count ? _buffRegistry[index].Item2 : null;
-    }
+    public PackedScene? GetBuffPrefabByIndex(int index) => index < _buffRegistry.Count ? _buffRegistry[index].Item2 : null;
 
-    public Type? GetBuffTypeByIndex(int index)
-    {
-        return index < _buffRegistry.Count ? _buffRegistry[index].Item1 : null;
-    }
+    public Type? GetBuffTypeByIndex(int index) => index < _buffRegistry.Count ? _buffRegistry[index].Item1 : null;
+
     public int GetBuffIndexByPath(string fullResPath)
     {
-        for(int i = 0; i < _buffRegistry.Count; i++)
+        for (int i = 0; i < _buffRegistry.Count; i++)
         {
             if (_buffRegistry[i].Item2.ResourcePath == fullResPath)
-            {
                 return i;
-            }
         }
 
-        throw new ArgumentException();    }
+        throw new ArgumentException();
+    }
+
     public int GetBuffIndexFromPackedScene(PackedScene? scene)
     {
         if (scene == null)
@@ -198,26 +180,20 @@ public partial class GameResources : Node, IService
         return GetBuffIndexByPath(scene.ResourcePath);
     }
 
-    public PackedScene? GetControllerPrefabByIndex(int index)
-    {
-        return index < _controllerRegistry.Count ? _controllerRegistry[index].Item2 : null;
-    }
+    public PackedScene? GetControllerPrefabByIndex(int index) => index < _controllerRegistry.Count ? _controllerRegistry[index].Item2 : null;
 
-    public Type? GetControllerTypeByIndex(int index)
-    {
-        return index < _controllerRegistry.Count ? _controllerRegistry[index].Item1 : null;
-    }
+    public Type? GetControllerTypeByIndex(int index) => index < _controllerRegistry.Count ? _controllerRegistry[index].Item1 : null;
+
     public int GetControllerIndexByPath(string fullResPath)
     {
-        for(int i = 0; i < _controllerRegistry.Count; i++)
+        for (int i = 0; i < _controllerRegistry.Count; i++)
         {
             if (_controllerRegistry[i].Item2.ResourcePath == fullResPath)
-            {
                 return i;
-            }
         }
 
-        throw new ArgumentException();    }
+        throw new ArgumentException();
+    }
 
     public int GetControllerIndexFromPackedScene(PackedScene? scene)
     {

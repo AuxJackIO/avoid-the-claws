@@ -6,6 +6,4 @@ using LiteNetLib.Utils;
 
 namespace AvoidClaws.Networking.Packets;
 
-public interface IGamePacket : INetSerializable
-{
-}
+public interface IGamePacket : INetSerializable { }

@@ -10,9 +10,11 @@ using Godot;
 
 namespace AvoidClaws.Events;
 
-public partial class EventBus : Node, IService
+public partial class EventBus
+    : Node,
+      IService
 {
-    private readonly Dictionary<ulong, List<WeakAction>> _handlers = new();
+    private readonly Dictionary<ulong, List<WeakAction>> _handlers = new Dictionary<ulong, List<WeakAction>>();
 
     public void Subscribe<T>(object subscriber, Action<T> handler) where T : GameEvent
     {
@@ -28,7 +30,7 @@ public partial class EventBus : Node, IService
         ulong hash = HashHelper.FastHash<T>();
         if (!_handlers.ContainsKey(hash))
             return;
-        
+
         _handlers[hash].RemoveAll(x => x.IsFrom(subscriber));
     }
 
@@ -37,7 +39,7 @@ public partial class EventBus : Node, IService
         @event.ResetCancelled();
 
         ulong hash = HashHelper.FastHash<T>();
-        if (!_handlers.TryGetValue(hash, out var actionsList))
+        if (!_handlers.TryGetValue(hash, out List<WeakAction>? actionsList))
             return;
 
         actionsList.RemoveAll(x => !x.IsAlive);

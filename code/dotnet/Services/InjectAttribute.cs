@@ -7,6 +7,4 @@ using System;
 namespace AvoidClaws.Services;
 
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
-public class InjectAttribute : Attribute
-{
-}
+public class InjectAttribute : Attribute { }

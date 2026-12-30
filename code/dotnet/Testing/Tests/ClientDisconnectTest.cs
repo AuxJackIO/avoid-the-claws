@@ -1,5 +1,10 @@
+#region
+
 using System.Threading.Tasks;
+using AvoidClaws.Actors;
 using AvoidClaws.Networking.Data;
+
+#endregion
 
 namespace AvoidClaws.Testing.Tests;
 
@@ -8,7 +13,7 @@ public class ClientDisconnectTest : NetworkTest
 {
     public override async Task RunServer(TestContext ctx)
     {
-        var leaverActor = await WaitForActorOfClient(ctx, ctx.ClientCount - 1);
+        IActor? leaverActor = await WaitForActorOfClient(ctx, ctx.ClientCount - 1);
         await ctx.Barrier("ready");
 
         await ctx.WaitUntil(() => Core.Network.ConnectedPeersCount == ctx.ClientCount - 1, "leaver to disconnect");
@@ -17,8 +22,8 @@ public class ClientDisconnectTest : NetworkTest
 
     public override async Task RunClient(TestContext ctx)
     {
-        int leaverIndex = ctx.ClientCount - 1;
-        var leaverActor = await WaitForActorOfClient(ctx, leaverIndex);
+        int     leaverIndex = ctx.ClientCount - 1;
+        IActor? leaverActor = await WaitForActorOfClient(ctx, leaverIndex);
         await ctx.Barrier("ready");
 
         if (ctx.ClientIndex == leaverIndex)
@@ -32,13 +37,13 @@ public class ClientDisconnectTest : NetworkTest
 
     private async Task ExpectLeaverGone(TestContext ctx, KableId leaverActorId)
     {
-        await ctx.WaitUntil(() => Core.World.ActorManager.GetById(leaverActorId) == null, "leaver's actor removed");
+        await ctx.WaitUntil(() => Core.World.ActorManager.GetActorById(leaverActorId) == null, "leaver's actor removed");
 
         int expected = ctx.ClientCount;
         await ctx.WaitUntil
-        (
-            () => RuntimeActorCount() == expected && RuntimeControllerCount() == expected,
-            $"{expected} spawned actors + controllers left"
-        );
+            (
+             () => RuntimeActorCount() == expected && RuntimeControllerCount() == expected,
+             $"{expected} spawned actors + controllers left"
+            );
     }
 }

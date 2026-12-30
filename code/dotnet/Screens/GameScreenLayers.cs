@@ -1,4 +1,8 @@
+#region
+
 using Godot;
+
+#endregion
 
 namespace AvoidClaws.Screens;
 
@@ -12,10 +16,10 @@ public partial class GameScreenLayers : Node
 
     [Export]
     public CanvasLayer SystemsLayer { get; private set; } = null!;
-    
+
     [Export]
     public CanvasLayer HudLayer { get; private set; } = null!;
-    
+
     [Export]
     public CanvasLayer DebugLayer { get; private set; } = null!;
 

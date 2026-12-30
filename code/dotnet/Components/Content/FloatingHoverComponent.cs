@@ -1,7 +1,10 @@
-using System;
+#region
+
 using AvoidClaws.Services;
 using Godot;
 using Microsoft.Extensions.Logging;
+
+#endregion
 
 namespace AvoidClaws.Components.Content;
 
@@ -50,7 +53,7 @@ public partial class FloatingHoverComponent : BaseComponent
         if (ParentGameActor is not null && ParentGameActor.PhysicsBody is null)
         {
             Vector3 tmpPos = ParentGameActor.GlobalPosition;
-            tmpPos.Y = _startPosition.Y + offset;
+            tmpPos.Y                       = _startPosition.Y + offset;
             ParentGameActor.GlobalPosition = tmpPos;
         }
     }

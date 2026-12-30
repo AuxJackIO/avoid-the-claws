@@ -1,9 +1,15 @@
+#region
+
 using AvoidClaws.Services;
 using Godot;
 
+#endregion
+
 namespace AvoidClaws.Screens;
 
-public partial class GameScreens : Node, IService
+public partial class GameScreens
+    : Node,
+      IService
 {
     [Export]
     public GameScreenLayers Layers { get; private set; } = null!;
@@ -30,6 +36,7 @@ public partial class GameScreens : Node, IService
         Layers.ScreensLayer.Show();
         Handles.OptionsScreenHandle.Show();
     }
+
     public void DisplayLoadingScreen()
     {
         HideAll();

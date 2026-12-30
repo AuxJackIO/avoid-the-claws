@@ -21,11 +21,11 @@ public partial class PlayerJoinedGlue : GameGlue
     [Inject]
     private ILogger Log { get; }
 
-    private readonly SpawnActorPacket _spawnActorPacketReusable = new();
-    private readonly SpawnControllerPacket _spawnControllerPacketReusable = new();
-    private readonly NetworkStatePacket _networkStatePacketReusable = new();
-    private readonly MapSyncPacket _mapSyncPacketReusable = new();
-    
+    private readonly SpawnActorPacket      _spawnActorPacketReusable      = new SpawnActorPacket();
+    private readonly SpawnControllerPacket _spawnControllerPacketReusable = new SpawnControllerPacket();
+    private readonly NetworkStatePacket    _networkStatePacketReusable    = new NetworkStatePacket();
+    private readonly MapSyncPacket         _mapSyncPacketReusable         = new MapSyncPacket();
+
     public override void _Ready()
     {
         base._Ready();
@@ -45,52 +45,47 @@ public partial class PlayerJoinedGlue : GameGlue
         // Do this first so the client has the map (and its pre-placed objects) before any spawn/state packet refers to them
         if (newPlayerKableConnection != KableConnection.Server && Core.World.CurrentMap != null)
         {
-            _mapSyncPacketReusable.MapResourcePath = Core.World.CurrentMap.ResourcePath;
+            _mapSyncPacketReusable.MapResourcePath    = Core.World.CurrentMap.ResourcePath;
             _mapSyncPacketReusable.MapObjectsChecksum = Core.World.MapObjectsChecksum;
-            _mapSyncPacketReusable.AliveMapObjectIds = Core.World.AliveMapObjectIds.Select(x => x.RawId).ToArray();
+            _mapSyncPacketReusable.AliveMapObjectIds  = Core.World.AliveMapObjectIds.Select(x => x.RawId).ToArray();
             Core.Network.SendToClientReliableOrdered(_mapSyncPacketReusable, newPlayerKableConnection);
         }
-        
+
         IGameObject spawnedActorNode = Core.World.SpawnPrefab(Core.Resources.ActorPrefabs.PlayerActorPrefab);
         if (spawnedActorNode is not IActor spawnedActor)
         {
             Log.LogError("SpawnedActorNode is not a IActor!");
             return;
         }
-        
+
         spawnedActor.SetAuthorityConnection(e.KableConnection);
 
         PackedScene? controllerPrefab = Core.Resources.ControllerPrefabs.DummyControllerPrefab;
         if (newPlayerKableConnection == KableConnection.Server)
-        {
             controllerPrefab = Core.Resources.ControllerPrefabs.PlayerControllerPrefab;
-        }
-        
+
         IController spawnedController = Core.World.SpawnPrefab<IController>(controllerPrefab);
 
         spawnedController.SetAuthorityConnection(e.KableConnection);
 
         if (newPlayerKableConnection != KableConnection.Server)
         {
-            _spawnControllerPacketReusable.SpawnedObjectId = spawnedController.KableId;
-            _spawnControllerPacketReusable.AuthorityConnection = spawnedController.AuthorityConnection;
+            _spawnControllerPacketReusable.SpawnedObjectId         = spawnedController.KableId;
+            _spawnControllerPacketReusable.AuthorityConnection     = spawnedController.AuthorityConnection;
             _spawnControllerPacketReusable.ControllerRegistryIndex = Core.Resources.GetControllerIndexFromPackedScene(Core.Resources.ControllerPrefabs.DummyControllerPrefab);
             // Tell all OTHER peers to spawn a 'remote player' controller representing this new player
             Core.Network.SendToAllReliableOrdered(_spawnControllerPacketReusable, [e.KableConnection]);
-            
+
             _spawnControllerPacketReusable.ControllerRegistryIndex = Core.Resources.GetControllerIndexFromPackedScene(Core.Resources.ControllerPrefabs.PlayerControllerPrefab);
             // Tell THIS new client to spawn a 'PlayerController'(LocalPlayer) for themselves
             Core.Network.SendToClientReliableOrdered(_spawnControllerPacketReusable, newPlayerKableConnection);
 
-            _spawnActorPacketReusable.ActorId = spawnedActor.KableId;
+            _spawnActorPacketReusable.ActorId             = spawnedActor.KableId;
             _spawnActorPacketReusable.AuthorityConnection = spawnedActor.AuthorityConnection;
-            _spawnActorPacketReusable.ActorRegistryIndex = Core.Resources.GetActorIndexFromPackedScene(Core.Resources.ActorPrefabs.PlayerActorPrefab);
+            _spawnActorPacketReusable.ActorRegistryIndex  = Core.Resources.GetActorIndexFromPackedScene(Core.Resources.ActorPrefabs.PlayerActorPrefab);
             Core.Network.SendToAllReliableOrdered(_spawnActorPacketReusable);
         }
 
-        // Trigger respawn on the actor immediately; as a safetynet in case of future dev mistakes implementing spawn VS. respawn code.
-        spawnedActor.Respawn();
-        
         if (newPlayerKableConnection != KableConnection.Server)
         {
             // Inform the new player of the current game state.
@@ -99,9 +94,9 @@ public partial class PlayerJoinedGlue : GameGlue
             {
                 if (actor.KableId != spawnedActor.KableId && actor is Node actorNode)
                 {
-                    _spawnActorPacketReusable.ActorId = actor.KableId;
+                    _spawnActorPacketReusable.ActorId             = actor.KableId;
                     _spawnActorPacketReusable.AuthorityConnection = actor.AuthorityConnection;
-                    _spawnActorPacketReusable.ActorRegistryIndex = Core.Resources.GetActorIndexByPath(actorNode.SceneFilePath);
+                    _spawnActorPacketReusable.ActorRegistryIndex  = Core.Resources.GetActorIndexByPath(actorNode.SceneFilePath);
                     Core.Network.SendToClientReliableOrdered(_spawnActorPacketReusable, newPlayerKableConnection);
                 }
 
@@ -120,8 +115,8 @@ public partial class PlayerJoinedGlue : GameGlue
                 if (controllersRegistryIndex == Core.Resources.GetControllerIndexFromPackedScene(Core.Resources.ControllerPrefabs.PlayerControllerPrefab))
                     controllersRegistryIndex = Core.Resources.GetControllerIndexFromPackedScene(Core.Resources.ControllerPrefabs.DummyControllerPrefab);
 
-                _spawnControllerPacketReusable.SpawnedObjectId = controller.KableId;
-                _spawnControllerPacketReusable.AuthorityConnection = controller.AuthorityConnection;
+                _spawnControllerPacketReusable.SpawnedObjectId         = controller.KableId;
+                _spawnControllerPacketReusable.AuthorityConnection     = controller.AuthorityConnection;
                 _spawnControllerPacketReusable.ControllerRegistryIndex = controllersRegistryIndex;
                 Core.Network.SendToClientReliableOrdered(_spawnControllerPacketReusable, newPlayerKableConnection);
             }

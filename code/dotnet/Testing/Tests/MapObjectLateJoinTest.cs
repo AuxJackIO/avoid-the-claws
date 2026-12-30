@@ -1,3 +1,5 @@
+#region
+
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -8,19 +10,21 @@ using AvoidClaws.Controllers;
 using AvoidClaws.Networking.Data;
 using Godot;
 
+#endregion
+
 namespace AvoidClaws.Testing.Tests;
 
 [NetworkTest
-(
-    "map_object_late_join",
-    Clients = 2,
-    MinClients = 2,
-    Description = "Map objects changed before a client joins (destroyed, moved, buffed) arrive in that state for the late client"
-)]
+    (
+        "map_object_late_join",
+        Clients = 2,
+        MinClients = 2,
+        Description = "Map objects changed before a client joins (destroyed, moved, buffed) arrive in that state for the late client"
+    )]
 public class MapObjectLateJoinTest : NetworkTest
 {
-    private const float PositionTolerance = 0.25f;
-    private static readonly Vector3 TeleportTarget = new(-6f, 1.5f, 8f);
+    private const           float   PositionTolerance = 0.25f;
+    private static readonly Vector3 TeleportTarget    = new Vector3(-6f, 1.5f, 8f);
 
     private int LateIndex(TestContext ctx) => ctx.ClientCount - 1;
 
@@ -39,15 +43,15 @@ public class MapObjectLateJoinTest : NetworkTest
         {
             await ctx.WaitTicks(3);
 
-            var mapController = Core.World.MapObjects.Values.OfType<IController>().Single();
-            var mapActor = Core.World.MapObjects.Values.OfType<IActor>().Single();
+            IController? mapController = Core.World.MapObjects.Values.OfType<IController>().Single();
+            IActor?      mapActor      = Core.World.MapObjects.Values.OfType<IActor>().Single();
             ctx.Share("map_controller", mapController.KableId.RawId.ToString());
-            ctx.Share("map_actor", mapActor.KableId.RawId.ToString());
+            ctx.Share("map_actor",      mapActor.KableId.RawId.ToString());
 
             Core.World.DestroyObject(mapController.KableId);
             mapActor.TeleportTo(TeleportTarget);
 
-            var buff = Core.World.SpawnPrefab<IBuff>(Core.Resources.BuffPrefabs.SpeedBuffPrefab);
+            IBuff? buff = Core.World.SpawnPrefab<IBuff>(Core.Resources.BuffPrefabs.SpeedBuffPrefab);
             mapActor.ApplyBuff(buff, Core.Network.CurrentTick);
         }
 
@@ -65,14 +69,14 @@ public class MapObjectLateJoinTest : NetworkTest
 
     private async Task Check(TestContext ctx)
     {
-        var controllerId = new KableId(uint.Parse(await ctx.WaitForShared("map_controller", TestContext.ServerRole)));
-        var actorId = new KableId(uint.Parse(await ctx.WaitForShared("map_actor", TestContext.ServerRole)));
+        KableId controllerId = new KableId(uint.Parse(await ctx.WaitForShared("map_controller", TestContext.ServerRole)));
+        KableId actorId      = new KableId(uint.Parse(await ctx.WaitForShared("map_actor",      TestContext.ServerRole)));
 
         await ctx.WaitUntil(() => Core.World.FindGameObjectIncludingQueued(controllerId) == null, "destroyed map controller is gone", 3);
 
         IActor? mapActor = null;
         await ctx.WaitUntil(() => (mapActor = Core.World.GetGameObject(actorId) as IActor) != null, "map actor exists under the server's KableId", 3);
-        await ctx.WaitUntil(() => mapActor!.GetBuffs().OfType<SpeedBuff>().Any(), "SpeedBuff on map actor", 3);
+        await ctx.WaitUntil(() => mapActor!.GetBuffs().OfType<SpeedBuff>().Any(),                   "SpeedBuff on map actor",                      3);
 
         // Must be the instance that came with the map, not a copy re-spawned from its prefab by a spawn packet
         TestContext.Assert(Core.World.MapObjects.GetValueOrDefault(actorId) == mapActor, "Map actor isn't the map's pre-placed instance");

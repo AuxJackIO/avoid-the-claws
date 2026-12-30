@@ -1,7 +1,5 @@
 #region
 
-using System.Text;
-using AvoidClaws.Components.Content;
 using AvoidClaws.Data.State;
 using AvoidClaws.Extensions;
 using Godot;
@@ -10,16 +8,14 @@ using Godot;
 
 namespace AvoidClaws.Actors;
 
-/// <summary>
-/// A GameActor that a player or NPC/AI can control the physical movements & interactions of via inputs.
-/// </summary>
+/// <summary> A GameActor that a player or NPC/AI can control the physical movements & interactions of via inputs. </summary>
 public partial class LivingActor : GameActor
 {
-    private Vector2 _moveInput = Vector2.Zero;
+    private Vector2 _moveInput   = Vector2.Zero;
     private Vector2 _rotateInput = Vector2.Zero;
-    private byte _attackInputsPacked;
-    private byte _actionInputsPacked;
-    
+    private byte    _attackInputsPacked;
+    private byte    _actionInputsPacked;
+
     public override bool CheckNeedsNetReconciliation(ObjectState referenceState)
     {
         if (IsServer)
@@ -33,7 +29,7 @@ public partial class LivingActor : GameActor
 
         // Small float/physics differences between the simulations aren't worth a full re-simulation
         return !Vector3.IsEqualApprox(referenceState.PeekVector3AtIndex(0), historicState.PeekVector3AtIndex(0), ReconciliationTolerance)
-               || StatsDiffer(referenceState, historicState, StatReconciliationTolerance);
+            || StatsDiffer(referenceState, historicState, StatReconciliationTolerance);
     }
 
     public void SetMovementInput(Vector2 input)
@@ -58,8 +54,8 @@ public partial class LivingActor : GameActor
 
     public void ResetInputs()
     {
-        _moveInput = Vector2.Zero;
-        _rotateInput = Vector2.Zero;
+        _moveInput          = Vector2.Zero;
+        _rotateInput        = Vector2.Zero;
         _attackInputsPacked = 0;
         _actionInputsPacked = 0;
     }
