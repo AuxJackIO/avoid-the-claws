@@ -18,7 +18,7 @@ public class BuffReplicationTest : NetworkTest
         IActor? target = await WaitForActorOfClient(ctx, 0);
         await ctx.Barrier("ready");
 
-        IBuff? buff = Core.World.SpawnPrefab<IBuff>(Core.Resources.BuffPrefabs.SpeedBuffPrefab);
+        IBuff? buff = Core.World.SpawnPrefab<IBuff>(Core.Resources.GetPrefabByPath(TestPrefabResources.SpeedBuffPrefabResourcePath));
         target.ApplyBuff(buff, Core.Network.CurrentTick);
 
         await ExpectBuffLifecycle(ctx, target);
@@ -34,7 +34,7 @@ public class BuffReplicationTest : NetworkTest
 
     private static async Task ExpectBuffLifecycle(TestContext ctx, IActor target)
     {
-        await ctx.WaitUntil(() => target.GetBuffs().OfType<SpeedBuff>().Any(),  "SpeedBuff applied to client0 actor");
+        await ctx.WaitUntil(() => target.GetBuffs().OfType<SpeedBuff>().Any(), "SpeedBuff applied to client0 actor");
         await ctx.WaitUntil(() => !target.GetBuffs().OfType<SpeedBuff>().Any(), "SpeedBuff expired on client0 actor", 15);
     }
 }

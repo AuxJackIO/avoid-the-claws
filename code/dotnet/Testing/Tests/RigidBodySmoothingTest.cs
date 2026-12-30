@@ -38,7 +38,7 @@ public class RigidBodySmoothingTest : NetworkTest
         await ctx.WaitSeconds(FreeRollSeconds);
         await ctx.Barrier("rolled");
 
-        ball.Velocity        = Vector3.Zero;
+        ball.Velocity = Vector3.Zero;
         ball.AngularVelocity = Vector3.Zero;
         await ctx.WaitUntilAtRest(() => ball.GlobalPosition, "ball");
         ctx.Share("ball_pos", ball.GlobalPosition);
@@ -80,39 +80,39 @@ public class RigidBodySmoothingTest : NetworkTest
         Node3D? model = ball.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<Node3D>().FirstOrDefault(x => x.TopLevel);
         TestContext.Assert(model != null, "no top level model on ball");
 
-        float   maxModelSnap          = 0f;
-        float   maxModelSnapFraction  = 0f;
-        float   worstFrameSeconds     = 0f;
-        float   previousFrameSeconds  = 0f;
-        float   maxActorSnap          = 0f;
-        float   previousAllowed       = 0f;
-        Vector3 lastModel             = model!.GlobalPosition;
-        Vector3 lastActor             = ball.GlobalPosition;
-        uint    lastTick              = Core.Network.CurrentTick;
-        int     reconciliationsBefore = Core.Network.ReconciliationCount;
-        ulong   endMsec               = Time.GetTicksMsec() + (ulong)(Kicks * SecondsPerKick * 1000d);
+        float maxModelSnap = 0f;
+        float maxModelSnapFraction = 0f;
+        float worstFrameSeconds = 0f;
+        float previousFrameSeconds = 0f;
+        float maxActorSnap = 0f;
+        float previousAllowed = 0f;
+        Vector3 lastModel = model!.GlobalPosition;
+        Vector3 lastActor = ball.GlobalPosition;
+        uint lastTick = Core.Network.CurrentTick;
+        int reconciliationsBefore = Core.Network.ReconciliationCount;
+        ulong endMsec = Time.GetTicksMsec() + (ulong)(Kicks * SecondsPerKick * 1000d);
 
         while (Time.GetTicksMsec() < endMsec)
         {
             await ctx.NextFrame();
-            uint  tick         = Core.Network.CurrentTick;
-            float allowed      = KickSpeed * Math.Max(0L, (long)tick - lastTick) * NetworkManager.TickDeltaTimeF;
+            uint tick = Core.Network.CurrentTick;
+            float allowed = KickSpeed * Math.Max(0L, (long)tick - lastTick) * NetworkManager.TickDeltaTimeF;
             float frameSeconds = (float)ball.GetProcessDeltaTime();
-            float modelSnap    = lastModel.DistanceTo(model.GlobalPosition) - previousAllowed;
-            float fadeFraction = 1f                                         - Mathf.Exp(-ExpectedFadeRate * Math.Max(frameSeconds, previousFrameSeconds));
+            float modelSnap = lastModel.DistanceTo(model.GlobalPosition) - previousAllowed;
+            float fadeFraction = 1f - Mathf.Exp(-ExpectedFadeRate * Math.Max(frameSeconds, previousFrameSeconds));
             maxModelSnapFraction = Math.Max(maxModelSnapFraction, (modelSnap / Math.Max(maxActorSnap, MinCorrection)) - fadeFraction);
             if (modelSnap > maxModelSnap)
             {
-                maxModelSnap      = modelSnap;
+                maxModelSnap = modelSnap;
                 worstFrameSeconds = Math.Max(frameSeconds, previousFrameSeconds);
             }
 
             previousFrameSeconds = frameSeconds;
-            maxActorSnap         = Math.Max(maxActorSnap, lastActor.DistanceTo(ball.GlobalPosition) - allowed);
-            lastModel            = model.GlobalPosition;
-            lastActor            = ball.GlobalPosition;
-            lastTick             = tick;
-            previousAllowed      = allowed;
+            maxActorSnap = Math.Max(maxActorSnap, lastActor.DistanceTo(ball.GlobalPosition) - allowed);
+            lastModel = model.GlobalPosition;
+            lastActor = ball.GlobalPosition;
+            lastTick = tick;
+            previousAllowed = allowed;
         }
 
         ctx.Log

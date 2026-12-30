@@ -18,7 +18,7 @@ namespace AvoidClaws.Testing.Tests;
 [NetworkTest("kable_id_assignment", Clients = 1, MinClients = 0, Description = "Every IGameObject in the world (incl. editor-placed map objects) has a unique KableId")]
 public class KableIdAssignmentTest : NetworkTest
 {
-    private static readonly string[] PlacedNames = ["PlacedActor", "PlacedController", "PlacedBuff"];
+    private static readonly string[] PlacedNames                 = ["PlacedActor", "PlacedController", "PlacedBuff"];
 
     public override async Task RunServer(TestContext ctx) => await Run(ctx);
 
@@ -40,8 +40,8 @@ public class KableIdAssignmentTest : NetworkTest
 
         // 2. A scene shaped like an editor-made map (nested, instanced prefabs) added without any SpawnPrefab() call.
         // Mirrors what ChangeMapTo() does, minus the world reset that would drop the connected players.
-        PackedScene? packedMap   = BuildEditorLikeMap();
-        Node         mapInstance = packedMap.Instantiate();
+        PackedScene? packedMap = BuildEditorLikeMap();
+        Node mapInstance = packedMap.Instantiate();
         Core.World.LevelRoot.AddChild(mapInstance);
 
         // Includes the components inside the placed actor
@@ -98,21 +98,21 @@ public class KableIdAssignmentTest : NetworkTest
     /// <summary> Packs a scene the way the editor saves one: nested plain nodes plus instanced prefabs, all owned by the scene root </summary>
     private PackedScene BuildEditorLikeMap()
     {
-        Node3D? root  = new Node3D { Name = "EditorPlacedTestMap" };
+        Node3D? root = new Node3D { Name = "EditorPlacedTestMap" };
         Node3D? props = new Node3D { Name = "Props" };
-        Node3D? deep  = new Node3D { Name = "Deep" };
+        Node3D? deep = new Node3D { Name = "Deep" };
         root.AddChild(props);
         props.AddChild(deep);
 
-        AddInstance(root, deep,  Core.Resources.ActorPrefabs.PlayerActorPrefab,          "PlacedActor");
-        AddInstance(root, root,  Core.Resources.ControllerPrefabs.DummyControllerPrefab, "PlacedController");
-        AddInstance(root, props, Core.Resources.BuffPrefabs.SpeedBuffPrefab,             "PlacedBuff");
+        AddInstance(root, deep, Core.Resources.GetPrefabByPath(TestPrefabResources.PlayerActorPrefabResourcePath), "PlacedActor");
+        AddInstance(root, root, Core.Resources.GetPrefabByPath(TestPrefabResources.BlankControllerPrefabResourcePath), "PlacedController");
+        AddInstance(root, props, Core.Resources.GetPrefabByPath(TestPrefabResources.SpeedBuffPrefabResourcePath), "PlacedBuff");
 
         props.Owner = root;
-        deep.Owner  = root;
+        deep.Owner = root;
 
         PackedScene? packed = new PackedScene();
-        Error        error  = packed.Pack(root);
+        Error error = packed.Pack(root);
         root.Free();
         TestContext.AssertEqual(Error.Ok, error, "packing editor-like test map");
         return packed;

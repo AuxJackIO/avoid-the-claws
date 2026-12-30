@@ -19,7 +19,7 @@ public partial class SpeedBuff : TimerBuff
     {
         base.RegisterAttributes(attributes);
 
-        attributes.AddModifier(this, CoreAttributes.MoveSpeed,        ModifierOperation.Multiply, _speedBuffMultiplier);
+        attributes.AddModifier(this, CoreAttributes.MoveSpeed, ModifierOperation.Multiply, _speedBuffMultiplier);
         attributes.AddModifier(this, CoreAttributes.MoveAcceleration, ModifierOperation.Multiply, _accelerationMultiplier);
     }
 }

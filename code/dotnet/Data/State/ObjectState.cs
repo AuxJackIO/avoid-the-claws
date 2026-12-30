@@ -14,10 +14,10 @@ namespace AvoidClaws.Data.State;
 
 public record ObjectState : INetSerializable
 {
-    public                 KableId         ObjectId            { get; set; }
-    public                 KableConnection AuthorityConnection { get; set; } = KableConnection.Empty;
-    public                 uint            NetworkTick         { get; set; }
-    public static readonly ObjectState     BlankStateRef = new ObjectState();
+    public KableId ObjectId { get; set; }
+    public KableConnection AuthorityConnection { get; set; } = KableConnection.Empty;
+    public uint NetworkTick { get; set; }
+    public static readonly ObjectState BlankStateRef = new ObjectState();
 
     private readonly List<byte>    _customBytes   = [];
     private readonly List<uint>    _customUInts   = [];
@@ -43,9 +43,9 @@ public record ObjectState : INetSerializable
 
     public void Deserialize(NetDataReader reader)
     {
-        ObjectId            = new KableId(reader.GetUInt());
+        ObjectId = new KableId(reader.GetUInt());
         AuthorityConnection = KableConnection.ResolveReference(reader.GetUInt(), AuthorityConnection);
-        NetworkTick         = reader.GetUInt();
+        NetworkTick = reader.GetUInt();
 
         ResetCustoms();
 
@@ -61,9 +61,9 @@ public record ObjectState : INetSerializable
         if (ReferenceEquals(this, other))
             return;
 
-        ObjectId            = other.ObjectId;
+        ObjectId = other.ObjectId;
         AuthorityConnection = other.AuthorityConnection;
-        NetworkTick         = other.NetworkTick;
+        NetworkTick = other.NetworkTick;
 
         ResetCustoms();
 
@@ -121,9 +121,9 @@ public record ObjectState : INetSerializable
     /// <summary> Resets all read cursor positions </summary>
     public void ResetReadPositions()
     {
-        _byteReadPos   = 0;
-        _uintReadPos   = 0;
-        _floatReadPos  = 0;
+        _byteReadPos = 0;
+        _uintReadPos = 0;
+        _floatReadPos = 0;
         _vectorReadPos = 0;
     }
 
@@ -140,13 +140,13 @@ public record ObjectState : INetSerializable
     /// <summary> Reads inputs written by <see cref="PutInputs" />, target keeps its NetworkTick </summary>
     public void ReadInputsInto(ref ControllerInputs target)
     {
-        target.MoveInput          = ReadVector2();
-        target.LookInput          = ReadVector2();
+        target.MoveInput = ReadVector2();
+        target.LookInput = ReadVector2();
         target.AttackInputsPacked = ReadByte();
         target.ActionInputsPacked = ReadByte();
     }
 
-    public int UIntCount  => _customUInts.Count;
+    public int UIntCount => _customUInts.Count;
     public int FloatCount => _customFloats.Count;
 
     public uint PeekUIntAtIndex(int index)

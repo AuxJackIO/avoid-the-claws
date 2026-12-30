@@ -9,21 +9,13 @@
 
 ---
 
-### Prefab Registry
-Open the `core_game.tscn` scene(at the root of this project) in the Godot Editor.
+## Prefab Registry
+##### In General:
+In general the [GameResources.cs](code/dotnet/Resources/GameResources.cs) manager will automatically discover and register
+all actor, buff, and controller prefabs within the `prefabs/` folder and network registration for prefabs is handled automatically.
+The only exception is maps, which should be manually registered in the `core_game` scene under `GameResources`->`MapPrefabs`.
 
-In that scene there is a `GameResources` node. The children of that node
-are how you can register prefabs for the game. Once you select the desired registry node, you'll be able to assign the prefabs in the right-hand 'Inspector' window. To add new prefab types/names, edit the corresponding
-c# class for that registry. For example: `ActorPrefabs.cs` for the 
-`ActorPrefabs` registry.
-Currently, prefab registries are:
-- ActorPrefabs
-- BuffPrefabs
-- ControllerPrefabs
-- MapPrefabs
-
-You can also register screen layers & game screen handles via the
-`GameScreenLayers` and `GameScreenHandles` node.
+This means you are free to directly reference prefab files using `[Export]`. An example of this is in the [BuffPickupComponent.cs](code/dotnet/Components/Content/BuffPickupComponent.cs)
 
 ---
 

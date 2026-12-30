@@ -15,6 +15,7 @@ using AvoidClaws.Networking.Data;
 using AvoidClaws.Services;
 using AvoidClaws.Stats;
 using Godot;
+using Godot.Collections;
 using Microsoft.Extensions.Logging;
 
 #endregion
@@ -47,7 +48,7 @@ public partial class GameActor
     public Camera3D? FpvCamera { get; private set; }
 
     [Export]
-    private Godot.Collections.Array<MeshInstance3D>? _meshesToHideInFpv;
+    private Array<MeshInstance3D>? _meshesToHideInFpv;
 
     [Export]
     private Node3D? _meshRootToHideWhileDead;
@@ -67,12 +68,12 @@ public partial class GameActor
 
     private ControllerInputs _inputs;
 
-    private readonly Dictionary<KableId, IComponent> _componentsByKableId = new Dictionary<KableId, IComponent>();
-    private readonly Dictionary<Type, IComponent>    _componentsByType    = new Dictionary<Type, IComponent>();
+    private readonly System.Collections.Generic.Dictionary<KableId, IComponent> _componentsByKableId = new System.Collections.Generic.Dictionary<KableId, IComponent>();
+    private readonly System.Collections.Generic.Dictionary<Type, IComponent>    _componentsByType    = new System.Collections.Generic.Dictionary<Type, IComponent>();
     private readonly List<IBuff>                                                _appliedBuffs        = new List<IBuff>();
 
     public ActorAttributeSet Attributes { get; } = new ActorAttributeSet();
-    public ActorStatSet      Stats      => field ??= new ActorStatSet { AttributeSet = Attributes };
+    public ActorStatSet Stats => field ??= new ActorStatSet { AttributeSet = Attributes };
 
 
     protected HealthComponent? HealthComponent;
@@ -210,7 +211,7 @@ public partial class GameActor
             buff.Start(tick);
         }
 
-        HealthComponent?.Died    += HandleDiedEvent;
+        HealthComponent?.Died += HandleDiedEvent;
         HealthComponent?.Revived += HandleRevivedEvent;
 
         Stats.FillAll();
@@ -231,7 +232,7 @@ public partial class GameActor
             buff.Stop(tick);
         }
 
-        HealthComponent?.Died    -= HandleDiedEvent;
+        HealthComponent?.Died -= HandleDiedEvent;
         HealthComponent?.Revived -= HandleRevivedEvent;
     }
 
@@ -324,7 +325,7 @@ public partial class GameActor
         {
             Rid body = RigidBody.GetRid();
             RigidBody.GlobalTransform = PhysicsServer3D.BodyGetState(body, PhysicsServer3D.BodyState.Transform).AsTransform3D();
-            RigidBody.LinearVelocity  = PhysicsServer3D.BodyGetState(body, PhysicsServer3D.BodyState.LinearVelocity).AsVector3();
+            RigidBody.LinearVelocity = PhysicsServer3D.BodyGetState(body, PhysicsServer3D.BodyState.LinearVelocity).AsVector3();
             RigidBody.AngularVelocity = PhysicsServer3D.BodyGetState(body, PhysicsServer3D.BodyState.AngularVelocity).AsVector3();
         }
 
@@ -372,10 +373,7 @@ public partial class GameActor
     public void ApplyBuff(IBuff buff, uint tick)
     {
         if (BuffsContainer is null)
-        {
-            Log.LogError("BuffContainer is null.");
             return;
-        }
 
         if (_appliedBuffs.Contains(buff))
         {
@@ -440,7 +438,7 @@ public partial class GameActor
 
         stateBuffer.PutInputs(_inputs);
 
-        _statsUIntIndex  = stateBuffer.UIntCount;
+        _statsUIntIndex = stateBuffer.UIntCount;
         _statsFloatIndex = stateBuffer.FloatCount;
         Stats.WriteState(stateBuffer);
     }
@@ -460,9 +458,9 @@ public partial class GameActor
     {
         base.SetCurrentStateCustom(objectState);
 
-        GlobalPosition  = objectState.ReadVector3();
-        GlobalRotation  = objectState.ReadVector3();
-        Velocity        = objectState.ReadVector3();
+        GlobalPosition = objectState.ReadVector3();
+        GlobalRotation = objectState.ReadVector3();
+        Velocity = objectState.ReadVector3();
         AngularVelocity = objectState.ReadVector3();
         RigidBody?.ForceUpdateTransform();
         if (PhysicsBody is not null)
@@ -484,7 +482,7 @@ public partial class GameActor
         }
     }
 
-    /// <summary> Reports net reconciliation moved this actor. Offsets lead from corrected transform back to old one. </summary>
+    /// <summary> Report when net reconciliation occured OR intentional teleports. Offsets lead from corrected transform back to old one. </summary>
     internal void NotifyTransformCorrected(Vector3 positionOffset, Quaternion rotationOffset)
     {
         EmitSignalTransformCorrected(positionOffset, rotationOffset);
@@ -577,13 +575,26 @@ public partial class GameActor
 
     public void LookAt(Vector3 target, Vector3 up) => PhysicsBody?.LookAt(target, up);
 
-    public void TeleportTo(Vector3 position, Vector3? rotation = null)
+    public void TeleportTo(Vector3 position, Vector3? rotation = null, bool resetVelocity = true)
     {
+        Transform3D oldTransform = GlobalTransform;
         GlobalPosition = position;
         if (rotation is not null)
             GlobalRotation = rotation.Value;
 
+        if (resetVelocity)
+        {
+            Velocity = Vector3.Zero;
+            AngularVelocity = Vector3.Zero;
+        }
+
         ResetPhysicsInterpolation();
+
+        Vector3 positionOffset = oldTransform.Origin - GlobalPosition;
+        Quaternion rotationOffset = Quaternion.Identity;
+        if (RigidBody is not null)
+            rotationOffset = oldTransform.Basis.GetRotationQuaternion() * GlobalTransform.Basis.GetRotationQuaternion().Inverse();
+        NotifyTransformCorrected(positionOffset, rotationOffset.Normalized());
     }
 
 
@@ -611,14 +622,14 @@ public partial class GameActor
     /// </summary>
     private Aabb GetTotalColliderAabb()
     {
-        Aabb totalAabb    = new Aabb(Vector3.Zero, Vector3.Zero);
+        Aabb totalAabb = new Aabb(Vector3.Zero, Vector3.Zero);
         bool foundOneAabb = false;
 
         if (PhysicsBody != null)
         {
             foreach (Node child in PhysicsBody.GetChildren())
             {
-                if (child is CollisionShape3D collisionShape && !collisionShape.Disabled && collisionShape.Shape != null)
+                if (child is CollisionShape3D { Disabled: false, Shape: not null } collisionShape)
                 {
                     Aabb shapeAabb = collisionShape.Shape.GetDebugMesh().GetAabb();
 
@@ -627,7 +638,7 @@ public partial class GameActor
 
                     if (!foundOneAabb)
                     {
-                        totalAabb    = transformedAabb;
+                        totalAabb = transformedAabb;
                         foundOneAabb = true;
                     }
                     else
@@ -652,7 +663,7 @@ public partial class GameActor
 
                             if (!foundOneAabb)
                             {
-                                totalAabb    = transformedAabb;
+                                totalAabb = transformedAabb;
                                 foundOneAabb = true;
                             }
                             else

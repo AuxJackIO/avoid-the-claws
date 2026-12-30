@@ -53,7 +53,7 @@ public partial class FloatingHoverComponent : BaseComponent
         if (ParentGameActor is not null && ParentGameActor.PhysicsBody is null)
         {
             Vector3 tmpPos = ParentGameActor.GlobalPosition;
-            tmpPos.Y                       = _startPosition.Y + offset;
+            tmpPos.Y = _startPosition.Y + offset;
             ParentGameActor.GlobalPosition = tmpPos;
         }
     }

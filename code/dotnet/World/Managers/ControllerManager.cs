@@ -26,7 +26,7 @@ public partial class ControllerManager
 
     private readonly Dictionary<KableId, IController> _spawnedControllers = new Dictionary<KableId, IController>();
     private          ReadOnlyCollection<IController>? _spawnedControllersSnapshot;
-    public           ReadOnlyCollection<IController>  SpawnedControllers => _spawnedControllersSnapshot ??= _spawnedControllers.Values.ToList().AsReadOnly();
+    public ReadOnlyCollection<IController> SpawnedControllers => _spawnedControllersSnapshot ??= _spawnedControllers.Values.ToList().AsReadOnly();
 
     private readonly ControllerSpawnedEvent _controllerSpawnedEventReusable = new ControllerSpawnedEvent();
 
@@ -37,7 +37,7 @@ public partial class ControllerManager
 
         nodeObject.Reparent(_controllersRoot);
         _spawnedControllers.TryAdd(controller.KableId, controller);
-        _spawnedControllersSnapshot                = null;
+        _spawnedControllersSnapshot = null;
         _controllerSpawnedEventReusable.Controller = controller;
         Core.EventBus.Publish(_controllerSpawnedEventReusable);
     }

@@ -43,13 +43,13 @@ public partial class DependencyManager
     {
         ReconstructDependencies();
         ReinjectDependencies();
-        GetTree().NodeAdded   += OnNodeAdded;
+        GetTree().NodeAdded += OnNodeAdded;
         GetTree().NodeRemoved += OnNodeRemoved;
     }
 
     public override void _ExitTree()
     {
-        GetTree().NodeAdded   -= OnNodeAdded;
+        GetTree().NodeAdded -= OnNodeAdded;
         GetTree().NodeRemoved -= OnNodeRemoved;
     }
 

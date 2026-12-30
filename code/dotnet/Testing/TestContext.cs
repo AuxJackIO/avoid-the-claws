@@ -31,30 +31,30 @@ public sealed class TestContext
     private readonly string          _syncDir;
     private readonly Stopwatch       _elapsed = Stopwatch.StartNew();
 
-    public string TestName    { get; }
-    public int    ClientCount { get; }
+    public string TestName { get; }
+    public int ClientCount { get; }
 
     /// <summary> -1 on the server </summary>
     public int ClientIndex { get; }
 
     public double TimeoutSeconds { get; }
-    public string HostAddress    { get; init; } = "127.0.0.1";
+    public string HostAddress { get; init; } = "127.0.0.1";
 
     /// <summary> Fail as soon as any error (e.g. an unhandled exception) is logged in this process, reporting its stack trace </summary>
     public bool FailOnLoggedError { get; set; } = true;
 
-    public bool                IsServer => ClientIndex < 0;
-    public string              RoleName => RoleOf(ClientIndex);
+    public bool IsServer => ClientIndex < 0;
+    public string RoleName => RoleOf(ClientIndex);
     public IEnumerable<string> AllRoles => Enumerable.Range(0, ClientCount).Select(RoleOf).Prepend(ServerRole);
 
     public TestContext(Node frameSource, TestErrorLogger errorLogger, string testName, int clientIndex, int clientCount, string syncDir, double timeoutSeconds)
     {
-        _frameSource   = frameSource;
-        _errorLogger   = errorLogger;
-        TestName       = testName;
-        ClientIndex    = clientIndex;
-        ClientCount    = clientCount;
-        _syncDir       = syncDir;
+        _frameSource = frameSource;
+        _errorLogger = errorLogger;
+        TestName = testName;
+        ClientIndex = clientIndex;
+        ClientCount = clientCount;
+        _syncDir = syncDir;
         TimeoutSeconds = timeoutSeconds;
         Directory.CreateDirectory(_syncDir);
     }
@@ -148,9 +148,9 @@ public sealed class TestContext
     /// </summary>
     public async Task WaitUntilAtRest(Func<Vector3> position, string description, uint stableTicks = 20, float epsilon = 0.001f, double timeoutSeconds = 10)
     {
-        Stopwatch? sw     = Stopwatch.StartNew();
-        Vector3    last   = position();
-        uint       stable = 0;
+        Stopwatch? sw = Stopwatch.StartNew();
+        Vector3 last = position();
+        uint stable = 0;
         while (stable < stableTicks)
         {
             if (sw.Elapsed.TotalSeconds > timeoutSeconds)
@@ -159,7 +159,7 @@ public sealed class TestContext
             await WaitTicks(1);
             Vector3 current = position();
             stable = current.DistanceTo(last) <= epsilon ? stable + 1 : 0;
-            last   = current;
+            last = current;
         }
     }
 
@@ -207,7 +207,7 @@ public sealed class TestContext
     {
         // Write + rename, so readers never see a half written file
         string path = SyncPath(fileName);
-        string tmp  = path + ".tmp";
+        string tmp = path + ".tmp";
         File.WriteAllText(tmp, content);
         File.Move(tmp, path, true);
     }

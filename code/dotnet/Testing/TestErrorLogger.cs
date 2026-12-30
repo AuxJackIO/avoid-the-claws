@@ -28,7 +28,7 @@ public sealed partial class TestErrorLogger : Logger
             return;
 
         string message = string.IsNullOrEmpty(rationale) ? code : rationale;
-        string text    = $"{message}\n   at: {function} ({file}:{line})";
+        string text = $"{message}\n   at: {function} ({file}:{line})";
         if (!message.Contains("\n   at "))
         {
             string backtraces = string.Join("\n", scriptBacktraces.Where(x => !x.IsEmpty()).Select(x => x.Format()));

@@ -54,8 +54,8 @@ public partial class LivingActor : GameActor
 
     public void ResetInputs()
     {
-        _moveInput          = Vector2.Zero;
-        _rotateInput        = Vector2.Zero;
+        _moveInput = Vector2.Zero;
+        _rotateInput = Vector2.Zero;
         _attackInputsPacked = 0;
         _actionInputsPacked = 0;
     }

@@ -28,9 +28,9 @@ public struct ControllerInputs : INetSerializable
 
     public void Deserialize(NetDataReader reader)
     {
-        NetworkTick        = reader.GetUInt();
-        MoveInput          = reader.GetVector2();
-        LookInput          = reader.GetVector2();
+        NetworkTick = reader.GetUInt();
+        MoveInput = reader.GetVector2();
+        LookInput = reader.GetVector2();
         AttackInputsPacked = reader.GetByte();
         ActionInputsPacked = reader.GetByte();
     }
@@ -38,8 +38,8 @@ public struct ControllerInputs : INetSerializable
     /// <summary> Resets all inputs to zero </summary>
     public void Clear()
     {
-        MoveInput          = Vector2.Zero;
-        LookInput          = Vector2.Zero;
+        MoveInput = Vector2.Zero;
+        LookInput = Vector2.Zero;
         AttackInputsPacked = 0;
         ActionInputsPacked = 0;
     }

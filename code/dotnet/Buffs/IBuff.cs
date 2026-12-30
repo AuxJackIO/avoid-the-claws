@@ -21,5 +21,5 @@ public interface IBuff
     bool IsDirty { get; }
 
     void OnAttachedHandler(IActor parentActor, uint tick);
-    void OnDetachedHandler(uint   tick);
+    void OnDetachedHandler(uint tick);
 }

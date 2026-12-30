@@ -11,9 +11,9 @@ namespace AvoidClaws.Networking.Packets.Objects;
 
 public record SpawnActorPacket : IGamePacket
 {
-    public KableId         ActorId             { get; set; }
+    public KableId ActorId { get; set; }
     public KableConnection AuthorityConnection { get; set; } = KableConnection.Empty;
-    public int             ActorRegistryIndex  { get; set; } = 0;
+    public int ActorRegistryIndex { get; set; } = 0;
 
     public ObjectState State { get; set; } = new ObjectState();
 
@@ -27,9 +27,9 @@ public record SpawnActorPacket : IGamePacket
 
     public void Deserialize(NetDataReader reader)
     {
-        ActorId             = new KableId(reader.GetUInt());
+        ActorId = new KableId(reader.GetUInt());
         AuthorityConnection = KableConnection.ResolveReference(reader.GetUInt(), AuthorityConnection);
-        ActorRegistryIndex  = (int)reader.GetUShort();
+        ActorRegistryIndex = (int)reader.GetUShort();
         State.Deserialize(reader);
     }
 }

@@ -11,9 +11,9 @@ namespace AvoidClaws.Networking.Packets.State;
 /// </summary>
 public record MapSyncPacket : IGamePacket
 {
-    public string MapResourcePath    { get; set; } = "";
-    public ulong  MapObjectsChecksum { get; set; }
-    public uint[] AliveMapObjectIds  { get; set; } = [];
+    public string MapResourcePath { get; set; } = "";
+    public ulong MapObjectsChecksum { get; set; }
+    public uint[] AliveMapObjectIds { get; set; } = [];
 
     public void Serialize(NetDataWriter writer)
     {
@@ -24,8 +24,8 @@ public record MapSyncPacket : IGamePacket
 
     public void Deserialize(NetDataReader reader)
     {
-        MapResourcePath    = reader.GetString();
+        MapResourcePath = reader.GetString();
         MapObjectsChecksum = reader.GetULong();
-        AliveMapObjectIds  = reader.GetUIntArray();
+        AliveMapObjectIds = reader.GetUIntArray();
     }
 }

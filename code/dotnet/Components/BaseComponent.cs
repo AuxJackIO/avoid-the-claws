@@ -47,9 +47,9 @@ public abstract partial class BaseComponent
 
 #region OVERRIDABLE EMPTY METHODS
 
-    public virtual void RegisterAttributes(ActorAttributeSet attributes)                 { }
-    public virtual void RegisterStats(ActorStatSet           stats)                      { }
-    public virtual void ProcessInput(ControllerInputs        inputs, uint tickToProcess) { }
+    public virtual void RegisterAttributes(ActorAttributeSet attributes) { }
+    public virtual void RegisterStats(ActorStatSet stats) { }
+    public virtual void ProcessInput(ControllerInputs inputs, uint tickToProcess) { }
 
 #endregion
 }

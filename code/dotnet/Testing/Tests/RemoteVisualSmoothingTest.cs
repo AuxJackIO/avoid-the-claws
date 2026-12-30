@@ -44,12 +44,12 @@ public class RemoteVisualSmoothingTest : NetworkTest
     /// <summary> Strafes left/right, flipping direction instantly </summary>
     private static async Task WalkBackAndForth(TestContext ctx)
     {
-        string left  = ActionName.MoveLeft.ToActionString();
+        string left = ActionName.MoveLeft.ToActionString();
         string right = ActionName.MoveRight.ToActionString();
         for (int i = 0; i <= Reversals; i++)
         {
             Input.ActionRelease(i % 2 == 0 ? right : left);
-            Input.ActionPress(i   % 2 == 0 ? left : right);
+            Input.ActionPress(i % 2 == 0 ? left : right);
             await ctx.WaitSeconds(SecondsPerDirection);
         }
 
@@ -66,30 +66,30 @@ public class RemoteVisualSmoothingTest : NetworkTest
         Node3D? model = ((Node)mover).FindChildren("*", nameof(MeshInstance3D), true, false).OfType<Node3D>().FirstOrDefault(x => x.TopLevel);
         TestContext.Assert(model != null, "no top level model on client0 actor");
 
-        float   maxModelSnap          = 0f;
-        float   maxActorSnap          = 0f;
-        Vector3 lastModel             = model!.GlobalPosition;
-        Vector3 lastActor             = mover.GlobalPosition;
-        uint    lastTick              = Core.Network.CurrentTick;
-        float   previousAllowed       = 0f;
-        int     reconciliationsBefore = Core.Network.ReconciliationCount;
-        ulong   endMsec               = Time.GetTicksMsec() + (ulong)((Reversals + 1) * SecondsPerDirection * 1000d);
+        float maxModelSnap = 0f;
+        float maxActorSnap = 0f;
+        Vector3 lastModel = model!.GlobalPosition;
+        Vector3 lastActor = mover.GlobalPosition;
+        uint lastTick = Core.Network.CurrentTick;
+        float previousAllowed = 0f;
+        int reconciliationsBefore = Core.Network.ReconciliationCount;
+        ulong endMsec = Time.GetTicksMsec() + (ulong)((Reversals + 1) * SecondsPerDirection * 1000d);
 
         while (Time.GetTicksMsec() < endMsec)
         {
             await ctx.NextFrame();
-            uint  tick    = Core.Network.CurrentTick;
+            uint tick = Core.Network.CurrentTick;
             float allowed = MaxMoveSpeed * Math.Max(0L, (long)tick - lastTick) * NetworkManager.TickDeltaTimeF;
-            maxModelSnap    = Math.Max(maxModelSnap, HorizontalDistance(lastModel, model.GlobalPosition) - previousAllowed);
-            maxActorSnap    = Math.Max(maxActorSnap, HorizontalDistance(lastActor, mover.GlobalPosition) - allowed);
-            lastModel       = model.GlobalPosition;
-            lastActor       = mover.GlobalPosition;
-            lastTick        = tick;
+            maxModelSnap = Math.Max(maxModelSnap, HorizontalDistance(lastModel, model.GlobalPosition) - previousAllowed);
+            maxActorSnap = Math.Max(maxActorSnap, HorizontalDistance(lastActor, mover.GlobalPosition) - allowed);
+            lastModel = model.GlobalPosition;
+            lastActor = mover.GlobalPosition;
+            lastTick = tick;
             previousAllowed = allowed;
         }
 
         ctx.Log($"Max snap: model {maxModelSnap:0.###}, actor {maxActorSnap:0.###}, reconciliations {Core.Network.ReconciliationCount - reconciliationsBefore}");
-        TestContext.Assert(maxActorSnap > MaxModelSnap,  $"actor was never corrected noticeably (max {maxActorSnap:0.###}), test proves nothing");
+        TestContext.Assert(maxActorSnap > MaxModelSnap, $"actor was never corrected noticeably (max {maxActorSnap:0.###}), test proves nothing");
         TestContext.Assert(maxModelSnap <= MaxModelSnap, $"model snapped {maxModelSnap:0.###} beyond walking speed in one frame (max {MaxModelSnap})");
     }
 

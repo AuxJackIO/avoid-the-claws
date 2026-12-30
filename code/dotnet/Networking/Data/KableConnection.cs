@@ -15,12 +15,12 @@ namespace AvoidClaws.Networking.Data;
 /// </summary>
 public class KableConnection(NetPeer? netPeer, uint connectionId) : IEquatable<KableConnection>
 {
-    public static readonly KableConnection   Empty  = new KableConnection(null, 0);
-    public static readonly KableConnection   Server = new KableConnection(null, 1);
-    public                 int?              LastLatency  { get; internal set; }
-    public                 NetPeer?          NetPeer      { get; private set; } = netPeer;
-    public                 KableConnectionId ConnectionId { get; }              = new KableConnectionId(connectionId);
-    public                 bool              IsValid      => ConnectionId.IsValid;
+    public static readonly KableConnection Empty  = new KableConnection(null, 0);
+    public static readonly KableConnection Server = new KableConnection(null, 1);
+    public int? LastLatency { get; internal set; }
+    public NetPeer? NetPeer { get; private set; } = netPeer;
+    public KableConnectionId ConnectionId { get; } = new KableConnectionId(connectionId);
+    public bool IsValid => ConnectionId.IsValid;
 
     /// <summary> Returns a connection with the given id. Only allocates if it's neither well-known nor the provided 'current' one. </summary>
     public static KableConnection ResolveReference(uint connectionId, KableConnection current)

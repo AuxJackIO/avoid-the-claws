@@ -21,7 +21,7 @@ public partial class BuffManager
     protected CoreGame Core { get; } = null!;
 
     private readonly Dictionary<KableId, IBuff> _spawnedBuffs = new Dictionary<KableId, IBuff>();
-    public           IReadOnlyCollection<IBuff> SpawnedBuffs => _spawnedBuffs.AsReadOnly().Values;
+    public IEnumerable<IBuff> SpawnedBuffs => _spawnedBuffs.Values;
 
     private readonly BuffSpawnedEvent    _buffSpawnedEventReusable    = new BuffSpawnedEvent();
     private readonly SpawnBuffPacket     _spawnBuffPacketReusable     = new SpawnBuffPacket();
@@ -76,11 +76,11 @@ public partial class BuffManager
         if (buff.ParentActor == null || buff is not Node buffNode)
             return false;
 
-        _spawnBuffPacketReusable.SpawnedBuffId       = buff.KableId;
-        _spawnBuffPacketReusable.OwnerActorId        = buff.ParentActor.KableId;
+        _spawnBuffPacketReusable.SpawnedBuffId = buff.KableId;
+        _spawnBuffPacketReusable.OwnerActorId = buff.ParentActor.KableId;
         _spawnBuffPacketReusable.AuthorityConnection = buff.ParentActor.AuthorityConnection;
-        _spawnBuffPacketReusable.BuffRegistryIndex   = Core.Resources.GetBuffIndexByPath(buffNode.SceneFilePath);
-        _spawnBuffPacketReusable.State               = buff.GetCurrentState(tick);
+        _spawnBuffPacketReusable.BuffRegistryIndex = Core.Resources.GetBuffIndexByPath(buffNode.SceneFilePath);
+        _spawnBuffPacketReusable.State = buff.GetCurrentState(tick);
         return true;
     }
 

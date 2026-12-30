@@ -53,8 +53,8 @@ public sealed class PutCastMismatchAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction
             (compilationContext =>
              {
-                 List<INamedTypeSymbol> foundTargetInterfaceSymbols   = new List<INamedTypeSymbol>();
-                 List<string>           missingTargetInterfaceSymbols = new List<string>();
+                 List<INamedTypeSymbol> foundTargetInterfaceSymbols = new List<INamedTypeSymbol>();
+                 List<string> missingTargetInterfaceSymbols = new List<string>();
                  foreach (string typePath in TargetInterfaceTypePaths)
                  {
                      INamedTypeSymbol? targetInterfaceSymbol = compilationContext.Compilation.GetTypeByMetadataName(typePath);
@@ -156,11 +156,11 @@ public sealed class PutCastMismatchAnalyzer : DiagnosticAnalyzer
                 CollectFlowingCasts(conversion.Operand, casts);
                 return;
             case IConditionalOperation conditional:
-                CollectFlowingCasts(conditional.WhenTrue,  casts);
+                CollectFlowingCasts(conditional.WhenTrue, casts);
                 CollectFlowingCasts(conditional.WhenFalse, casts);
                 return;
             case ICoalesceOperation coalesce:
-                CollectFlowingCasts(coalesce.Value,    casts);
+                CollectFlowingCasts(coalesce.Value, casts);
                 CollectFlowingCasts(coalesce.WhenNull, casts);
                 return;
             case ISwitchExpressionOperation switchExpression:
@@ -171,7 +171,7 @@ public sealed class PutCastMismatchAnalyzer : DiagnosticAnalyzer
 
                 return;
             case IBinaryOperation binary when binary.Type?.SpecialType != SpecialType.System_Boolean:
-                CollectFlowingCasts(binary.LeftOperand,  casts);
+                CollectFlowingCasts(binary.LeftOperand, casts);
                 CollectFlowingCasts(binary.RightOperand, casts);
                 return;
             case IUnaryOperation unary:

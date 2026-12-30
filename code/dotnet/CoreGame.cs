@@ -26,29 +26,29 @@ public partial class CoreGame
 #region INJECTIONS
 
     [Inject]
-    public EventBus EventBus { get; private set; } = null!;
+    public EventBus EventBus { get; } = null!;
 
     [Inject]
-    public NetworkManager Network { get; private set; } = null!;
+    public NetworkManager Network { get; } = null!;
 
     [Inject]
-    public GameResources Resources { get; private set; } = null!;
+    public GameResources Resources { get; } = null!;
 
     [Inject]
-    public GameWorld World { get; private set; } = null!;
+    public GameWorld World { get; } = null!;
 
     [Inject]
-    public GameScreens Screens { get; private set; } = null!;
+    public GameScreens Screens { get; } = null!;
 
     [Inject]
-    private ILogger<CoreGame> Log { get; set; } = null!;
+    private ILogger<CoreGame> Log { get; } = null!;
 
 #endregion
 
     [Export]
     private Label? _fpsCounterLabel;
 
-    public Random Random { get; } = new Random(Guid.NewGuid().GetHashCode());
+    public Random Random { get; } = Random.Shared;
 
     public bool IsClient => !IsServer;
     public bool IsServer => Network.IsServer;

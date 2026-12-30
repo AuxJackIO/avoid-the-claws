@@ -62,11 +62,11 @@ public partial class AudioPlayerComponent : BaseComponent
         }
 
         _audioPlayer.PitchScale = pitch;
-        _audioPlayer.Stream     = audio;
+        _audioPlayer.Stream = audio;
         _audioPlayer.Play();
     }
 
 
     protected override void WriteCurrentStateIntoCustom(in ObjectState stateBuffer) { }
-    protected override void SetCurrentStateCustom(in       ObjectState state)       { }
+    protected override void SetCurrentStateCustom(in ObjectState state) { }
 }

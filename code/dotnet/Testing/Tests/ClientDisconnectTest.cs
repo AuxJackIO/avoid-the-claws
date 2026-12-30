@@ -22,7 +22,7 @@ public class ClientDisconnectTest : NetworkTest
 
     public override async Task RunClient(TestContext ctx)
     {
-        int     leaverIndex = ctx.ClientCount - 1;
+        int leaverIndex = ctx.ClientCount - 1;
         IActor? leaverActor = await WaitForActorOfClient(ctx, leaverIndex);
         await ctx.Barrier("ready");
 

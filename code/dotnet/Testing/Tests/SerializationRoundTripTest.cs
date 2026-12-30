@@ -28,9 +28,9 @@ public class SerializationRoundTripTest : NetworkTest
     {
         await ctx.WaitSeconds(1);
 
-        List<string> failures     = new List<string>();
-        List<string> skipped      = new List<string>();
-        int          checkedCount = 0;
+        List<string> failures = new List<string>();
+        List<string> skipped = new List<string>();
+        int checkedCount = 0;
 
         foreach (Type type in DiscoverSerializables())
         {
@@ -72,8 +72,8 @@ public class SerializationRoundTripTest : NetworkTest
         original.Serialize(first);
         byte[] firstBytes = first.CopyData();
 
-        INetSerializable copy   = (INetSerializable)Activator.CreateInstance(type)!;
-        NetDataReader    reader = new NetDataReader(firstBytes);
+        INetSerializable copy = (INetSerializable)Activator.CreateInstance(type)!;
+        NetDataReader reader = new NetDataReader(firstBytes);
         copy.Deserialize(reader);
 
         if (reader.AvailableBytes != 0)

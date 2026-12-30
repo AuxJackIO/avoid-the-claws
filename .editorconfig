@@ -84,6 +84,15 @@ resharper_indent_nested_usings_stmt = true
 resharper_indent_nested_while_stmt = true
 resharper_indent_preprocessor_region = no_indent
 resharper_int_align = true
+resharper_int_align_assignments = false
+resharper_int_align_binary_expressions = false
+resharper_int_align_invocations = false
+resharper_int_align_methods = false
+resharper_int_align_parameters = false
+resharper_int_align_properties = false
+resharper_int_align_property_patterns = false
+resharper_int_align_switch_sections = false
+resharper_int_align_variables = false
 resharper_keep_existing_declaration_parens_arrangement = false
 resharper_keep_existing_embedded_arrangement = false
 resharper_keep_existing_expr_member_arrangement = false
@@ -172,3 +181,6 @@ tab_width = 4
 indent_style = space
 indent_size = 4
 tab_width = 4
+
+
+dotnet_diagnostic.CA1873.severity = none

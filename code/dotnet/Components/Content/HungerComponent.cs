@@ -31,15 +31,15 @@ public partial class HungerComponent : BaseComponent
     private StatRateModifier? _starvationRate;
 
     public float CurrentFood => _food?.Current ?? 0f;
-    public float MaxFood     => _food?.Max     ?? _maxFood;
-    public bool  IsStarving  => _starvationRate != null;
+    public float MaxFood => _food?.Max ?? _maxFood;
+    public bool IsStarving => _starvationRate != null;
 
     public override void RegisterAttributes(ActorAttributeSet attributes)
     {
         base.RegisterAttributes(attributes);
 
-        attributes.Register(this, CoreAttributes.MaxFood,          _maxFood,                   0f);
-        attributes.Register(this, CoreAttributes.FoodDrain,        _drainPerSecond,            0f);
+        attributes.Register(this, CoreAttributes.MaxFood, _maxFood, 0f);
+        attributes.Register(this, CoreAttributes.FoodDrain, _drainPerSecond, 0f);
         attributes.Register(this, CoreAttributes.StarvationDamage, _starvationDamagePerSecond, 0f);
     }
 
@@ -47,8 +47,8 @@ public partial class HungerComponent : BaseComponent
     {
         base.RegisterStats(stats);
 
-        _stats        =  stats;
-        _food         =  stats.Register(this, CoreStats.Food, _maxFood, 0f, StatBound.FromAttribute(CoreAttributes.MaxFood, _maxFood));
+        _stats = stats;
+        _food = stats.Register(this, CoreStats.Food, _maxFood, 0f, StatBound.FromAttribute(CoreAttributes.MaxFood, _maxFood));
         _food.Changed += HandleFoodChanged;
         stats.AddRate(this, CoreStats.Food, CoreAttributes.FoodDrain, -1f);
     }

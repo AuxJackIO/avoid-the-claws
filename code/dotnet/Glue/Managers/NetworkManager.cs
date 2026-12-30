@@ -38,8 +38,8 @@ public partial class NetworkManager
     private const int    MaxNetTicksPerFrame                  = 7;
     private const int    TicksBetweenServerNetworkStatePacket = 3;
 
-    public static double TickDeltaTime  => 1d / NetworkTicksPerSecond;
-    public static float  TickDeltaTimeF => 1f / NetworkTicksPerSecond;
+    public static double TickDeltaTime => 1d / NetworkTicksPerSecond;
+    public static float TickDeltaTimeF => 1f / NetworkTicksPerSecond;
 
     private readonly NetDataWriter                                  _cachedNetWriter = new NetDataWriter();
     private readonly Dictionary<KableConnectionId, KableConnection> _kablePeers      = new Dictionary<KableConnectionId, KableConnection>();
@@ -53,7 +53,7 @@ public partial class NetworkManager
     private EventBasedNetListener? _listener;
     private NetManager?            _netManager;
 
-    public  int           ServerPort { get; set; } = 5225;
+    public int ServerPort { get; set; } = 5225;
     private NetworkState? _cachedNetworkState;
 
     public bool FinishedInitialSync => IsServer || (_lastReceivedNetworkState?.FinishedInitialSync ?? false);
@@ -120,18 +120,18 @@ public partial class NetworkManager
 
         Engine.PhysicsTicksPerSecond = (int)NetworkTicksPerSecond;
 
-        _listener   = new EventBasedNetListener();
+        _listener = new EventBasedNetListener();
         _netManager = new NetManager(_listener) { AutoRecycle = true, IPv6Enabled = false, MaxConnectAttempts = 10 };
 
         PacketHandlersManager = new PacketHandlersManager();
         Dependencies.RegisterInjectable(PacketHandlersManager);
         PacketHandlersManager.DiscoverPacketHandlers(Assembly.GetExecutingAssembly());
 
-        _listener.PeerConnectedEvent        += HandlePeerConnected;
-        _listener.PeerDisconnectedEvent     += HandlePeerDisconnected;
-        _listener.NetworkErrorEvent         += HandleNetworkError;
-        _listener.NetworkReceiveEvent       += HandleNetworkReceive;
-        _listener.ConnectionRequestEvent    += HandleNetworkConnectionRequested;
+        _listener.PeerConnectedEvent += HandlePeerConnected;
+        _listener.PeerDisconnectedEvent += HandlePeerDisconnected;
+        _listener.NetworkErrorEvent += HandleNetworkError;
+        _listener.NetworkReceiveEvent += HandleNetworkReceive;
+        _listener.ConnectionRequestEvent += HandleNetworkConnectionRequested;
         _listener.NetworkLatencyUpdateEvent += HandleNetworkLatencyUpdate;
     }
 
@@ -143,11 +143,11 @@ public partial class NetworkManager
     {
         base._ExitTree();
 
-        _listener?.PeerConnectedEvent        -= HandlePeerConnected;
-        _listener?.PeerDisconnectedEvent     -= HandlePeerDisconnected;
-        _listener?.NetworkErrorEvent         -= HandleNetworkError;
-        _listener?.NetworkReceiveEvent       -= HandleNetworkReceive;
-        _listener?.ConnectionRequestEvent    -= HandleNetworkConnectionRequested;
+        _listener?.PeerConnectedEvent -= HandlePeerConnected;
+        _listener?.PeerDisconnectedEvent -= HandlePeerDisconnected;
+        _listener?.NetworkErrorEvent -= HandleNetworkError;
+        _listener?.NetworkReceiveEvent -= HandleNetworkReceive;
+        _listener?.ConnectionRequestEvent -= HandleNetworkConnectionRequested;
         _listener?.NetworkLatencyUpdateEvent -= HandleNetworkLatencyUpdate;
     }
 
@@ -157,12 +157,12 @@ public partial class NetworkManager
         _netManager?.Stop();
         _kablePeers.Clear();
         _lastReceivedNetworkState = null;
-        _hasSyncedClock           = false;
-        _cachedNetworkState       = null;
-        _networkTick              = 0;
-        _netTickRolloverCounter   = 0;
-        IsServer                  = false;
-        MyKableConnection         = KableConnection.Empty;
+        _hasSyncedClock = false;
+        _cachedNetworkState = null;
+        _networkTick = 0;
+        _netTickRolloverCounter = 0;
+        IsServer = false;
+        MyKableConnection = KableConnection.Empty;
         KableConnection.Server.SetNetPeer(null);
     }
 
@@ -186,7 +186,7 @@ public partial class NetworkManager
     private NetworkState GetCurrentState()
     {
         _networkStateReusable.Reset();
-        _networkStateReusable.NetworkTick         = _networkTick;
+        _networkStateReusable.NetworkTick = _networkTick;
         _networkStateReusable.FinishedInitialSync = true;
 
         foreach (IGameObject gameObject in Core.World.GameObjects)
@@ -252,7 +252,7 @@ public partial class NetworkManager
         if (needsReconciliation)
             ProcessNetReconciliation(state);
 
-        _lastReceivedNetworkState   = state;
+        _lastReceivedNetworkState = state;
         _lastStateReceivedTimestamp = Stopwatch.GetTimestamp();
     }
 
@@ -264,7 +264,7 @@ public partial class NetworkManager
     private void ProcessNetReconciliation(NetworkState state)
     {
         ReconciliationCount++;
-        uint referenceTick  = state.NetworkTick;
+        uint referenceTick = state.NetworkTick;
         // States are captured at the end of their tick, so the reference tick itself is already simulated
         uint processingTick = referenceTick + 1;
 
@@ -292,7 +292,7 @@ public partial class NetworkManager
             if (!IsInstanceValid(actor) || !actor.IsInsideTree())
                 continue;
 
-            Vector3    positionOffset = oldTransform.Origin - actor.GlobalPosition;
+            Vector3 positionOffset = oldTransform.Origin - actor.GlobalPosition;
             Quaternion rotationOffset = Quaternion.Identity;
             if (actor.RigidBody is not null)
                 rotationOffset = oldTransform.Basis.GetRotationQuaternion() * actor.GlobalTransform.Basis.GetRotationQuaternion().Inverse();
@@ -380,7 +380,7 @@ public partial class NetworkManager
             peer.SetKableConnection(connection);
         }
 
-        _netPlayerJoinedEventReusable.JoinedNetTick   = _networkTick;
+        _netPlayerJoinedEventReusable.JoinedNetTick = _networkTick;
         _netPlayerJoinedEventReusable.KableConnection = connection;
 
         Core.EventBus.Publish(_netPlayerJoinedEventReusable);
@@ -397,10 +397,10 @@ public partial class NetworkManager
 
         CalculateNetTimeScaler();
 
-        long   now    = Stopwatch.GetTimestamp();
+        long now = Stopwatch.GetTimestamp();
         double addVal = Stopwatch.GetElapsedTime(_lastFrameSystemTimestamp, now).TotalSeconds * _networkTimeScaler;
-        _tickTimeAccumulator      += addVal;
-        _lastFrameSystemTimestamp =  now;
+        _tickTimeAccumulator += addVal;
+        _lastFrameSystemTimestamp = now;
 
         _netTicksThisFrameCounter = 0;
         while (_tickTimeAccumulator >= TickDeltaTime && _netTicksThisFrameCounter < MaxNetTicksPerFrame)
@@ -461,10 +461,10 @@ public partial class NetworkManager
 
         uint estimatedServerTick = EstimateServerTick(_lastReceivedNetworkState.Value.NetworkTick);
         // Signed, a client behind the server would otherwise wrap around to a huge offset
-        long currentOffset       = (long)_networkTick - estimatedServerTick;
+        long currentOffset = (long)_networkTick - estimatedServerTick;
 
         int desiredOffset = GetDesiredTickLead();
-        int offsetError   = (int)Math.Clamp(currentOffset - desiredOffset, int.MinValue, int.MaxValue);
+        int offsetError = (int)Math.Clamp(currentOffset - desiredOffset, int.MinValue, int.MaxValue);
 
         double adjustment = Math.Clamp(offsetError * 0.01d, -MaxSlewAdjust, MaxSlewAdjust);
         _networkTimeScaler = 1.0d - adjustment;
@@ -478,10 +478,10 @@ public partial class NetworkManager
                 Log.LogWarning("Clock desync of {OffsetError} ticks detected. Hard resetting clock", offsetError);
             }
 
-            _hasSyncedClock         = true;
-            _networkTimeScaler      = 1d;
+            _hasSyncedClock = true;
+            _networkTimeScaler = 1d;
             _netTickRolloverCounter = _lastReceivedNetworkState.Value.TickRolloverCounter;
-            _networkTick            = estimatedServerTick + (uint)desiredOffset;
+            _networkTick = estimatedServerTick + (uint)desiredOffset;
         }
     }
 
@@ -499,7 +499,7 @@ public partial class NetworkManager
     private int GetDesiredTickLead()
     {
         // LiteNetLib reports latency as half the round trip time, in ms
-        int latencyMs      = _kablePeers.Values.FirstOrDefault()?.LastLatency ?? 0;
+        int latencyMs = _kablePeers.Values.FirstOrDefault()?.LastLatency ?? 0;
         int roundTripTicks = (int)Math.Ceiling(((latencyMs * 2) / 1000d) * NetworkTicksPerSecond);
         return DesiredTicksBuffer + roundTripTicks;
     }
@@ -538,7 +538,7 @@ public partial class NetworkManager
 
         Core.Resources.LoadingScreenHandle.Visible = false;
 
-        _netPlayerJoinedEventReusable.JoinedNetTick   = CurrentTick;
+        _netPlayerJoinedEventReusable.JoinedNetTick = CurrentTick;
         _netPlayerJoinedEventReusable.KableConnection = MyKableConnection;
         Core.EventBus.Publish(_netPlayerJoinedEventReusable);
     }

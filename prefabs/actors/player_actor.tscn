@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://dhx6ksdxxa2wq" path="res://prefabs/components/health_component.tscn" id="4_8p65t"]
 [ext_resource type="PackedScene" uid="uid://catgag7lclgfk" path="res://prefabs/components/hunger_component.tscn" id="5_cffju"]
 [ext_resource type="PackedScene" uid="uid://4xvsmicmutqb" path="res://prefabs/components/stamina_component.tscn" id="6_5a00v"]
+[ext_resource type="PackedScene" uid="uid://dnjn7b40du26t" path="res://prefabs/components/respawner_component.tscn" id="7_77tbm"]
 [ext_resource type="PackedScene" uid="uid://k6455iyxwlsw" path="res://prefabs/components/interpolated_anchor_component.tscn" id="7_m7lvk"]
 [ext_resource type="Material" uid="uid://cughs0qu82vat" path="res://assets/materials/dev/prototyping/grid/black_grid_mat.tres" id="8_4wfon"]
 [ext_resource type="Script" uid="uid://do0nwql7w1qb7" path="res://code/dotnet/Util/Dev/ColorModelByKableState.cs" id="9_2b4vg"]
@@ -24,12 +25,12 @@ albedo_color = Color(0.5463056, 4.115179e-05, 0.44432217, 1)
 material = SubResource("StandardMaterial3D_d27x7")
 size = Vector3(0.75, 0.5, 0.25)
 
-[node name="PlayerActor" type="Node3D" unique_id=576761298 node_paths=PackedStringArray("ComponentContainer", "BuffsContainer", "FpvCamera", "_meshesToHideInFPV", "_meshRootToHideWhileDead", "PhysicsBody")]
+[node name="PlayerActor" type="Node3D" unique_id=576761298 node_paths=PackedStringArray("ComponentContainer", "BuffsContainer", "FpvCamera", "_meshesToHideInFpv", "_meshRootToHideWhileDead", "PhysicsBody")]
 script = ExtResource("1_obxb2")
 ComponentContainer = NodePath("Components")
 BuffsContainer = NodePath("BuffsContainer")
 FpvCamera = NodePath("CharacterBody3D/FPVCameraContainer/FPVCamera")
-_meshesToHideInFPV = [NodePath("CharacterBody3D/ModelRoot/BodyRoot/MeshInstance3D/MeshInstance3D2")]
+_meshesToHideInFpv = [NodePath("CharacterBody3D/ModelRoot/BodyRoot/MeshInstance3D/MeshInstance3D2")]
 _meshRootToHideWhileDead = NodePath("CharacterBody3D/ModelRoot")
 PhysicsBody = NodePath("CharacterBody3D")
 
@@ -46,9 +47,14 @@ _fpvCameraAnchor = NodePath("../../CharacterBody3D/FPVCameraContainer/FPVCameraA
 
 [node name="StaminaComponent" parent="Components" unique_id=657025448 instance=ExtResource("6_5a00v")]
 
+[node name="RespawnerComponent" parent="Components" unique_id=1436870678 instance=ExtResource("7_77tbm")]
+_respawnTimeSeconds = 3.0
+
 [node name="BuffsContainer" type="Node3D" parent="." unique_id=2130078982]
 
 [node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=1538598163]
+collision_layer = 27
+collision_mask = 26
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D" unique_id=273222690]
 shape = SubResource("CylinderShape3D_tuel4")

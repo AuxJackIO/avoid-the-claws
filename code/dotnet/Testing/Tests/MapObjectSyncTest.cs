@@ -27,7 +27,7 @@ public class MapObjectSyncTest : NetworkTest
         await ctx.WaitTicks(3);
 
         List<IActor>? mapActors = Core.World.MapObjects.Values.OfType<IActor>().ToList();
-        TestContext.AssertEqual(1, mapActors.Count,                                            "map-placed actors");
+        TestContext.AssertEqual(1, mapActors.Count, "map-placed actors");
         TestContext.AssertEqual(1, Core.World.MapObjects.Values.OfType<IController>().Count(), "map-placed controllers");
         IActor mapActor = mapActors[0];
 

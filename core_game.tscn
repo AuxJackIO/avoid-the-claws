@@ -3,11 +3,7 @@
 [ext_resource type="Script" uid="uid://cvwlwl8rs2dp5" path="res://code/dotnet/CoreGame.cs" id="1_nvje2"]
 [ext_resource type="Script" uid="uid://ce1ageue6bcoc" path="res://code/dotnet/World/GameWorld.cs" id="2_ya581"]
 [ext_resource type="Script" uid="uid://i7bt4vfpsm24" path="res://code/dotnet/Resources/GameResources.cs" id="3_rbuer"]
-[ext_resource type="Script" uid="uid://c1efde0qafwj2" path="res://code/dotnet/Resources/ActorPrefabs.cs" id="4_1gj63"]
-[ext_resource type="Script" uid="uid://po2u80j3mltg" path="res://code/dotnet/Resources/BuffPrefabs.cs" id="5_1ah55"]
 [ext_resource type="PackedScene" uid="uid://4a733h1p0xam" path="res://prefabs/actors/player_actor.tscn" id="5_ya581"]
-[ext_resource type="PackedScene" uid="uid://yfhwwvawvidv" path="res://prefabs/buffs/speed_buff.tscn" id="6_7julw"]
-[ext_resource type="Script" uid="uid://dq7yw3i5sscb3" path="res://code/dotnet/Resources/ControllerPrefabs.cs" id="7_1hf7v"]
 [ext_resource type="PackedScene" uid="uid://do40jpwxcjvix" path="res://prefabs/controllers/blank_controller.tscn" id="8_ai2h4"]
 [ext_resource type="PackedScene" uid="uid://cl2nyy5c0awu8" path="res://prefabs/controllers/player_controller.tscn" id="9_mdn2w"]
 [ext_resource type="Script" uid="uid://dktse63jsjwab" path="res://code/dotnet/Resources/LevelPrefabs.cs" id="10_wh0fn"]
@@ -52,26 +48,10 @@ projection = 1
 current = true
 size = 100.0
 
-[node name="GameResources" type="Node" parent="." unique_id=378477253 node_paths=PackedStringArray("LoadingScreenHandle", "ActorPrefabs", "BuffPrefabs", "ControllerPrefabs", "LevelPrefabs")]
+[node name="GameResources" type="Node" parent="." unique_id=378477253 node_paths=PackedStringArray("LoadingScreenHandle", "LevelPrefabs")]
 script = ExtResource("3_rbuer")
 LoadingScreenHandle = NodePath("GameScreenLayers/SystemsLayer/loading_screen")
-ActorPrefabs = NodePath("ActorPrefabs")
-BuffPrefabs = NodePath("BuffPrefabs")
-ControllerPrefabs = NodePath("ControllerPrefabs")
 LevelPrefabs = NodePath("MapPrefabs")
-
-[node name="ActorPrefabs" type="Node" parent="GameResources" unique_id=1337292915]
-script = ExtResource("4_1gj63")
-PlayerActorPrefab = ExtResource("5_ya581")
-
-[node name="BuffPrefabs" type="Node" parent="GameResources" unique_id=902073005]
-script = ExtResource("5_1ah55")
-SpeedBuffPrefab = ExtResource("6_7julw")
-
-[node name="ControllerPrefabs" type="Node" parent="GameResources" unique_id=2058181225]
-script = ExtResource("7_1hf7v")
-DummyControllerPrefab = ExtResource("8_ai2h4")
-PlayerControllerPrefab = ExtResource("9_mdn2w")
 
 [node name="MapPrefabs" type="Node" parent="GameResources" unique_id=1146602414]
 script = ExtResource("10_wh0fn")
@@ -140,6 +120,9 @@ LoadingScreenHandle = NodePath("../GameScreenLayers/SystemsLayer/loading_screen"
 
 [node name="PlayerJoinedNetGlue" type="Node" parent="Glue" unique_id=205000796]
 script = ExtResource("20_u5kng")
+_playerActorPrefab = ExtResource("5_ya581")
+_playerControllerPrefab = ExtResource("9_mdn2w")
+_blankControllerPrefab = ExtResource("8_ai2h4")
 
 [node name="Managers" type="Node" parent="." unique_id=2096449239]
 

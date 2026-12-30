@@ -3,33 +3,49 @@
 using System;
 using System.Text;
 using AvoidClaws.Data.State;
+using AvoidClaws.Events;
 using AvoidClaws.Glue.Managers;
 using AvoidClaws.Networking.Data;
+using AvoidClaws.Resources;
 using AvoidClaws.Services;
+using AvoidClaws.World;
 using Godot;
 
 #endregion
 
 namespace AvoidClaws.Glue;
 
-/// <summary> Shared base for all Game Object <see cref="IGameObject"/> nodes. Handles network identity, lifecycle & state history. </summary>
+/// <summary> Shared base for all Game Object <see cref="IGameObject" /> nodes. Handles network identity, lifecycle & state history. </summary>
 public abstract partial class GameObjectNode
     : Node3D,
       IGameObject
 {
     [Inject]
-    public CoreGame Core { get; } = null!;
+    protected CoreGame Core { get; } = null!;
 
-    public KableId         KableId               { get; private set; }
-    public KableConnection AuthorityConnection   { get; private set; } = KableConnection.Empty;
-    public uint            SpawnedOnTick         { get; private set; }
-    public bool            IsRuntimeSpawned      { get; set; } = false;
-    public bool            CoreProcessingEnabled { get; private set; }
+    [Inject]
+    protected GameWorld CoreWorld { get; } = null!;
 
-    public    float TickDeltaTimeF => NetworkManager.TickDeltaTimeF;
-    public    bool  Destroyed      => IsQueuedForDeletion();
-    protected bool  IsClient       => Core.Network.IsClient;
-    protected bool  IsServer       => Core.Network.IsServer;
+    [Inject]
+    protected GameResources CoreResources { get; } = null!;
+
+    [Inject]
+    protected NetworkManager CoreNetwork { get; } = null!;
+
+    [Inject]
+    protected EventBus EventBus { get; } = null!;
+
+
+    public KableId KableId { get; private set; }
+    public KableConnection AuthorityConnection { get; private set; } = KableConnection.Empty;
+    public uint SpawnedOnTick { get; private set; }
+    public bool IsRuntimeSpawned { get; set; } = false;
+    public bool CoreProcessingEnabled { get; private set; }
+
+    public float TickDeltaTimeF => NetworkManager.TickDeltaTimeF;
+    public bool Destroyed => IsQueuedForDeletion();
+    protected bool IsClient => Core.Network.IsClient;
+    protected bool IsServer => Core.Network.IsServer;
 
     private readonly ObjectState    _stateCache   = new ObjectState();
     private readonly ObjectState?[] _stateHistory = new ObjectState?[NetworkManager.MaxTickSequence];
@@ -110,9 +126,9 @@ public abstract partial class GameObjectNode
     private void WriteCurrentStateInto(ObjectState target, uint currentTick)
     {
         target.ResetCustoms();
-        target.ObjectId            = KableId;
+        target.ObjectId = KableId;
         target.AuthorityConnection = AuthorityConnection;
-        target.NetworkTick         = currentTick;
+        target.NetworkTick = currentTick;
 
         WriteCurrentStateIntoCustom(target);
     }
@@ -133,11 +149,11 @@ public abstract partial class GameObjectNode
 
 #region OVERRIDABLE EMPTY METHODS
 
-    public virtual    void HandleNetTick(uint                           tick)          { }
-    public virtual    void Teardown(uint                                tick)          { }
-    protected virtual void WriteCurrentStateIntoCustom(in ObjectState   stateBuffer)   { }
-    protected virtual void SetCurrentStateCustom(in       ObjectState   objectState)   { }
-    protected virtual void GetDebugStringCustom(ref       StringBuilder stringBuilder) { }
+    public virtual void HandleNetTick(uint tick) { }
+    public virtual void Teardown(uint tick) { }
+    protected virtual void WriteCurrentStateIntoCustom(in ObjectState stateBuffer) { }
+    protected virtual void SetCurrentStateCustom(in ObjectState objectState) { }
+    protected virtual void GetDebugStringCustom(ref StringBuilder stringBuilder) { }
 
 #endregion
 }

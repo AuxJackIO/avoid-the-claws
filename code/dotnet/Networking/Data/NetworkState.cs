@@ -10,7 +10,7 @@ namespace AvoidClaws.Networking.Data;
 
 public struct NetworkState : INetSerializable
 {
-    public uint NetworkTick         { get; set; }
+    public uint NetworkTick { get; set; }
     public byte TickRolloverCounter { get; set; }
 
     public bool FinishedInitialSync { get; set; }
@@ -38,10 +38,10 @@ public struct NetworkState : INetSerializable
     {
         Reset();
 
-        NetworkTick         = reader.GetUInt();
+        NetworkTick = reader.GetUInt();
         FinishedInitialSync = reader.GetBool();
 
-        ObjectStates            ??= new List<ObjectState>();
+        ObjectStates ??= new List<ObjectState>();
         _deserializedStatesPool ??= new List<ObjectState>();
 
         ushort count = reader.GetUShort();

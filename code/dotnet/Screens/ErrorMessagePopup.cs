@@ -44,12 +44,12 @@ public partial class ErrorMessagePopup : Control
         if (string.IsNullOrEmpty(errorMessage) || Mathf.IsZeroApprox(messageTimeout))
         {
             ErrorMessageLabel?.Text = string.Empty;
-            Visible                 = false;
+            Visible = false;
         }
         else
         {
             ErrorMessageLabel?.Text = errorMessage;
-            Visible                 = true;
+            Visible = true;
         }
     }
 

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bopsxmumg8fw0"]
+
+[ext_resource type="Script" uid="uid://c3rq1l2r8svty" path="res://code/dotnet/Components/Content/DeathboxComponent.cs" id="1_snb3y"]
+
+[node name="DeathboxComponent" type="Node3D" unique_id=873487470]
+script = ExtResource("1_snb3y")

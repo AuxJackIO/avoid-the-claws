@@ -22,15 +22,15 @@ public partial class StaminaComponent : BaseComponent
 
     private ActorStat? _stamina;
 
-    public float CurrentStamina        => _stamina?.Current ?? 0f;
-    public float MaxStamina            => _stamina?.Max     ?? _maxStamina;
+    public float CurrentStamina => _stamina?.Current ?? 0f;
+    public float MaxStamina => _stamina?.Max ?? _maxStamina;
     public float CurrentStaminaPercent => _stamina?.Percent ?? 0f;
 
     public override void RegisterAttributes(ActorAttributeSet attributes)
     {
         base.RegisterAttributes(attributes);
 
-        attributes.Register(this, CoreAttributes.MaxStamina,   _maxStamina, 0f);
+        attributes.Register(this, CoreAttributes.MaxStamina, _maxStamina, 0f);
         attributes.Register(this, CoreAttributes.StaminaRegen, _regenPerSecond);
     }
 

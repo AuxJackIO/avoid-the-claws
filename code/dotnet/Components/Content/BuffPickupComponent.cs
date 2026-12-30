@@ -16,19 +16,19 @@ public partial class BuffPickupComponent : BaseComponent
 
     private void OnBodyEntered(Node3D body)
     {
+        if (BuffToApply is null)
+            return;
+        
         if (ParentGameActor is null)
             return;
-
-        if (body is not PhysicsBody3D)
+        if (body is not PhysicsBody3D physicsBody)
             return;
 
-        GameActor targetGameActor = body.GetParentOrNull<GameActor>();
+        GameActor targetGameActor = Core.World.ActorManager.GetActorByPhysicsBody(physicsBody);
         if (targetGameActor is null)
             return;
 
-        Buff? spawned = Core.World.SpawnPrefab<Buff?>(BuffToApply);
-        if (spawned is null)
-            throw new InvalidPrefabException();
+        Buff spawned = Core.World.SpawnPrefab<Buff>(BuffToApply);
 
         targetGameActor.ApplyBuff(spawned);
 

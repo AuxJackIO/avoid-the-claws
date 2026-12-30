@@ -14,8 +14,8 @@ public sealed class AttributeModifier
 {
     private float _value;
 
-    public ActorAttribute    Attribute { get; }
-    public IAttributeSource  Source    { get; }
+    public ActorAttribute Attribute { get; }
+    public IAttributeSource Source { get; }
     public ModifierOperation Operation { get; }
 
     public float Value
@@ -31,8 +31,8 @@ public sealed class AttributeModifier
     internal AttributeModifier(ActorAttribute attribute, IAttributeSource source, ModifierOperation operation, float value)
     {
         Attribute = attribute;
-        _value    = value;
-        Source    = source;
+        _value = value;
+        Source = source;
         Operation = operation;
     }
 }

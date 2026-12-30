@@ -36,7 +36,7 @@ public static class GodotScriptPathCache
             {
                 if (type.GetCustomAttributes(ScriptPathAttribute, false).FirstOrDefault() is ScriptPathAttribute scriptPath)
                 {
-                    TypeToPath[type]            = scriptPath.Path;
+                    TypeToPath[type] = scriptPath.Path;
                     PathToType[scriptPath.Path] = type;
                 }
             }

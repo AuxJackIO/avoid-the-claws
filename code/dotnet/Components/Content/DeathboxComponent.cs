@@ -1,7 +1,9 @@
 #region
 
-using AvoidClaws.Data.State;
+using AvoidClaws.Actors;
+using AvoidClaws.Services;
 using Godot;
+using Microsoft.Extensions.Logging;
 
 #endregion
 
@@ -9,16 +11,27 @@ namespace AvoidClaws.Components.Content;
 
 public partial class DeathboxComponent : BaseComponent
 {
-    public void HandleObjectTouched(Node3D collisionObject)
-    {
-        if (collisionObject is RigidBody3D rigidBody)
-        {
-            rigidBody.GlobalPosition = new Vector3(0f, 10f, 0f);
-            rigidBody.SetLinearVelocity(Vector3.Zero);
-            rigidBody.SetAngularVelocity(Vector3.Zero);
-        }
-    }
+    [Inject]
+    private ILogger Log { get; set; }
 
-    protected override void WriteCurrentStateIntoCustom(in ObjectState stateBuffer) { }
-    protected override void SetCurrentStateCustom(in       ObjectState state)       { }
+    private void OnBodyEntered(Node3D body)
+    {
+        if (body is not PhysicsBody3D physicsBody)
+            return;
+
+        GameActor? targetGameActor = Core.World.ActorManager.GetActorByPhysicsBody(physicsBody);
+        if (targetGameActor is null)
+            return;
+
+        HealthComponent? healthComponent = targetGameActor.GetComponent<HealthComponent>();
+        RespawnerComponent? respawnerComponent = targetGameActor.GetComponent<RespawnerComponent>();
+        if (healthComponent is not null && respawnerComponent is not null)
+        {
+            // If killed, it'll respawn, so do that
+            targetGameActor.Kill();
+            return;
+        }
+
+        targetGameActor.TeleportTo(CoreWorld.FindRandomSpawnPosition());
+    }
 }

@@ -39,8 +39,9 @@ public partial class PlayerController : BlankController
             if (livingAttachedActor.FpvCamera is null)
                 continue;
 
-            if (livingAttachedActor.FpvCamera.Current != livingAttachedActor.IsLogicAuthority())
-                livingAttachedActor.SetClientFocused(livingAttachedActor.IsLogicAuthority());
+            bool shouldCameraBeFocused = livingAttachedActor.IsLogicAuthority() && !livingAttachedActor.IsDead;
+            if (livingAttachedActor.FpvCamera.Current != shouldCameraBeFocused)
+                livingAttachedActor.SetClientFocused(shouldCameraBeFocused);
         }
 
         Inputs.Clear();

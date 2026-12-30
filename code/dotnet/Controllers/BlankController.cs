@@ -20,9 +20,9 @@ public partial class BlankController
     : GameObjectNode,
       IController
 {
-    private readonly List<IActor>          _attachedActors = new List<IActor>();
-    public           IReadOnlyList<IActor> AttachedActors => _attachedActors.AsReadOnly();
-    private readonly List<uint>            _reusableUIntList = new List<uint>();
+    private readonly List<IActor> _attachedActors = new List<IActor>();
+    public IReadOnlyList<IActor> AttachedActors => _attachedActors.AsReadOnly();
+    private readonly List<uint> _reusableUIntList = new List<uint>();
 
     private   byte             _attackInputsPacked;
     private   byte             _actionInputsPacked;
@@ -33,9 +33,9 @@ public partial class BlankController
     /// </summary>
     private readonly ControllerInputs[] _inputsByTick = new ControllerInputs[NetworkManager.MaxTickSequence];
 
-    private  uint _latestAppliedRemoteInputTick;
+    private uint _latestAppliedRemoteInputTick;
     internal uint LatestRemoteInputTick => _latestAppliedRemoteInputTick;
-    public   bool ReconciliationMode    { get; private set; }
+    public bool ReconciliationMode { get; private set; }
 
     protected readonly ControllerInputsPacket ControllerInputsPacketReusable = new ControllerInputsPacket();
 
@@ -87,7 +87,7 @@ public partial class BlankController
             _reusableUIntList.Add(state.ReadUInt());
         }
 
-        HashCode stateHash   = new HashCode();
+        HashCode stateHash = new HashCode();
         HashCode currentHash = new HashCode();
 
         foreach (uint stateActorId in _reusableUIntList)
@@ -130,8 +130,8 @@ public partial class BlankController
 
     public void ResetInputs()
     {
-        Inputs.MoveInput          = Vector2.Zero;
-        Inputs.LookInput          = Vector2.Zero;
+        Inputs.MoveInput = Vector2.Zero;
+        Inputs.LookInput = Vector2.Zero;
         Inputs.AttackInputsPacked = 0;
         Inputs.ActionInputsPacked = 0;
     }
@@ -146,7 +146,7 @@ public partial class BlankController
         if (IsLogicAuthority())
         {
             // Our own inputs: remember them for replaying during reconciliation
-            Inputs.NetworkTick                                   = tick;
+            Inputs.NetworkTick = tick;
             _inputsByTick[tick % NetworkManager.MaxTickSequence] = Inputs;
 
             ControllerInputsPacketReusable.Inputs = Inputs;
@@ -157,7 +157,7 @@ public partial class BlankController
             if (TryGetInputsForTick(tick, out ControllerInputs remoteInputs))
             {
                 // Remote client's inputs for exactly this tick. Missing ones repeat the last known inputs.
-                Inputs                        = remoteInputs;
+                Inputs = remoteInputs;
                 _latestAppliedRemoteInputTick = tick;
             }
 
@@ -195,7 +195,7 @@ public partial class BlankController
         // Arrived too late for its tick: still the newest inputs we know of, so use them from now on
         if (inputs.NetworkTick <= Core.Network.CurrentTick)
         {
-            Inputs                        = inputs;
+            Inputs = inputs;
             _latestAppliedRemoteInputTick = inputs.NetworkTick;
         }
     }
@@ -235,7 +235,7 @@ public partial class BlankController
 #region EMPTY VIRTUAL METHODS
 
     protected virtual void KableSetupCustom(KableId kableId) { }
-    protected virtual void HandleNetTickCustom(uint tick)    { }
+    protected virtual void HandleNetTickCustom(uint tick) { }
 
 #endregion
 }

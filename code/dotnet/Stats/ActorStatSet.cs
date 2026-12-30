@@ -43,11 +43,11 @@ public sealed class ActorStatSet
     /// <summary> Provides the stat. If several sources register the same id, the earliest one still attached defines its bounds. </summary>
     public ActorStat Register
     (
-        IStatSource       source,
-        StatId            id,
-        float             initialValue,
-        StatBound         min,
-        StatBound         max,
+        IStatSource source,
+        StatId id,
+        float initialValue,
+        StatBound min,
+        StatBound max,
         StatMaxChangeMode maxChangeMode = StatMaxChangeMode.Clamp
     )
     {
@@ -138,7 +138,7 @@ public sealed class ActorStatSet
     /// <summary> Reads what <see cref="WriteState" /> wrote. Values are skipped if the stat count differs, so the stream stays aligned. </summary>
     internal void ReadState(ObjectState state)
     {
-        uint            count   = state.ReadUInt();
+        uint count = state.ReadUInt();
         List<ActorStat> ordered = Ordered;
 
         if (count != ordered.Count)

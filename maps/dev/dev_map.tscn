@@ -3,7 +3,12 @@
 [ext_resource type="Material" uid="uid://cughs0qu82vat" path="res://assets/materials/dev/prototyping/grid/black_grid_mat.tres" id="2_3hcc3"]
 [ext_resource type="PackedScene" uid="uid://b265vdanl31ap" path="res://prefabs/actors/dev/tests/simple_ball.tscn" id="3_3hcc3"]
 [ext_resource type="Material" uid="uid://7k3ecspf31g0" path="res://assets/materials/dev/prototyping/grid/yellow_grid_mat.tres" id="3_mtlx8"]
-[ext_resource type="PackedScene" uid="uid://emmkcxquckb3" path="res://prefabs/objects/mapping/world_pickup_mapobj.tscn" id="4_mtlx8"]
+[ext_resource type="PackedScene" uid="uid://emmkcxquckb3" path="res://prefabs/objects/mapping/world_buff_pickup_mapobj.tscn" id="4_mtlx8"]
+[ext_resource type="Material" uid="uid://dt1sb45abl8x3" path="res://assets/materials/dev/prototyping/grid/red_grid_mat.tres" id="4_omlgy"]
+[ext_resource type="Material" uid="uid://c2r5uvvchyf15" path="res://assets/materials/dev/prototyping/grid/blue_grid_mat.tres" id="5_8r7k8"]
+[ext_resource type="PackedScene" uid="uid://0tlng8c2hb7k" path="res://prefabs/objects/mapping/launchpad_mapobj.tscn" id="5_l7v2h"]
+[ext_resource type="Script" uid="uid://4fiomeeb1f1r" path="res://code/dotnet/Actors/GameActor.cs" id="7_8r7k8"]
+[ext_resource type="PackedScene" uid="uid://bopsxmumg8fw0" path="res://prefabs/components/deathbox_component.tscn" id="8_hupuo"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_mtlx8"]
 ground_bottom_color = Color(0, 0, 0, 1)
@@ -15,7 +20,35 @@ sky_material = SubResource("ProceduralSkyMaterial_mtlx8")
 background_mode = 2
 sky = SubResource("Sky_3hcc3")
 
-[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_pqav6"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mtlx8"]
+albedo_color = Color(0.24705882, 0.6, 0, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_mtlx8"]
+material = SubResource("StandardMaterial3D_mtlx8")
+
+[sub_resource type="BoxMesh" id="BoxMesh_pd30x"]
+material = ExtResource("4_omlgy")
+size = Vector3(2.5, 0.2, 2.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lkilr"]
+material = ExtResource("5_8r7k8")
+size = Vector3(1.75, 0.05, 1.75)
+
+[sub_resource type="BoxMesh" id="BoxMesh_linc5"]
+material = ExtResource("2_3hcc3")
+size = Vector3(1, 0.2, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_coy5j"]
+material = ExtResource("2_3hcc3")
+size = Vector3(0.5, 0.2, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_omlgy"]
+size = Vector3(5, 0.416, 15)
+
+[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_8r7k8"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8r7k8"]
+size = Vector3(300, 1, 300)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_dolmw"]
 material = ExtResource("2_3hcc3")
@@ -33,68 +66,163 @@ size = Vector3(20, 8, 8)
 [sub_resource type="BoxShape3D" id="BoxShape3D_pqav6"]
 size = Vector3(20, 8, 8)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l7v2h"]
-albedo_color = Color(0.24705882, 0.6, 0, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_mtlx8"]
-material = SubResource("StandardMaterial3D_l7v2h")
-
 [node name="DevMap" type="Node3D" unique_id=1724382040]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=503927254]
 environment = SubResource("Environment_fov0a")
 
 [node name="Simple Physics Ball" parent="." unique_id=1794567988 instance=ExtResource("3_3hcc3")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3515592, 0)
-
-[node name="Floor" type="StaticBody3D" parent="." unique_id=1274940754]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=287772770]
-shape = SubResource("WorldBoundaryShape3D_pqav6")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=1651234809]
-mesh = SubResource("PlaneMesh_dolmw")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.271362, 0.8316927, -10.452649)
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=811057047]
-transform = Transform3D(-0.38471144, 0.8768103, -0.2884456, -0.00817916, 0.30924574, 0.950947, 0.9230007, 0.36819944, -0.11179881, 0, -16.790203, 0)
+transform = Transform3D(-0.38471144, 0.8768103, -0.28844556, -0.00817916, 0.30924574, 0.950947, 0.9230007, 0.36819944, -0.11179879, 0, -16.790203, 0)
 
-[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=1941127019]
-transform = Transform3D(0.9800625, 0.19868933, 0, -0.18841358, 0.9293759, -0.31742814, -0.06306958, 0.3110994, 0.9482823, 0, 3.2674217, 20.655369)
-metadata/_edit_group_ = true
+[node name="MapObjects" type="Node3D" parent="." unique_id=1064282252]
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="StaticBody3D" unique_id=1445223653]
-transform = Transform3D(1, 0, 0, 0, 1.0000001, 0, 0, 0, 1.0000001, 0, 0, 0)
-mesh = SubResource("BoxMesh_pqav6")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D" unique_id=1588545374]
-shape = SubResource("BoxShape3D_rusgg")
-
-[node name="StaticBody3D2" type="StaticBody3D" parent="." unique_id=965228032]
-transform = Transform3D(0.20142391, -0.36509365, -0.90891963, 0.41417325, 0.8726479, -0.25873995, 0.8876312, -0.32433367, 0.32698417, -8.771136, 3.2674217, -25.710503)
-metadata/_edit_group_ = true
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="StaticBody3D2" unique_id=1417142872]
-transform = Transform3D(1.0000001, 0, 0, 0, 1.0000005, 0, 0, 0, 1.0000006, 0, 0, 0)
-mesh = SubResource("BoxMesh_pqav6")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D2" unique_id=1865938006]
-shape = SubResource("BoxShape3D_pqav6")
-
-[node name="StaticBody3D3" type="StaticBody3D" parent="." unique_id=1923645781]
-transform = Transform3D(-0.6619619, 0.5052984, -0.55360633, -0.266542, -0.84901243, -0.45621595, -0.7005438, -0.15443839, 0.6966973, 94.082855, 6.2674217, -9.522549)
-metadata/_edit_group_ = true
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="StaticBody3D3" unique_id=59337115]
-mesh = SubResource("BoxMesh_pqav6")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D3" unique_id=529508353]
-shape = SubResource("BoxShape3D_rusgg")
-
-[node name="WorldPickup" parent="." unique_id=568450015 node_paths=PackedStringArray("_meshRootToHideWhileDead") instance=ExtResource("4_mtlx8")]
+[node name="WorldBuffPickup_Speed" parent="MapObjects" unique_id=568450015 node_paths=PackedStringArray("_meshRootToHideWhileDead") instance=ExtResource("4_mtlx8")]
 transform = Transform3D(0.9541303, 0, 0.29939166, 0, 1, 0, -0.29939166, 0, 0.9541303, -24.53271, 1.144742, -8.915424)
 _meshRootToHideWhileDead = NodePath("Model")
 
-[node name="Model" type="Node3D" parent="WorldPickup" unique_id=1736105601]
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="WorldPickup/Model" unique_id=1681663676]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="MapObjects/WorldBuffPickup_Speed/Model" parent_id_path=PackedInt32Array(568450015, 470690447) index="0" unique_id=1681663676]
 mesh = SubResource("BoxMesh_mtlx8")
+
+[node name="WorldBuffPickup_Speed2" parent="MapObjects" unique_id=1025811635 node_paths=PackedStringArray("_meshRootToHideWhileDead") instance=ExtResource("4_mtlx8")]
+transform = Transform3D(0.9541303, 0, 0.29939166, 0, 1, 0, -0.29939166, 0, 0.9541303, -31.403028, 1.144742, -8.915424)
+_meshRootToHideWhileDead = NodePath("Model")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="MapObjects/WorldBuffPickup_Speed2/Model" parent_id_path=PackedInt32Array(1025811635, 470690447) index="0" unique_id=1721205247]
+mesh = SubResource("BoxMesh_mtlx8")
+
+[node name="WorldBuffPickup_Speed3" parent="MapObjects" unique_id=394621615 node_paths=PackedStringArray("_meshRootToHideWhileDead") instance=ExtResource("4_mtlx8")]
+transform = Transform3D(0.9541303, 0, 0.29939166, 0, 1, 0, -0.29939166, 0, 0.9541303, -24.53271, 1.144742, 0.42369175)
+_meshRootToHideWhileDead = NodePath("Model")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="MapObjects/WorldBuffPickup_Speed3/Model" parent_id_path=PackedInt32Array(394621615, 470690447) index="0" unique_id=285162626]
+mesh = SubResource("BoxMesh_mtlx8")
+
+[node name="Launchpad" parent="MapObjects" unique_id=1139780127 instance=ExtResource("5_l7v2h")]
+transform = Transform3D(-0.9773318, 0, 0.21171393, 0, 1, 0, -0.21171393, 0, -0.9773318, 91.43692, 0.25, 18.537804)
+
+[node name="Launchpad2" parent="MapObjects" unique_id=2058088197 instance=ExtResource("5_l7v2h")]
+transform = Transform3D(0.58582914, 0, 0.8104347, 0, 1, 0, -0.8104347, 0, 0.58582914, -23.538923, 0.25, 8.0121155)
+
+[node name="Launchpad4" parent="MapObjects" unique_id=129633586 instance=ExtResource("5_l7v2h")]
+transform = Transform3D(0.99307287, 0, 0.11750057, 0, 1, 0, -0.11750057, 0, 0.99307287, 15.406706, 0.25, -70.60564)
+
+[node name="Launchpad5" parent="MapObjects" unique_id=1327504270 instance=ExtResource("5_l7v2h")]
+transform = Transform3D(0.67999154, 0, -0.73322004, 0, 1, 0, 0.73322004, 0, 0.67999154, 32.39849, 0.25, -22.967064)
+
+[node name="Launchpad6" parent="MapObjects" unique_id=578430495 instance=ExtResource("5_l7v2h")]
+transform = Transform3D(-0.78633255, 0, 0.6178036, 0, 1, 0, -0.6178036, 0, -0.78633255, 38.44649, 0.24999619, 34.568604)
+
+[node name="Launchpad3" parent="MapObjects" unique_id=374001204 instance=ExtResource("5_l7v2h")]
+transform = Transform3D(-0.14948326, 0, -0.9887643, 0, 1, 0, 0.9887643, 0, -0.14948326, 7.94048, 0.25, -22.244766)
+
+[node name="HorizontalLaunchPad" parent="MapObjects" unique_id=1522898800 instance=ExtResource("5_l7v2h")]
+transform = Transform3D(-0.99788505, 0, -0.06500363, 0, 1, 0, 0.06500363, 0, -0.99788505, 23.905247, 0.25, -27.489782)
+
+[node name="PhysicsImpulseComponent" parent="MapObjects/HorizontalLaunchPad/Components" parent_id_path=PackedInt32Array(1522898800, 863111304) index="0" unique_id=585881045]
+_impulseDirection = Vector3(0, 0.2, 1)
+_impulseForce = 80.0
+
+[node name="Body" parent="MapObjects/HorizontalLaunchPad/Model" parent_id_path=PackedInt32Array(1522898800, 434634852) index="0" unique_id=251564479]
+visible = false
+
+[node name="Body2" type="MeshInstance3D" parent="MapObjects/HorizontalLaunchPad/Model" parent_id_path=PackedInt32Array(1522898800, 434634852) index="1" unique_id=1414537382]
+transform = Transform3D(2, 0, 0, 0, 1, 0, 0, 0, 6, 0, 0, 0)
+mesh = SubResource("BoxMesh_pd30x")
+
+[node name="MiniButton" type="MeshInstance3D" parent="MapObjects/HorizontalLaunchPad/Model/Body2" unique_id=2124596569]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12058017, 0)
+mesh = SubResource("BoxMesh_lkilr")
+
+[node name="ARROW" type="MeshInstance3D" parent="MapObjects/HorizontalLaunchPad/Model/Body2" unique_id=1490474891]
+transform = Transform3D(-0.0022142492, 0, -0.99999756, 0, 1, 0, 0.99999756, 0, -0.0022142492, -0.0036371052, 0.19071698, 0.78337514)
+mesh = SubResource("BoxMesh_linc5")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="MapObjects/HorizontalLaunchPad/Model/Body2/ARROW" unique_id=23227959]
+transform = Transform3D(0.7331111, 0, -0.680109, 0, 1, 0, 0.680109, 0, 0.7331111, 0.25679928, -0.015468717, -0.20254429)
+mesh = SubResource("BoxMesh_coy5j")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="MapObjects/HorizontalLaunchPad/Model/Body2/ARROW" unique_id=860401854]
+transform = Transform3D(0.7477806, 0, 0.66394585, 0, 1, 0, -0.66394585, 0, 0.7477806, 0.26841885, -0.015468717, 0.14463042)
+mesh = SubResource("BoxMesh_coy5j")
+
+[node name="CollisionShape3D" parent="MapObjects/HorizontalLaunchPad/Area3D" parent_id_path=PackedInt32Array(1522898800, 2078386883) index="0" unique_id=1074887702]
+shape = SubResource("BoxShape3D_omlgy")
+
+[node name="VoidKillBarrier" type="Node3D" parent="MapObjects" unique_id=2031571209 node_paths=PackedStringArray("ComponentContainer", "_meshesToHideInFpv")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10, 0)
+script = ExtResource("7_8r7k8")
+ComponentContainer = NodePath("Components")
+_meshesToHideInFpv = []
+
+[node name="Components" type="Node3D" parent="MapObjects/VoidKillBarrier" unique_id=271314746]
+
+[node name="DeathboxComponent" parent="MapObjects/VoidKillBarrier/Components" unique_id=873487470 instance=ExtResource("8_hupuo")]
+
+[node name="Area3D" type="Area3D" parent="MapObjects/VoidKillBarrier" unique_id=123995899]
+collision_layer = 0
+collision_mask = 8
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MapObjects/VoidKillBarrier/Area3D" unique_id=318719167]
+shape = SubResource("WorldBoundaryShape3D_8r7k8")
+
+[node name="Terrain" type="Node3D" parent="." unique_id=2087702941]
+
+[node name="Floor" type="StaticBody3D" parent="Terrain" unique_id=1274940754]
+collision_layer = 3
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Floor" unique_id=287772770]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("BoxShape3D_8r7k8")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/Floor" unique_id=1651234809]
+mesh = SubResource("PlaneMesh_dolmw")
+
+[node name="DevBox3" type="StaticBody3D" parent="Terrain" unique_id=1941127019]
+transform = Transform3D(0.9800625, 0.19868933, 0, -0.18841358, 0.9293759, -0.31742814, -0.06306958, 0.3110994, 0.9482823, 0, 3.2674217, 20.655369)
+collision_layer = 3
+collision_mask = 0
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/DevBox3" unique_id=1445223653]
+transform = Transform3D(1, 0, 0, 0, 1.0000001, 0, 0, 0, 1.0000001, 0, 0, 0)
+mesh = SubResource("BoxMesh_pqav6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/DevBox3" unique_id=1588545374]
+shape = SubResource("BoxShape3D_rusgg")
+
+[node name="DevBox2" type="StaticBody3D" parent="Terrain" unique_id=965228032]
+transform = Transform3D(0.20142391, -0.36509365, -0.90891963, 0.41417325, 0.8726479, -0.25873995, 0.8876312, -0.32433367, 0.32698417, -8.771136, 3.2674217, -25.710503)
+collision_layer = 3
+collision_mask = 0
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/DevBox2" unique_id=1417142872]
+transform = Transform3D(1.0000001, 0, 0, 0, 1.0000005, 0, 0, 0, 1.0000006, 0, 0, 0)
+mesh = SubResource("BoxMesh_pqav6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/DevBox2" unique_id=1865938006]
+shape = SubResource("BoxShape3D_pqav6")
+
+[node name="DevBox1" type="StaticBody3D" parent="Terrain" unique_id=1923645781]
+transform = Transform3D(-0.6619619, 0.5052984, -0.55360633, -0.266542, -0.84901243, -0.45621595, -0.7005438, -0.15443839, 0.6966973, 94.082855, 6.2674217, -9.522549)
+collision_layer = 3
+collision_mask = 0
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/DevBox1" unique_id=59337115]
+mesh = SubResource("BoxMesh_pqav6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/DevBox1" unique_id=529508353]
+shape = SubResource("BoxShape3D_rusgg")
+
+[connection signal="body_entered" from="MapObjects/VoidKillBarrier/Area3D" to="MapObjects/VoidKillBarrier/Components/DeathboxComponent" method="OnBodyEntered"]
+
+[editable path="MapObjects/WorldBuffPickup_Speed"]
+[editable path="MapObjects/WorldBuffPickup_Speed2"]
+[editable path="MapObjects/WorldBuffPickup_Speed3"]
+[editable path="MapObjects/HorizontalLaunchPad"]

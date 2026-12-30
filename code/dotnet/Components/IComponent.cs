@@ -10,9 +10,7 @@ using AvoidClaws.Stats;
 
 namespace AvoidClaws.Components;
 
-/// <summary>
-///     API for <see cref="BaseComponent"/>
-/// </summary>
+/// <summary> API for <see cref="BaseComponent" /> </summary>
 public interface IComponent
     : IGameObject,
       IAttributeSource,

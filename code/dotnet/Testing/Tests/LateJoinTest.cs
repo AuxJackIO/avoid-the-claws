@@ -29,7 +29,7 @@ public class LateJoinTest : NetworkTest
         if (ctx.IsServer)
         {
             IActor? target = await WaitForActorOfClient(ctx, 0);
-            IBuff?  buff   = Core.World.SpawnPrefab<IBuff>(Core.Resources.BuffPrefabs.SpeedBuffPrefab);
+            IBuff? buff = Core.World.SpawnPrefab<IBuff>(Core.Resources.GetPrefabByPath(TestPrefabResources.SpeedBuffPrefabResourcePath));
             target.ApplyBuff(buff, Core.Network.CurrentTick);
         }
 

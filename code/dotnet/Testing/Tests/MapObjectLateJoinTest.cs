@@ -44,14 +44,14 @@ public class MapObjectLateJoinTest : NetworkTest
             await ctx.WaitTicks(3);
 
             IController? mapController = Core.World.MapObjects.Values.OfType<IController>().Single();
-            IActor?      mapActor      = Core.World.MapObjects.Values.OfType<IActor>().Single();
+            IActor? mapActor = Core.World.MapObjects.Values.OfType<IActor>().Single();
             ctx.Share("map_controller", mapController.KableId.RawId.ToString());
-            ctx.Share("map_actor",      mapActor.KableId.RawId.ToString());
+            ctx.Share("map_actor", mapActor.KableId.RawId.ToString());
 
             Core.World.DestroyObject(mapController.KableId);
             mapActor.TeleportTo(TeleportTarget);
 
-            IBuff? buff = Core.World.SpawnPrefab<IBuff>(Core.Resources.BuffPrefabs.SpeedBuffPrefab);
+            IBuff? buff = Core.World.SpawnPrefab<IBuff>(Core.Resources.GetPrefabByPath(TestPrefabResources.SpeedBuffPrefabResourcePath));
             mapActor.ApplyBuff(buff, Core.Network.CurrentTick);
         }
 
@@ -70,13 +70,13 @@ public class MapObjectLateJoinTest : NetworkTest
     private async Task Check(TestContext ctx)
     {
         KableId controllerId = new KableId(uint.Parse(await ctx.WaitForShared("map_controller", TestContext.ServerRole)));
-        KableId actorId      = new KableId(uint.Parse(await ctx.WaitForShared("map_actor",      TestContext.ServerRole)));
+        KableId actorId = new KableId(uint.Parse(await ctx.WaitForShared("map_actor", TestContext.ServerRole)));
 
         await ctx.WaitUntil(() => Core.World.FindGameObjectIncludingQueued(controllerId) == null, "destroyed map controller is gone", 3);
 
         IActor? mapActor = null;
         await ctx.WaitUntil(() => (mapActor = Core.World.GetGameObject(actorId) as IActor) != null, "map actor exists under the server's KableId", 3);
-        await ctx.WaitUntil(() => mapActor!.GetBuffs().OfType<SpeedBuff>().Any(),                   "SpeedBuff on map actor",                      3);
+        await ctx.WaitUntil(() => mapActor!.GetBuffs().OfType<SpeedBuff>().Any(), "SpeedBuff on map actor", 3);
 
         // Must be the instance that came with the map, not a copy re-spawned from its prefab by a spawn packet
         TestContext.Assert(Core.World.MapObjects.GetValueOrDefault(actorId) == mapActor, "Map actor isn't the map's pre-placed instance");

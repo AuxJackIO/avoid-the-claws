@@ -32,9 +32,9 @@ public partial class HealthComponent : BaseComponent
     public float MaxHealth => _maxHealthAttribute?.Value ?? _maxHealth;
 
     public float CurrentHealthPercent => MaxHealth > 0 ? CurrentHealth / MaxHealth : 0f;
-    public bool  HasHealthRemaining   => CurrentHealth > 0f;
-    public bool  IsDamaged            => CurrentHealth < MaxHealth;
-    public bool  IsDead               { get; private set; }
+    public bool HasHealthRemaining => CurrentHealth > 0f;
+    public bool IsDamaged => CurrentHealth < MaxHealth;
+    public bool IsDead { get; private set; }
 
     private readonly HealthUpdateInfo _healthUpdateInfoReusable = new HealthUpdateInfo();
 
@@ -45,7 +45,7 @@ public partial class HealthComponent : BaseComponent
     {
         base.RegisterAttributes(attributes);
 
-        _maxHealthAttribute         =  attributes.Register(this, CoreAttributes.MaxHealth, _maxHealth, 1f);
+        _maxHealthAttribute = attributes.Register(this, CoreAttributes.MaxHealth, _maxHealth, 1f);
         _maxHealthAttribute.Changed += HandleMaxHealthChanged;
         attributes.Register(this, CoreAttributes.HealthRegen, _healthRegenPerSecond);
     }
@@ -54,7 +54,7 @@ public partial class HealthComponent : BaseComponent
     {
         base.RegisterStats(stats);
 
-        _health         =  stats.Register(this, CoreStats.Health, MaxHealth, 0f, StatBound.FromAttribute(CoreAttributes.MaxHealth, _maxHealth));
+        _health = stats.Register(this, CoreStats.Health, MaxHealth, 0f, StatBound.FromAttribute(CoreAttributes.MaxHealth, _maxHealth));
         _health.Changed += HandleHealthStatChanged;
         stats.AddRate(this, CoreStats.Health, CoreAttributes.HealthRegen);
     }
@@ -72,12 +72,6 @@ public partial class HealthComponent : BaseComponent
 
         if (!IsDead && newHealth <= 0f)
             Die();
-    }
-
-    public override void Start(uint tick)
-    {
-        base.Start(tick);
-        Revive();
     }
 
 
@@ -106,12 +100,12 @@ public partial class HealthComponent : BaseComponent
         }
     }
 
-    public void TakeDamage(float amount, bool suppressSoundEffect = false)
+    public void TakeDamage(float amount)
     {
         _health?.Subtract(Math.Max(amount, 0f));
     }
 
-    public void TakeHeal(float amount, bool suppressSoundEffect = false)
+    public void TakeHeal(float amount)
     {
         _health?.Add(Math.Max(amount, 0f));
     }
@@ -122,7 +116,9 @@ public partial class HealthComponent : BaseComponent
             return;
 
         IsDead = true;
-        EmitHealthChanged(0f, 0f);
+        float oldHealth = CurrentHealth;
+        _health?.Set(0f);
+        EmitHealthChanged(oldHealth, 0f);
 
         EmitSignalDied();
     }
@@ -131,10 +127,9 @@ public partial class HealthComponent : BaseComponent
     {
         IsDead = false;
 
+        float oldHealth = CurrentHealth;
         _health?.Fill();
-
-        EmitHealthChanged(0f, CurrentHealth);
-
+        EmitHealthChanged(oldHealth, CurrentHealth);
         EmitSignalRevived();
     }
 

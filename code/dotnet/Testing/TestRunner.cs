@@ -65,9 +65,9 @@ public partial class TestRunner : Node
             if (testType == null)
                 throw new TestFailedException($"Unknown test '{name}'");
 
-            bool isServer    = GetArg("role", "server") == "server";
-            int  clients     = int.Parse(GetArg("clients", attr.Clients.ToString()));
-            int  clientIndex = isServer ? -1 : int.Parse(GetArg("client-index", "0"));
+            bool isServer = GetArg("role", "server") == "server";
+            int clients = int.Parse(GetArg("clients", attr.Clients.ToString()));
+            int clientIndex = isServer ? -1 : int.Parse(GetArg("client-index", "0"));
             if (clients < attr.MinClients)
                 throw new TestFailedException($"Test needs at least {attr.MinClients} client(s), got {clients}");
 

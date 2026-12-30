@@ -12,7 +12,7 @@ namespace AvoidClaws.Stats;
 /// </summary>
 public sealed class StatRateModifier
 {
-    public ActorStat   Stat   { get; internal init; } = null!;
+    public ActorStat Stat { get; internal init; } = null!;
     public IStatSource Source { get; internal init; } = null!;
 
     /// <summary> Attribute providing the rate, null for a constant rate </summary>

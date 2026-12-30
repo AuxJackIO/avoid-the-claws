@@ -33,8 +33,8 @@ public class MovementReplicationTest : NetworkTest
         // on every process at any given moment
         await ctx.WaitUntilAtRest(() => mover.GlobalPosition, "client0 actor (after spawning)");
         await ctx.Barrier("settled");
-        Vector3 start             = mover.GlobalPosition;
-        int     clockResetsBefore = Core.Network.ClockResetCount;
+        Vector3 start = mover.GlobalPosition;
+        int clockResetsBefore = Core.Network.ClockResetCount;
 
         if (ctx.ClientIndex == 0)
         {
@@ -43,8 +43,8 @@ public class MovementReplicationTest : NetworkTest
             TestContext.Assert(controller!.IsLogicAuthority(), $"local PlayerController isn't logic authority (authority {controller.AuthorityConnection}, me {Core.Network.MyKableConnection})");
             TestContext.Assert(controller.GetAttachments()?.Contains(mover) == true, "local PlayerController isn't attached to own actor");
 
-            string action                = ActionName.MoveForward.ToActionString();
-            int    reconciliationsBefore = Core.Network.ReconciliationCount;
+            string action = ActionName.MoveForward.ToActionString();
+            int reconciliationsBefore = Core.Network.ReconciliationCount;
             Input.ActionPress(action);
             TestContext.Assert(Input.IsActionPressed(action), "simulated input not registered");
             await ctx.WaitSeconds(1);
@@ -67,9 +67,9 @@ public class MovementReplicationTest : NetworkTest
         await ctx.WaitUntilAtRest(() => mover.GlobalPosition, "client0 actor (after walking)");
         await ctx.Barrier("stopped");
 
-        Vector3 end   = mover.GlobalPosition;
+        Vector3 end = mover.GlobalPosition;
         // Horizontal only, walking can also change height (slopes, obstacles)
-        float   moved = new Vector2(end.X - start.X, end.Z - start.Z).Length();
+        float moved = new Vector2(end.X - start.X, end.Z - start.Z).Length();
         ctx.Log($"client0 actor moved {start} -> {end}");
         TestContext.Assert(moved >= MinMoveDistance, $"client0 actor only moved {moved:0.###} horizontally (start {start}, end {end})");
 
@@ -89,9 +89,9 @@ public class MovementReplicationTest : NetworkTest
         BlankController? controller = Core.World.ControllerManager.SpawnedControllers.OfType<BlankController>().FirstOrDefault(x => x.AuthorityConnection == mover.AuthorityConnection);
         TestContext.Assert(controller != null, "no controller for client0");
 
-        int       updates  = 0;
-        uint      lastTick = controller!.LatestRemoteInputTick;
-        Stopwatch elapsed  = Stopwatch.StartNew();
+        int updates = 0;
+        uint lastTick = controller!.LatestRemoteInputTick;
+        Stopwatch elapsed = Stopwatch.StartNew();
         while (elapsed.Elapsed.TotalSeconds < 1d)
         {
             await ctx.NextFrame();

@@ -27,7 +27,7 @@ public partial class ActorManager
     private readonly Dictionary<KableId, IActor>          _spawnedActors         = new Dictionary<KableId, IActor>();
     private readonly Dictionary<PhysicsBody3D, GameActor> _actorsWithPhysicsBody = new Dictionary<PhysicsBody3D, GameActor>();
     private          ReadOnlyCollection<IActor>?          _spawnedActorsSnapshot;
-    public           ReadOnlyCollection<IActor>           SpawnedActors => _spawnedActorsSnapshot ??= _spawnedActors.Values.ToList().AsReadOnly();
+    public ReadOnlyCollection<IActor> SpawnedActors => _spawnedActorsSnapshot ??= _spawnedActors.Values.ToList().AsReadOnly();
 
     private readonly ActorSpawnedEvent _actorSpawnedEventReusable = new ActorSpawnedEvent();
 

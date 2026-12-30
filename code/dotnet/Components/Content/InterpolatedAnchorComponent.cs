@@ -30,13 +30,13 @@ public partial class InterpolatedAnchorComponent : BaseComponent
     {
         base.Start(tick);
 
-        _targetModel?.TopLevel                 = true;
+        _targetModel?.TopLevel = true;
         _targetModel?.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
 
-        _targetCamera?.TopLevel                 = true;
+        _targetCamera?.TopLevel = true;
         _targetCamera?.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
 
-        _correctionOffset   = Vector3.Zero;
+        _correctionOffset = Vector3.Zero;
         _correctionRotation = Quaternion.Identity;
 
         ParentGameActor?.TransformCorrected += HandleTransformCorrected;
@@ -46,7 +46,7 @@ public partial class InterpolatedAnchorComponent : BaseComponent
     {
         base.Stop(tick);
 
-        _correctionOffset   = Vector3.Zero;
+        _correctionOffset = Vector3.Zero;
         _correctionRotation = Quaternion.Identity;
 
         ParentGameActor?.TransformCorrected -= HandleTransformCorrected;
@@ -60,12 +60,12 @@ public partial class InterpolatedAnchorComponent : BaseComponent
             return;
 
         float remaining = Mathf.Exp(-_interpolationDecay * (float)delta);
-        _correctionOffset   *= remaining;
-        _correctionRotation =  Quaternion.Identity.Slerp(_correctionRotation, remaining).Normalized();
+        _correctionOffset *= remaining;
+        _correctionRotation = Quaternion.Identity.Slerp(_correctionRotation, remaining).Normalized();
 
         Transform3D targetTransform = _anchor.GetGlobalTransformInterpolated();
         targetTransform.Origin += _correctionOffset;
-        targetTransform.Basis  =  new Basis(_correctionRotation) * targetTransform.Basis;
+        targetTransform.Basis = new Basis(_correctionRotation) * targetTransform.Basis;
 
         if (_targetModel != null && !_targetModel.IsPhysicsInterpolatedAndEnabled())
             _targetModel.GlobalTransform = targetTransform;
@@ -77,11 +77,11 @@ public partial class InterpolatedAnchorComponent : BaseComponent
     /// <summary> Keeps visuals where they were, offset then fades out. Large corrections (respawn, teleport) snap. </summary>
     private void HandleTransformCorrected(Vector3 positionOffset, Quaternion rotationOffset)
     {
-        _correctionOffset   += positionOffset;
-        _correctionRotation =  (_correctionRotation * rotationOffset).Normalized();
+        _correctionOffset += positionOffset;
+        _correctionRotation = (_correctionRotation * rotationOffset).Normalized();
         if (_correctionOffset.LengthSquared() > _hardResetDistance * _hardResetDistance)
         {
-            _correctionOffset   = Vector3.Zero;
+            _correctionOffset = Vector3.Zero;
             _correctionRotation = Quaternion.Identity;
         }
     }

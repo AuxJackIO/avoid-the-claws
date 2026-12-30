@@ -37,7 +37,7 @@ public partial class FpvCameraComponent : BaseComponent
         base.Start(tick);
 
         ParentGameActor?.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
-        LookAngles                                = new Vector2(ParentGameActor?.Rotation.Y ?? 0f, _fpvCameraAnchor?.Rotation.X ?? 0f);
+        LookAngles = new Vector2(ParentGameActor?.Rotation.Y ?? 0f, _fpvCameraAnchor?.Rotation.X ?? 0f);
     }
 
     /// <summary> Applies networked look angles; runs on all peers and during reconciliation replay. </summary>
@@ -54,10 +54,10 @@ public partial class FpvCameraComponent : BaseComponent
         if (_fpvCameraAnchor != null && ParentGameActor != null && ParentGameActor.IsLogicAuthority() && !ParentGameActor.IsPhysicsInterpolatedAndEnabled())
         {
             Vector2 look = LookAngles;
-            look.X     -= _queuedCameraInputs.X * _mouseSensitivity * GLOBAL_MOUSE_SENS_MULTIPLIER;
-            look.Y     -= _queuedCameraInputs.Y * _mouseSensitivity * GLOBAL_MOUSE_SENS_MULTIPLIER;
-            look.Y     =  Mathf.Clamp(look.Y, Mathf.DegToRad(_minPitch), Mathf.DegToRad(_maxPitch));
-            LookAngles =  look;
+            look.X -= _queuedCameraInputs.X * _mouseSensitivity * GLOBAL_MOUSE_SENS_MULTIPLIER;
+            look.Y -= _queuedCameraInputs.Y * _mouseSensitivity * GLOBAL_MOUSE_SENS_MULTIPLIER;
+            look.Y = Mathf.Clamp(look.Y, Mathf.DegToRad(_minPitch), Mathf.DegToRad(_maxPitch));
+            LookAngles = look;
             ApplyLook(LookAngles);
         }
 
@@ -73,14 +73,14 @@ public partial class FpvCameraComponent : BaseComponent
             if (ParentGameActor.PhysicsBody != null)
                 target = ParentGameActor.PhysicsBody;
             Vector3 actorRot = target.Rotation;
-            actorRot.Y      = look.X;
+            actorRot.Y = look.X;
             target.Rotation = actorRot;
         }
 
         if (_fpvCameraAnchor != null)
         {
             Vector3 camRot = _fpvCameraAnchor.Rotation;
-            camRot.X                  = look.Y;
+            camRot.X = look.Y;
             _fpvCameraAnchor.Rotation = camRot;
         }
     }

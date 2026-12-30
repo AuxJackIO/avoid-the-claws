@@ -12,10 +12,10 @@ public sealed class ActorAttribute
 {
     private sealed class Registration
     {
-        public required IAttributeSource Source    { get; init; }
-        public required float            Min       { get; init; }
-        public required float            Max       { get; init; }
-        public required float            BaseValue { get; set; }
+        public required IAttributeSource Source { get; init; }
+        public required float Min { get; init; }
+        public required float Max { get; init; }
+        public required float BaseValue { get; set; }
     }
 
     // First entry is the active one. The rest take over, in order, if it is removed.
@@ -88,7 +88,7 @@ public sealed class ActorAttribute
 
     internal void Recalculate()
     {
-        float sum        = BaseValue;
+        float sum = BaseValue;
         float multiplier = 1f;
 
         // Always rebuilt from the base value so that removing modifiers never leaves float drift behind

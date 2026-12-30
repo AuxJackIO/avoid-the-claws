@@ -19,10 +19,10 @@ public sealed class ActorAttributeSet
     public ActorAttribute Register
     (
         IAttributeSource source,
-        AttributeId      id,
-        float            baseValue,
-        float            min = float.NegativeInfinity,
-        float            max = float.PositiveInfinity
+        AttributeId id,
+        float baseValue,
+        float min = float.NegativeInfinity,
+        float max = float.PositiveInfinity
     )
     {
         ActorAttribute attribute = Get(id);

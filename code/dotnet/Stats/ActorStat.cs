@@ -16,9 +16,9 @@ public sealed class ActorStat
 {
     private sealed class Registration
     {
-        public required IStatSource       Source        { get; init; }
-        public required StatBound         Min           { get; init; }
-        public required StatBound         Max           { get; init; }
+        public required IStatSource Source { get; init; }
+        public required StatBound Min { get; init; }
+        public required StatBound Max { get; init; }
         public required StatMaxChangeMode MaxChangeMode { get; init; }
     }
 
@@ -47,13 +47,13 @@ public sealed class ActorStat
     {
         get
         {
-            float range = Max                                        - Min;
+            float range = Max - Min;
             return range > 0f && !float.IsInfinity(range) ? (Current - Min) / range : 0f;
         }
     }
 
     public bool IsEmpty => Current <= Min;
-    public bool IsFull  => Current >= Max;
+    public bool IsFull => Current >= Max;
 
     /// <summary> True while the value is being set from a network/rewind state, so listeners can skip effects like sounds </summary>
     public bool IsApplyingState { get; private set; }
@@ -84,7 +84,7 @@ public sealed class ActorStat
         if (!IsRegistered || float.IsNaN(value))
             return 0f;
 
-        float clamped  = Math.Clamp(value, Min, Max);
+        float clamped = Math.Clamp(value, Min, Max);
         float oldValue = Current;
         if (clamped.Equals(oldValue))
             return 0f;
@@ -145,7 +145,7 @@ public sealed class ActorStat
         bool wasActive = IsRegistered && ReferenceEquals(_registrations[0].Source, source);
 
         _registrations.RemoveAll(x => ReferenceEquals(x.Source, source));
-        _rates.RemoveAll(x => ReferenceEquals(x.Source,         source));
+        _rates.RemoveAll(x => ReferenceEquals(x.Source, source));
 
         if (!wasActive)
             return;
@@ -195,13 +195,13 @@ public sealed class ActorStat
 
         if (_registrations[0].Min.Attribute is { } minId)
         {
-            _boundMinAttribute         =  AttributeSet.Get(minId);
+            _boundMinAttribute = AttributeSet.Get(minId);
             _boundMinAttribute.Changed += HandleMinChanged;
         }
 
         if (_registrations[0].Max.Attribute is { } maxId)
         {
-            _boundMaxAttribute         =  AttributeSet.Get(maxId);
+            _boundMaxAttribute = AttributeSet.Get(maxId);
             _boundMaxAttribute.Changed += HandleMaxChanged;
         }
     }
@@ -220,7 +220,7 @@ public sealed class ActorStat
 
         if (_registrations[0].MaxChangeMode == StatMaxChangeMode.KeepRatio)
         {
-            float min      = Min;
+            float min = Min;
             float oldRange = oldMax - min;
             if (oldRange > 0f && !float.IsInfinity(oldRange))
             {

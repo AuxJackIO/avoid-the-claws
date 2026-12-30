@@ -1,0 +1,72 @@
+[gd_scene format=3 uid="uid://0tlng8c2hb7k"]
+
+[ext_resource type="Script" uid="uid://4fiomeeb1f1r" path="res://code/dotnet/Actors/GameActor.cs" id="1_ptmfu"]
+[ext_resource type="PackedScene" uid="uid://d34vjir5ow8fp" path="res://prefabs/components/physics_impulse_component.tscn" id="2_pd30x"]
+[ext_resource type="Material" uid="uid://dt1sb45abl8x3" path="res://assets/materials/dev/prototyping/grid/red_grid_mat.tres" id="3_linc5"]
+[ext_resource type="Material" uid="uid://c2r5uvvchyf15" path="res://assets/materials/dev/prototyping/grid/blue_grid_mat.tres" id="4_coy5j"]
+[ext_resource type="Material" uid="uid://cughs0qu82vat" path="res://assets/materials/dev/prototyping/grid/black_grid_mat.tres" id="4_lkilr"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_pd30x"]
+material = ExtResource("3_linc5")
+size = Vector3(2.5, 0.2, 2.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lkilr"]
+material = ExtResource("4_coy5j")
+size = Vector3(1.75, 0.05, 1.75)
+
+[sub_resource type="BoxMesh" id="BoxMesh_linc5"]
+material = ExtResource("4_lkilr")
+size = Vector3(1, 0.2, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_coy5j"]
+material = ExtResource("4_lkilr")
+size = Vector3(0.5, 0.2, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ptmfu"]
+size = Vector3(2.5, 0.41558397, 2.5)
+
+[node name="Launchpad" type="Node3D" unique_id=1139780127 node_paths=PackedStringArray("ComponentContainer", "BuffsContainer", "_meshesToHideInFpv")]
+script = ExtResource("1_ptmfu")
+ComponentContainer = NodePath("Components")
+BuffsContainer = NodePath("Buffs")
+_meshesToHideInFpv = []
+
+[node name="Components" type="Node3D" parent="." unique_id=863111304]
+
+[node name="PhysicsImpulseComponent" parent="Components" unique_id=585881045 instance=ExtResource("2_pd30x")]
+_impulseDirection = Vector3(0, 1, 1)
+
+[node name="Buffs" type="Node3D" parent="." unique_id=827691687]
+
+[node name="Model" type="Node3D" parent="." unique_id=434634852]
+
+[node name="Body" type="MeshInstance3D" parent="Model" unique_id=251564479]
+mesh = SubResource("BoxMesh_pd30x")
+
+[node name="MiniButton" type="MeshInstance3D" parent="Model/Body" unique_id=142741016]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12058017, 0)
+mesh = SubResource("BoxMesh_lkilr")
+
+[node name="ARROW" type="MeshInstance3D" parent="Model/Body" unique_id=1670038621]
+transform = Transform3D(-0.0022142492, 0, -0.99999756, 0, 1, 0, 0.99999756, 0, -0.0022142492, -0.0036371052, 0.19071698, 0.78337514)
+mesh = SubResource("BoxMesh_linc5")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="Model/Body/ARROW" unique_id=2095497156]
+transform = Transform3D(0.7331111, 0, -0.680109, 0, 1, 0, 0.680109, 0, 0.7331111, 0.25679928, -0.015468717, -0.20254429)
+mesh = SubResource("BoxMesh_coy5j")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="Model/Body/ARROW" unique_id=1108369832]
+transform = Transform3D(0.7477806, 0, 0.66394585, 0, 1, 0, -0.66394585, 0, 0.7477806, 0.26841885, -0.015468717, 0.14463042)
+mesh = SubResource("BoxMesh_coy5j")
+
+[node name="Area3D" type="Area3D" parent="." unique_id=2078386883]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14740098, 0)
+collision_layer = 0
+collision_mask = 8
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D" unique_id=1074887702]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.042439938, 0)
+shape = SubResource("BoxShape3D_ptmfu")
+
+[connection signal="body_entered" from="Area3D" to="Components/PhysicsImpulseComponent" method="OnBodyEntered"]

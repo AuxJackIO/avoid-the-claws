@@ -79,7 +79,7 @@ public abstract class NetworkTest
     protected async Task<IActor> WaitForActorOfClient(TestContext ctx, int clientIndex)
     {
         IActor? actor = null;
-        string  key   = $"__actor{clientIndex}";
+        string key = $"__actor{clientIndex}";
 
         if (ctx.IsServer)
         {

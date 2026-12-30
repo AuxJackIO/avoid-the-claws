@@ -11,8 +11,8 @@ namespace AvoidClaws.Networking.Packets.State;
 
 public record ControllerInputsPacket : IGamePacket
 {
-    public KableId          ControllerKableId { get; set; }
-    public ControllerInputs Inputs            { get; set; } = new ControllerInputs();
+    public KableId ControllerKableId { get; set; }
+    public ControllerInputs Inputs { get; set; } = new ControllerInputs();
 
     public void Serialize(NetDataWriter writer)
     {
@@ -23,6 +23,6 @@ public record ControllerInputsPacket : IGamePacket
     public void Deserialize(NetDataReader reader)
     {
         ControllerKableId = new KableId(reader.GetUInt());
-        Inputs            = reader.Get<ControllerInputs>();
+        Inputs = reader.Get<ControllerInputs>();
     }
 }

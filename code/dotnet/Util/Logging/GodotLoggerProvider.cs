@@ -33,9 +33,9 @@ public sealed class GodotLogger : ILogger
     public GodotLogger(string categoryName)
     {
         // Strip namespace and generic arity for readability
-        int    lastDot   = categoryName.LastIndexOf('.');
+        int lastDot = categoryName.LastIndexOf('.');
         string shortName = lastDot >= 0 ? categoryName[(lastDot + 1)..] : categoryName;
-        int    tick      = shortName.IndexOf('`');
+        int tick = shortName.IndexOf('`');
         _shortCategory = tick >= 0 ? shortName[..tick] : shortName;
     }
 

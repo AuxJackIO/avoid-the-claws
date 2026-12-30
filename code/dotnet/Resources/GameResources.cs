@@ -29,15 +29,6 @@ public partial class GameResources
     public Control LoadingScreenHandle { get; private set; } = null!;
 
     [Export]
-    public ActorPrefabs ActorPrefabs { get; private set; } = null!;
-
-    [Export]
-    public BuffPrefabs BuffPrefabs { get; private set; } = null!;
-
-    [Export]
-    public ControllerPrefabs ControllerPrefabs { get; private set; } = null!;
-
-    [Export]
     public LevelPrefabs LevelPrefabs { get; private set; } = null!;
 
     private const string PrefabsFolderResourcePath = "res://prefabs/";
@@ -46,16 +37,11 @@ public partial class GameResources
     private readonly List<Tuple<Type, PackedScene>> _controllerRegistry = new List<Tuple<Type, PackedScene>>();
     private readonly List<Tuple<Type, PackedScene>> _buffRegistry       = new List<Tuple<Type, PackedScene>>();
 
-    private List<string> _relevantPrefabsFound = new List<string>();
+    private readonly List<string> _relevantPrefabsFound = new List<string>();
 
     [SuppressMessage("ReSharper", "ConstantNullCoalescingCondition")]
     public override void _Ready()
     {
-        ActorPrefabs      ??= (ActorPrefabs)FindChild("ActorPrefabs");
-        ControllerPrefabs ??= (ControllerPrefabs)FindChild("ControllerPrefabs");
-        LevelPrefabs      ??= (LevelPrefabs)FindChild("LevelPrefabs");
-        BuffPrefabs       ??= (BuffPrefabs)FindChild("BuffPrefabs");
-
         _relevantPrefabsFound.Clear();
         FindRelevantPrefabPathsInDirectory(PrefabsFolderResourcePath);
         _relevantPrefabsFound.Sort(StringComparer.CurrentCultureIgnoreCase);
@@ -95,7 +81,7 @@ public partial class GameResources
                 continue;
 
             Type? rootNodeScript = packedScene.GetRootNodeType();
-            bool  isRelevant     = typeof(IActor).IsAssignableFrom(rootNodeScript) || typeof(IBuff).IsAssignableFrom(rootNodeScript) || typeof(IController).IsAssignableFrom(rootNodeScript);
+            bool isRelevant = typeof(IActor).IsAssignableFrom(rootNodeScript) || typeof(IBuff).IsAssignableFrom(rootNodeScript) || typeof(IController).IsAssignableFrom(rootNodeScript);
             if (isRelevant)
                 _relevantPrefabsFound.Add(fullPath);
         }
@@ -134,6 +120,27 @@ public partial class GameResources
             else if (typeof(IController).IsAssignableFrom(rootNodeScript))
                 _controllerRegistry.Add(new Tuple<Type, PackedScene>(rootNodeScript, packedScene));
         }
+    }
+    
+    public PackedScene? GetPrefabByPath(string fullResPath)
+    {
+        foreach (Tuple<Type, PackedScene>? reg in _actorRegistry)
+        {
+            if (reg.Item2.ResourcePath == fullResPath)
+                return reg.Item2;
+        }
+        foreach (Tuple<Type, PackedScene>? reg in _buffRegistry)
+        {
+            if (reg.Item2.ResourcePath == fullResPath)
+                return reg.Item2;
+        }
+        foreach (Tuple<Type, PackedScene>? reg in _controllerRegistry)
+        {
+            if (reg.Item2.ResourcePath == fullResPath)
+                return reg.Item2;
+        }
+
+        return null;
     }
 
     public PackedScene? GetActorPrefabByIndex(int index) => index < _actorRegistry.Count ? _actorRegistry[index].Item2 : null;

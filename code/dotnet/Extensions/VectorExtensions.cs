@@ -12,7 +12,7 @@ public static class VectorExtensions
     {
         public Vector3 ProjectOntoPlane(Vector3 plane)
         {
-            Vector3 normal               = plane.Normalized();
+            Vector3 normal = plane.Normalized();
             Vector3 projectionOntoNormal = normal * vec.Dot(normal);
 
             return vec - projectionOntoNormal;

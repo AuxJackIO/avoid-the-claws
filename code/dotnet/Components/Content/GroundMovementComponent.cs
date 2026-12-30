@@ -44,11 +44,11 @@ public partial class GroundMovementComponent : BaseComponent
     {
         base.RegisterAttributes(attributes);
 
-        _speedAttribute        = attributes.Register(this, CoreAttributes.MoveSpeed,        _speed,                0f);
-        _accelerationAttribute = attributes.Register(this, CoreAttributes.MoveAcceleration, _acceleration,         0f);
-        _dragAttribute         = attributes.Register(this, CoreAttributes.MoveDrag,         _drag,                 0f);
-        _jumpForceAttribute    = attributes.Register(this, CoreAttributes.JumpForce,        _jumpForce,            0f);
-        _airControlAttribute   = attributes.Register(this, CoreAttributes.MoveAirControl,   _airControlMultiplier, 0.0f, 1.0f);
+        _speedAttribute = attributes.Register(this, CoreAttributes.MoveSpeed, _speed, 0f);
+        _accelerationAttribute = attributes.Register(this, CoreAttributes.MoveAcceleration, _acceleration, 0f);
+        _dragAttribute = attributes.Register(this, CoreAttributes.MoveDrag, _drag, 0f);
+        _jumpForceAttribute = attributes.Register(this, CoreAttributes.JumpForce, _jumpForce, 0f);
+        _airControlAttribute = attributes.Register(this, CoreAttributes.MoveAirControl, _airControlMultiplier, 0.0f, 1.0f);
     }
 
     public override void ProcessInput(ControllerInputs inputs, uint tickToProcess)
@@ -56,7 +56,7 @@ public partial class GroundMovementComponent : BaseComponent
         if (ParentGameActor?.CharacterBody is null)
             return;
 
-        Vector3 vel           = ParentGameActor.Velocity;
+        Vector3 vel = ParentGameActor.Velocity;
         Vector3 moveDirection = (inputs.MoveInput.Y * ParentGameActor.CharacterBody.Basis.Z) + (inputs.MoveInput.X * ParentGameActor.CharacterBody.Basis.X);
         Vector3 moveVelocity;
 
@@ -91,7 +91,7 @@ public partial class GroundMovementComponent : BaseComponent
         for (int i = 0; i < ParentGameActor.CharacterBody.GetSlideCollisionCount(); i++)
         {
             KinematicCollision3D collision = ParentGameActor.CharacterBody.GetSlideCollision(i);
-            GodotObject          collider  = collision.GetCollider();
+            GodotObject collider = collision.GetCollider();
             if (collider is RigidBody3D rigidBodyCollider)
                 rigidBodyCollider.ApplyCentralImpulse(-collision.GetNormal() * new Vector3(1f, 0f, 1f) * _moveBumpingForce);
         }

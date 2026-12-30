@@ -16,8 +16,8 @@ public static class HashHelper
     public static ulong FastHash(byte[] bytes)
     {
         const ulong fnv64Offset = 14695981039346656037;
-        const ulong fnv64Prime  = 0x100000001b3;
-        ulong       hash        = fnv64Offset;
+        const ulong fnv64Prime = 0x100000001b3;
+        ulong hash = fnv64Offset;
 
         for (int i = 0; i < bytes.Length; i++)
         {

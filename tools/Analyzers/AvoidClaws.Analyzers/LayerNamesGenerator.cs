@@ -31,7 +31,7 @@ public sealed class LayerNamesGenerator : IIncrementalGenerator
         ("avoidance", "Avoidance"),
     ];
 
-    private static readonly Regex SectionRegex = new Regex(@"^\[([^\]""]+)\]$",                           RegexOptions.CultureInvariant);
+    private static readonly Regex SectionRegex = new Regex(@"^\[([^\]""]+)\]$", RegexOptions.CultureInvariant);
     private static readonly Regex LayerRegex   = new Regex(@"^([a-z0-9_]+)/layer_([0-9]{1,2})=""(.*)""$", RegexOptions.CultureInvariant);
 
     /// <summary> Registers generation off the project.godot additional file </summary>
@@ -104,8 +104,8 @@ public sealed class LayerNamesGenerator : IIncrementalGenerator
             if (!layer.Success || !layersByType.TryGetValue(layer.Groups[1].Value, out SortedDictionary<int, string>? layers))
                 continue;
 
-            int    number = int.Parse(layer.Groups[2].Value, CultureInfo.InvariantCulture);
-            string name   = layer.Groups[3].Value;
+            int number = int.Parse(layer.Groups[2].Value, CultureInfo.InvariantCulture);
+            string name = layer.Groups[3].Value;
             if (number < 1 || number > MaxLayers || string.IsNullOrWhiteSpace(name))
                 continue;
 
@@ -124,7 +124,7 @@ public sealed class LayerNamesGenerator : IIncrementalGenerator
         HashSet<string> usedNames = new HashSet<string>(StringComparer.Ordinal);
         foreach (KeyValuePair<int, string> layer in layers)
         {
-            string number     = layer.Key.ToString(CultureInfo.InvariantCulture);
+            string number = layer.Key.ToString(CultureInfo.InvariantCulture);
             string identifier = ToIdentifier(layer.Value, number);
             while (!usedNames.Add(identifier))
             {
@@ -141,8 +141,8 @@ public sealed class LayerNamesGenerator : IIncrementalGenerator
     /// <summary> Converts layer name to valid PascalCase C# identifier </summary>
     private static string ToIdentifier(string name, string number)
     {
-        StringBuilder builder        = new StringBuilder();
-        bool          capitaliseNext = true;
+        StringBuilder builder = new StringBuilder();
+        bool capitaliseNext = true;
         foreach (char character in name)
         {
             if (!SyntaxFacts.IsIdentifierPartCharacter(character))

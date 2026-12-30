@@ -26,7 +26,7 @@ public class StatReplicationTest
     /// <summary> Applies damage, then a temporary drain, sharing the expected values </summary>
     public override async Task RunServer(TestContext ctx)
     {
-        IActor    target = await WaitForActorOfClient(ctx, 0);
+        IActor target = await WaitForActorOfClient(ctx, 0);
         ActorStat health = target.Stats.Get(CoreStats.Health);
         TestContext.Assert(health.IsRegistered, "Health stat registered on server");
         await ctx.Barrier("ready");
@@ -50,7 +50,7 @@ public class StatReplicationTest
     /// <summary> Waits for each server value to show up on the local copy of client0's actor </summary>
     public override async Task RunClient(TestContext ctx)
     {
-        IActor    target = await WaitForActorOfClient(ctx, 0);
+        IActor target = await WaitForActorOfClient(ctx, 0);
         ActorStat health = target.Stats.Get(CoreStats.Health);
         TestContext.Assert(health.IsRegistered, "Health stat registered on client");
         await ctx.Barrier("ready");

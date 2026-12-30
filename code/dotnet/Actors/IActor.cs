@@ -15,9 +15,7 @@ using Godot;
 
 namespace AvoidClaws.Actors;
 
-/// <summary>
-///     API for <see cref="GameActor"/>
-/// </summary>
+/// <summary> API for <see cref="GameActor" /> </summary>
 public interface IActor : IGameObject
 {
     Vector3 GlobalPosition { get; }
@@ -51,5 +49,5 @@ public interface IActor : IGameObject
     void Kill(IKableObject? source = null);
 
     /// <summary> Teleport this actor to the provided position. </summary>
-    void TeleportTo(Vector3 position, Vector3? rotation = null);
+    void TeleportTo(Vector3 position, Vector3? rotation = null, bool resetVelocity = true);
 }

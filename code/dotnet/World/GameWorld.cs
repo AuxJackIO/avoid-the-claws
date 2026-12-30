@@ -19,6 +19,7 @@ using AvoidClaws.Util;
 using AvoidClaws.Util.Exceptions;
 using AvoidClaws.World.Managers;
 using Godot;
+using Godot.Collections;
 using Microsoft.Extensions.Logging;
 
 #endregion
@@ -27,7 +28,7 @@ namespace AvoidClaws.World;
 
 /// <summary> Represents and manages the current 3D game world as a whole </summary>
 public partial class GameWorld
-    : Node,
+    : Node3D,
       IService
 {
     [Export]
@@ -51,15 +52,16 @@ public partial class GameWorld
     [Inject]
     private ILogger<GameWorld> Log { get; } = null!;
 
-    private uint _latestNetworkTick                    = 0;
-    private bool _lastNetworkTickWasReconciliationMode = false;
+    private uint     _latestNetworkTick                    = 0;
+    private bool     _lastNetworkTickWasReconciliationMode = false;
+    private Shape3D? _findSpawnPosBoxShapeDefault;
 
 
-    private readonly Dictionary<KableId, IGameObject> _gameObjectsByKableId = new Dictionary<KableId, IGameObject>();
-    public           IEnumerable<IGameObject>         GameObjects          => _gameObjectsByKableId.Values;
-    public           IEnumerable<IGameObject>         ActivatedGameObjects => ActivatedActors.Concat<IGameObject>(ActivatedControllers).Concat(MapObjects.Values).Distinct();
-    public           IEnumerable<IActor>              ActivatedActors      => ActorManager.SpawnedActors;
-    public           IEnumerable<IController>         ActivatedControllers => ControllerManager.SpawnedControllers;
+    private readonly System.Collections.Generic.Dictionary<KableId, IGameObject> _gameObjectsByKableId = new System.Collections.Generic.Dictionary<KableId, IGameObject>();
+    public IEnumerable<IGameObject> GameObjects => _gameObjectsByKableId.Values;
+    public IEnumerable<IGameObject> ActivatedGameObjects => ActivatedActors.Concat<IGameObject>(ActivatedControllers).Concat(MapObjects.Values).Distinct();
+    public IEnumerable<IActor> ActivatedActors => ActorManager.SpawnedActors;
+    public IEnumerable<IController> ActivatedControllers => ControllerManager.SpawnedControllers;
 
     private readonly OrderedDictionary<KableId, IGameObject> _gameObjectsQueuedToStartNextTick = new OrderedDictionary<KableId, IGameObject>();
 
@@ -87,7 +89,7 @@ public partial class GameWorld
     ///         running the same map.
     ///     </para>
     /// </summary>
-    private readonly Dictionary<KableId, IGameObject> _mapObjects = new Dictionary<KableId, IGameObject>();
+    private readonly System.Collections.Generic.Dictionary<KableId, IGameObject> _mapObjects = new System.Collections.Generic.Dictionary<KableId, IGameObject>();
 
     public IReadOnlyDictionary<KableId, IGameObject> MapObjects => _mapObjects;
 
@@ -109,8 +111,10 @@ public partial class GameWorld
     {
         base._EnterTree();
 
-        GetTree().NodeAdded   += OnNodeAdded;
+        GetTree().NodeAdded += OnNodeAdded;
         GetTree().NodeRemoved += OnNodeRemoved;
+
+        _findSpawnPosBoxShapeDefault = new BoxShape3D { Size = new Vector3(2f, 2f, 2f) };
     }
 
     /// <summary>
@@ -118,7 +122,7 @@ public partial class GameWorld
     /// </summary>
     public override void _ExitTree()
     {
-        GetTree().NodeAdded   -= OnNodeAdded;
+        GetTree().NodeAdded -= OnNodeAdded;
         GetTree().NodeRemoved -= OnNodeRemoved;
     }
 
@@ -142,7 +146,7 @@ public partial class GameWorld
         }
 
         _gameObjectsQueuedToStartNextTick.Clear();
-        CurrentMap      = null;
+        CurrentMap = null;
         _currentMapRoot = null;
         _mapObjects.Clear();
         MapObjectsChecksum = 0;
@@ -225,7 +229,7 @@ public partial class GameWorld
 
         if (node == _currentMapRoot)
         {
-            seed   = _mapSeed;
+            seed = _mapSeed;
             anchor = node;
         }
         else
@@ -243,7 +247,7 @@ public partial class GameWorld
         }
 
         string key = $"{seed}/{anchor.GetPathTo(node)}";
-        uint   id  = (uint)HashHelper.FastHash(key);
+        uint id = (uint)HashHelper.FastHash(key);
         for (int attempt = 1; id == 0 || IsKableIdTaken(id); attempt++)
         {
             Log.LogWarning("Derived KableId collision for '{Key}', rehashing (attempt {Attempt})", key, attempt);
@@ -442,9 +446,9 @@ public partial class GameWorld
             return;
 
         // Set these values before adding to scene tree, the map's objects derive their KableIds from this while entering the tree
-        CurrentMap      = map;
+        CurrentMap = map;
         _currentMapRoot = mapNode;
-        _mapSeed        = HashHelper.FastHash(map.ResourcePath);
+        _mapSeed = HashHelper.FastHash(map.ResourcePath);
         _mapObjects.Clear();
 
         LevelRoot.AddChild(mapNode);
@@ -496,8 +500,8 @@ public partial class GameWorld
         return GameObjects.Where(x => x.AuthorityConnection == kableConnection).ToList().AsReadOnly();
     }
 
-    public bool IsMapObject(GameActor actor)   => IsMapObject(actor.KableId);
-    public bool IsMapObject(KableId   kableId) => _mapObjects.ContainsKey(kableId);
+    public bool IsMapObject(GameActor actor) => IsMapObject(actor.KableId);
+    public bool IsMapObject(KableId kableId) => _mapObjects.ContainsKey(kableId);
 
 
     public IGameObject SpawnPrefab(PackedScene? prefab, KableId? presetKableId = null)
@@ -511,7 +515,7 @@ public partial class GameWorld
         if (!typeof(IGameObject).IsAssignableFrom(prefab.GetRootNodeType()))
             throw new InvalidPrefabException("Given PackedScene isn't a subclass of IGameObject");
 
-        Node        spawned    = prefab.Instantiate();
+        Node spawned = prefab.Instantiate();
         IGameObject gameObject = (IGameObject)spawned;
         gameObject.IsRuntimeSpawned = true;
 
@@ -524,4 +528,73 @@ public partial class GameWorld
     }
 
     public T SpawnPrefab<T>(PackedScene? prefab, KableId? presetKableId = null) where T : IGameObject => (T)SpawnPrefab(prefab, presetKableId);
+
+
+    public Vector3 FindRandomSpawnPosition()
+    {
+        if (!TryFindRandomSpawnPosition(out Vector3 spawnPos))
+            spawnPos = new Vector3(0f, 10f, 0f);
+        return spawnPos;
+    }
+
+    /// <summary>
+    ///     Tries to find a spawn position in the world by continuing to try ray-casting down from a random position in the world until it hits terrain or exceeds maxTries.
+    /// </summary>
+    public bool TryFindRandomSpawnPosition(out Vector3 result)
+    {
+        result = Vector3.Zero;
+        Vector3 spawnPos = Vector3.Zero;
+        int tries = 0;
+        const int maxTries = 20;
+        const float spawnRange = 40f;
+        const float spawnYOverride = 30f;
+        const float rayLength = 50f;
+
+        while (tries < maxTries)
+        {
+            tries++;
+            spawnPos = GetRandomWorldPosition(spawnRange, spawnYOverride);
+            Vector3 rayEndPos = spawnPos + (Vector3.Down * rayLength);
+            PhysicsDirectSpaceState3D spaceState = GetWorld3D().DirectSpaceState;
+            PhysicsRayQueryParameters3D? rayQuery = PhysicsRayQueryParameters3D.Create(spawnPos, rayEndPos, (uint)LayerNames.Physics3D.Terrain);
+            Dictionary resultData = spaceState.IntersectRay(rayQuery);
+            if (resultData.Count < 1)
+                continue;
+
+            Vector3 hitPos = (Vector3)resultData["position"];
+
+            PhysicsShapeQueryParameters3D? boxQuery = new PhysicsShapeQueryParameters3D();
+            boxQuery.CollisionMask = (uint)LayerNames.Physics3D.MapObjects;
+            boxQuery.Shape = _findSpawnPosBoxShapeDefault;
+            Transform3D tmpTransform = Transform3D.Identity;
+            tmpTransform.Origin = hitPos;
+            tmpTransform.Origin.Y += 1f;
+
+            boxQuery.Transform = tmpTransform;
+
+            // Any array/dictionary/list that directly interacts with Godot Engine has to be the 'Godot.Collections.*' one
+            Array<Dictionary>? boxQueryResult = spaceState.IntersectShape(boxQuery);
+
+            if (boxQueryResult.Count > 0)
+                continue;
+
+            spawnPos = hitPos;
+            break;
+        }
+
+        if (tries >= maxTries)
+            return false;
+
+        result = spawnPos;
+        return true;
+    }
+
+    public Vector3 GetRandomWorldPosition(float range, float? yValOverride = null)
+    {
+        float xVal = (Core.Random.NextSingle() * -range) + (Core.Random.NextSingle() * range);
+        yValOverride ??= (Core.Random.NextSingle() * -range) + (Core.Random.NextSingle() * range);
+        float zVal = (Core.Random.NextSingle() * -range) + (Core.Random.NextSingle() * range);
+
+        return new Vector3(xVal, yValOverride.Value, zVal);
+    }
 }

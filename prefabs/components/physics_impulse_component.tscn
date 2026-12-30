@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://d34vjir5ow8fp"]
+
+[ext_resource type="Script" uid="uid://cjiekmrn5ns8v" path="res://code/dotnet/Components/Content/PhysicsImpulseComponent.cs" id="1_x07ws"]
+
+[node name="PhysicsImpulseComponent" type="Node3D" unique_id=585881045]
+script = ExtResource("1_x07ws")
